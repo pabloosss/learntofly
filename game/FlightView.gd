@@ -30,15 +30,16 @@ var attached=false
 # Ten sam odcinek trasy pozostaje na miejscu również po zawróceniu.
 var previous_time=-1.0
 var camera_speed=0.0
-var camera_zoom=0.0
-var scale_x=28.0
+var scale_x=38.0
+var anchor_x=500.0
+var last_m=0.0
+var ramp_lip=0.0
 var card_id=-1
 var card_time=-1.0
 var warning_range=400.0
 var passed_time=-1.0
 var target_side=0.0
 var marker_x=-1.0
-var reverse_look=0.0
 var rotor_phase=0.0
 var camera_vy=0.0
 var throttle=0.0
@@ -192,6 +193,67 @@ func _lift_camera(elevation:float):
 	var z=(elevation-278.0)/64.0
 	return 64.0*(maxf(0,z)+log(1.0+exp(-absf(z))))
 
+# Symulacja działa w 60 Hz. Widok przechowuje tylko dwa ostatnie stany.
+# Pozycję kurczaka, kamery i wszystkie plany próbkujemy w tej samej chwili.
+# Bez kopiowania tekstur, słowników celów i listy gości w LAN.
+var earlier={}
+var latest={}
+var drawn_fraction=0.0
+const TWEEN_KEYS=["t","ramp","x","y","vx","vy","speed"]
+
+func record_step(state):
+	earlier=latest
+	latest=state.duplicate()
+	drawn_fraction=0.0
+	f=latest
+	queue_redraw()
+
+func freeze_motion():
+	if latest.is_empty():return
+	earlier={}
+	f=latest
+	queue_redraw()
+
+func _sample_motion(fraction:float):
+	if earlier.is_empty() or latest.over or latest.next!=earlier.next or latest.soft!=earlier.soft or latest.submerged!=earlier.submerged:
+		return latest
+	var sample=latest.duplicate()
+	for k in TWEEN_KEYS:
+		sample[k]=lerpf(earlier[k],latest[k],fraction)
+	sample.angle=lerp_angle(earlier.angle,latest.angle,fraction)
+	return sample
+
+func _process(_dt):
+	if earlier.is_empty() or latest.over:return
+	var part=clampf(Engine.get_physics_interpolation_fraction(),0.0,1.0)
+	if part<drawn_fraction:return
+	drawn_fraction=part
+	f=_sample_motion(part)
+	queue_redraw()
+
+# Rzutujemy faktyczną drogę. Zmiana kadru przy nawrocie może wykorzystać
+# najwyżej 18% przesunięcia w danej klatce. Postój nie przesuwa świata.
+func _pan(x0:float,u:float,dt:float,cut:bool):
+	var step=absf(x0-last_m)*scale_x
+	last_m=x0
+	var reverse=smoothstep(1.0,24.0,-f.vx)
+	var target=lerpf(CRUISE_X,760.0,reverse)
+	if cut or u<1.0:
+		anchor_x=target
+	elif step>0.0:
+		var drift=(target-anchor_x)*(1.0-exp(-3.3*dt))
+		anchor_x+=clampf(drift,-.18*step,.18*step)
+	# Tor ma wydłużony profil. Jego deski prowadzą postać do progu,
+	# a przesunięcie pejzażu wynika z liniowego rozpędzania pojazdu.
+	var initial_speed=f.get("run_speed",16.0)
+	var remaining=.5*initial_speed*DATA.RAMP_TIME*(1.0-u*u)
+	origin=anchor_x+remaining*scale_x
+	travel=(x0-remaining)*scale_x+CRUISE_X-anchor_x
+	var roll=_ramp_progress(u,initial_speed)
+	var px=lerpf(START_X,anchor_x,smoothstep(.04,1,u))
+	ramp_lip=px+(1.0-roll)*ramp_length if u<1.0 else _target_x(0.0)
+	return Vector2(px,roll)
+
 func _draw():
 	if f.is_empty() or !is_node_ready():return
 	clock=f.t+f.crash
@@ -203,23 +265,15 @@ func _draw():
 	var height=maxf(0.0,f.y)
 	var x0=f.x/dist_scale
 	var dt=clock-previous_time
-	# Zmiana kierunku nie jest cięciem kamery. Smuga i paralaksa muszą
-	# pozostać ciągłe również po odpaleniu rakiety z dziobem w lewo.
 	var cut=previous_time<0 or dt<0 or dt>.65
-	var ease=1.0 if cut else 1.0-exp(-dt*3.1)
-	var speed=absf(f.vx)
 	if f.gear[1]=="fan":
 		var rate=smoothstep(0,.035,f.get("rotor_fuel",1.0))
 		rotor_phase=fmod(rotor_phase+maxf(0,dt)*rate,TAU)
-	camera_speed=lerpf(camera_speed,speed,ease)
-	reverse_look=lerpf(reverse_look,smoothstep(0.0,12.0,-f.vx),ease)
+	camera_speed=absf(f.vx)
 	camera_vy=lerpf(camera_vy,0.0 if running or f.over else f.vy,1.0 if cut else 1.0-exp(-dt*5.5))
 	throttle=lerpf(throttle,1.0 if f.boost else 0.0,1.0 if cut else 1.0-exp(-dt*8.0))
-	# Oddalenie kamery nie może niwelować zysku prędkości.
-	var lookahead=clampf((camera_speed-13.0)/94.0,0.0,1.0)
-	camera_zoom=lerpf(camera_zoom,lookahead,ease)
 	scale_x=landscape.DENSITY
-	zoom=.585-.075*camera_zoom
+	zoom=.585
 	var elevation=_elevation(height)
 	# Podczas wznoszenia kurczak najpierw podnosi się w kadrze.
 	# Przy opadaniu widać tę samą zmianę w przeciwnym kierunku.
@@ -229,17 +283,15 @@ func _draw():
 	# wylocie tempo przewijania odpowiada prędkości startowej.
 	ramp_length=RAMP_LENGTH+82.0*f.get("run_level",0)
 	ramp_drop=534.0+2.7*(f.start_h-9.0)
-	var runway_speed=f.get("run_speed",16.0)
+	var camera=_pan(x0,u,dt,cut)
 	rail_pitch=clampf(f.get("takeoff_slope",.55),-.08,1.05)
 	rail_dip=clampf(.50*(1.0-BOTTOM)*ramp_length*rail_pitch,64,158)
-	var roll=_ramp_progress(u,runway_speed)
+	var roll=camera.y
 	if running:
 		rise+=(ramp_drop+212.0-(FLOOR_Y+rise-elevation))*pow(1.0-roll,2)
 	ground=FLOOR_Y+rise
 	ppm=elevation/height if height>.001 else 34.0
-	var ahead=CRUISE_X-79.0*camera_zoom
-	var px=lerpf(START_X,lerpf(ahead,782.0,reverse_look),smoothstep(.04,1,u))
-	origin=px+(1-roll)*ramp_length
+	var px=camera.x
 	var py=ground-height*ppm-32
 	if !running:
 		py-=9*(1-smoothstep(DATA.RAMP_TIME,DATA.RAMP_TIME+.25,f.t))
@@ -253,7 +305,6 @@ func _draw():
 		# Na mecie można wciąż być w powietrzu.
 		if height<.15:py=ground
 	if running:py=_rail(roll)
-	travel=START_X+ramp_length-origin+x0*landscape.DENSITY
 	if cut or running:
 		card_id=-1
 		sky.clear_trail()
@@ -289,7 +340,7 @@ func _draw():
 
 func _ramp_progress(u,speed):
 	var end_speed=clampf(speed*scale_x*DATA.RAMP_TIME/ramp_length,.42,2.1)
-	return u*(.14+u*((2.72-end_speed)+u*(end_speed-1.86)))
+	return u*u*((3.0-end_speed)+u*(end_speed-2.0))
 
 func _rail(u):
 	var lip=ground-_elevation(f.start_h)
@@ -309,7 +360,7 @@ func _timber(a,b,size,wood):
 	draw_line(a+edge,b+edge,wood.lightened(.23),maxf(2,size*.19),true)
 
 func _track(length):
-	var lip=_target_x(0)
+	var lip=ramp_lip
 	if lip< -130 or lip>length+1480 or _rail(0)>960:return
 	var beam=Color("#69452f")
 	var wood=Color("#c98548")

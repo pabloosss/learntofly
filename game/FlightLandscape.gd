@@ -3,7 +3,11 @@ extends RefCounted
 # Wszystkie warstwy korzystają z jednej współrzędnej trasy. Punkty profilu,
 # odcień zbocza i gatunek drzewa zależą od miejsca, nie od pozycji gracza.
 const DATA = preload("res://Data.gd")
-const DENSITY = 26.0
+const DENSITY = 38.0
+# Obiekty na jednym zboczu dzielą z nim przesunięcie kamery.
+const FARM = .232
+const GROVE = .40
+const VERGE = .685
 const CENTER = 500.0
 const STEP = 24.0
 const SAMPLES = 57
@@ -124,14 +128,14 @@ func paint(v):
 	if not south:_harbour(v)
 	_headlands(v)
 	if horizon<804:_yachts(v)
-	_ridge(v,2,.201,529+lift*.169,19,130,454,1.3)
+	_ridge(v,2,FARM,529+lift*.169,19,130,454,1.3)
 	if south:_outposts(v)
 	else:
 		_fields(v)
 		_dunes(v)
-	_ridge(v,3,.375,580+lift*.32,18,72,318,4)
+	_ridge(v,3,GROVE,580+lift*.32,18,72,318,4)
 	if not south:_groves(v)
-	_ridge(v,4,.556,619+lift*.54,19,29,270,8)
+	_ridge(v,4,VERGE,619+lift*.68,19,29,270,8)
 	_haze(v)
 	_verge(v)
 	if v.ground<=846:_surface(v)
@@ -297,22 +301,22 @@ func _harbour(v):
 func _fields(v):
 	var y=565+lift*.235
 	if y>1080:return
-	for i in _cells(19,.246):
-		var m=i*19.0
+	for i in _cells(14,FARM):
+		var m=i*14.0
 		if m>1960 or (m<813 and i%3!=0):continue
 		var wood=smoothstep(770,1050,m)-smoothstep(1430,1720,m)
-		var x=project(m,.246)
+		var x=project(m,FARM)
 		var size=.33+.35*v._rand(i+78)+wood*.67
 		v._tree(x,y,size,.07+wood*.14)
 		v._tree(x+51,y,.30+.49*v._rand(i+6)+wood*.36,wood*.14)
 	for m in [-137,12,175,339,504,740]:
-		var x=project(m,.232)
+		var x=project(m,FARM)
 		if x> -122 and x<1402:v._blit("barn",x-90,y-128,194,137)
 	for m in [84,286,437,558,678,835]:
-		var x=project(m,.232)
+		var x=project(m,FARM)
 		if x> -160 and x<1440:v._mill(x,y+3,.65 if m<430 else .91)
 	for m in [1505,1632,1742,1905,1972]:
-		var x=project(m,.247)
+		var x=project(m,FARM)
 		if x< -200 or x>1450:continue
 		v._blit("cottage",x-73,y-103,150,108)
 		if m==1742 or m==1972:v._blit("cottage",x+53,y-78,116,83)
@@ -351,24 +355,24 @@ func _dunes(v):
 func _groves(v):
 	var y=636+lift*.41
 	if y>1210:return
-	for i in _cells(42,.419):
-		var m=i*42.0
+	for i in _cells(32,GROVE):
+		var m=i*32.0
 		if m>810:continue
-		var x=project(m,.419)
+		var x=project(m,GROVE)
 		var s=.62+.46*v._rand(i+130)
 		v._blit("hay",x-82*s,y-100*s,164*s,101*s)
 		if i%4==2:v._blit("hay",x+44*s,y-66*s,108*s,67*s)
-	for i in _cells(26,.40):
-		var m=i*26.0
+	for i in _cells(19,GROVE):
+		var m=i*19.0
 		if m<830 or m>1640:continue
 		var t=smoothstep(820,1040,m)-smoothstep(1420,1650,m)
-		var x=project(m,.4)
+		var x=project(m,GROVE)
 		var s=.42+(.20+.56*t)*v._rand(i+12)
 		v._blit("pines",x-163*s,y-245*s,326*s,245*s)
-	for i in _cells(40,.395):
-		var m=i*40.0
+	for i in _cells(32,GROVE):
+		var m=i*32.0
 		if m<3960 or m>4570:continue
-		var x=project(m,.395)
+		var x=project(m,GROVE)
 		var s=.39+.46*v._rand(i+33)
 		v._blit("stones",x-108*s,y-97*s,216*s,97*s)
 	var water_y=588+lift*.334
@@ -401,10 +405,10 @@ func _verge(v):
 			var size=.52+v._rand(89+i)*.76
 			v._blit("ice",project(m,.55)-160*size,ground-173*size,320*size,200*size)
 		return
-	for i in _cells(38,.685,345):
-		var m=i*38+8*v._rand(i+209)
+	for i in _cells(26,VERGE,345):
+		var m=i*26+6*v._rand(i+209)
 		if m>1820:continue
-		var x=project(m,.685)
+		var x=project(m,VERGE)
 		var size=.59+.53*v._rand(i+92)
 		if m>875 and m<1530:
 			v._blit("pines",x-163*size,ground-9-245*size,326*size,245*size,Color("#bbcfbf"))
@@ -413,29 +417,48 @@ func _verge(v):
 			if v._rand(11+i)>.51:
 				v._blit("poplar",x+17*size,ground-26-148*size,76*size,151*size)
 	if ground<899:
-		for i in _cells(5,.76,134):
-			var m=i*5
-			if m>845:continue
-			v._move_canvas(project(m,.76),ground-14,0,.81)
-			v._poly([-3,0,-8,-65,8,-66,13,0],Color("#c49e63"),Color("#8e7c56"))
-			for j in [17,47]:
-				v._poly([4,-j,122,-j-2,122,-j+9,4,-j+11],Color("#d4af75"),Color("#8e7c56"))
-			v._reset()
-	for i in _cells(26,.651):
-		var m=i*26.0
+		_fence(v,ground)
+	for i in _cells(19,VERGE):
+		var m=i*19.0
 		if (m>840 and m<1580) or (m>2080 and m<3940) or m>4680:continue
-		var x=project(m,.651)+83*v._rand(i+210)
+		var x=project(m,VERGE)+83*v._rand(i+210)
 		var s=.60+.46*v._rand(i+40)
 		if m<840:v._blit("flowers",x-67*s,ground-8-83*s,134*s,85*s)
 		else:v._blit("stones",x-85*s,ground-9-75*s,170*s,77*s)
-	for i in _cells(34,.62):
+	for i in _cells(34,VERGE):
 		var m=34*i
 		if m<4450:continue
-		var x=project(m,.62)-65*v._rand(i+24)
+		var x=project(m,VERGE)-65*v._rand(i+24)
 		var size=.43+v._rand(i+42)*.66
 		var palm=m>5780
 		var h=(250 if palm else 210)*size
 		v._blit("palm" if palm else "cactus",x,ground-12-h*.94,176*size,h)
+
+
+# Stałe, nierówne odstępy. Jednakowe przęsła przy szybkim locie dawały
+# efekt koła wozu, jakby płot zwalniał lub kręcił się wstecz.
+func _post(v,i):
+	return 4.3*i+1.65*(v._rand(i+815)-.5)
+
+func _fence(v,ground):
+	var motion=smoothstep(28,78,v.camera_speed)
+	var wood=Color("#d4af75")
+	var stroke=Color("#8e7c56").lerp(wood,.63*motion)
+	for i in _cells(4.3,VERGE,220):
+		var m=_post(v,i)
+		if m>845 or i%23 in [11,12]:continue
+		var x=project(m,VERGE)
+		var span=project(_post(v,i+1),VERGE)-x
+		var cap=49+15*v._rand(i+449)
+		var slope=6*v._rand(i+392)-3
+		var tint=wood.darkened(.07*v._rand(i+322))
+		v._move_canvas(x,ground-14)
+		if i%23!=10 and m<840:
+			for j in [17,40]:
+				v._poly([0,-j,span,-j+slope,span,-j+9+slope,0,-j+9],tint,stroke,1.3)
+		v._poly([-4,0,-7,-cap,4,-cap-2,7,0],tint.darkened(.09),stroke,1.4)
+		if v._rand(i+26)>.58:v._dot(-1,-36,1.7,stroke)
+		v._reset()
 
 func bounds(v):
 	if south:
@@ -473,21 +496,38 @@ func _surface(v):
 		var grass=not south and (m<1950 or m>5860 or (m>3970 and m<4370))
 		v._move_canvas(x,y)
 		if grass:
-			v._poly([-1,1,0,-2,21,0,20,-11,34,0,49,-18,45,-3,62,-8,width,-2,width+1,5,-1,5],upper)
-			v._poly([-1,-2,21,0,20,-11,34,0,49,-18,45,-3,62,-8,width,-2],v.CLEAR,Color("#527840"),1.7)
+			# Źdźbła zmieniają położenie, wielkość i liczbę w kolejnych
+			# fragmentach trasy. W pędzie zmniejsza się kontrast detalu.
+			var seed=i*31
+			var soft=smoothstep(29,91,v.camera_speed)
+			var outline=Color("#527840").lerp(upper,soft*.74)
+			var w=width
+			var rim=[-1,-1]
+			var count=1+int(v._rand(seed+19)*3)
+			for k in count:
+				var pos=w*(k+.28+.42*v._rand(seed+k+5))/count
+				var h=(5+16*v._rand(seed+k+10))*(1.0-soft*.31)
+				var lean=(v._rand(seed+k+15)-.5)*11
+				rim.append_array([pos-7,-1,pos+lean,-h,pos+5,-1])
+			rim.append_array([w+1,-1])
+			v._poly(rim+[w+1,4,-1,4],upper)
+			v._poly(rim,v.CLEAR,outline,1.7)
 			if v._rand(705+i)>.61:
 				var pos=32+v._rand(i)*127
-				v._line(46,pos+13,45,pos,Color("#5c8449"),2)
-				for k in range(5):v._dot(45+cos(k*TAU/5.0)*5,pos+sin(k*TAU/5.0)*5,3.8,v.WHITE)
-				v._dot(45,pos,3.6,Color("#f4b132"))
+				var dx=12+v._rand(i+379)*(.8*w)
+				v._line(dx,pos+13,dx,pos,Color("#5c8449"),2)
+				for k in range(5):v._dot(dx+cos(k*TAU/5.0)*5,pos+sin(k*TAU/5.0)*5,3.8,v.WHITE)
+				v._dot(dx,pos,3.6,Color("#f4b132"))
 		elif not bank:
 			var wy=4*sin(i+v.clock*2.6) if water else 0.0
-			v._poly([0,5,0,-1,20,wy-4,38,-2,58,wy-1,width,-1,width,5],wave if water else upper)
-			v._poly([0,-1,20,wy-4,38,-2,58,wy-1,width+1,-1],v.CLEAR,v.WHITE if water else lower,2.0)
+			var crest=width*(.28+.31*v._rand(i+73))
+			v._poly([0,5,0,-1,crest-15,wy-4,crest,-2,crest+17,wy-1,width,-1,width,5],wave if water else upper)
+			v._poly([0,-1,crest-15,wy-4,crest,-2,crest+17,wy-1,width+1,-1],v.CLEAR,v.WHITE if water else lower,2.0)
 		if not bank:
 			var h=31+v._rand(55+i)*130
-			v._line(-18,h,29*v._rand(i+66),h-2,Color(v.WHITE,.46),2.3)
-			v._line(4,h+7,27*v._rand(i+44),h+7,Color(deep if water else lower,.48),1.9)
+			var dx=width*v._rand(i+208)
+			v._line(dx-18,h,dx+29*v._rand(i+66),h-2,Color(v.WHITE,.46),2.3)
+			v._line(dx+4,h+7,dx+27*v._rand(i+44),h+7,Color(deep if water else lower,.48),1.9)
 		v._reset()
 	if south:
 		if is_finite(end):

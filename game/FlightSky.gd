@@ -209,48 +209,58 @@ func _clouds(v,altitude,night):
 	# oraz górną granicę pasma w układzie kamery.
 	var puffs=Vector4(0,0,_lift(v,.091*SPACE),_lift(v,.34*SPACE))
 	var wisps=Vector4(_lift(v,25),_lift(v,160),_lift(v,.46*SPACE),_lift(v,.79*SPACE))
-	_cloud_layer(v,puffs,.082,625,455,138,.44,.51,light*.84,41)
+	_cloud_layer(v,puffs,Vector2(.115,.19),641,459,119,Vector2(.44,.74),light*.64,41)
 	_flyby(v,"balloon",2450,.29,1390,88,0,.06*sin(v.clock*1.6),.82,.91*(1.0-night))
 	_flyby(v,"airship",2130,.128,1180,352,10,.018*sin(v.clock*.8),.9,.89*light)
 	_flyby(v,"airliner",2270,.07,-465,SPACE*.242,138,-.11,1.05,.86*light)
 	_flyby(v,"probe",1863,.041,1610,SPACE*.49,0,.068*sin(v.clock),.72,.88)
-	puffs.x=_lift(v,16)
-	puffs.y=_lift(v,54)
-	_cloud_layer(v,puffs,.233,890,550,332,.68,.85,light*.79,851)
-	_cloud_layer(v,puffs,.58,1330,780,28,1.12,1.07,light*.39,607)
-	_cloud_layer(v,wisps,.079,714,303,351,.64,1.27,light*.63,53,true)
-	_cloud_layer(v,wisps,.37,918,408,105,.67,1.07,light*.51,301,true)
-	_cloud_layer(v,wisps,.65,1360,820,20,.78,1.57,light*.23,207,true)
+	# Pasmo średnie i pierwsze bliskie obłoki można mijać już nad rampą.
+	puffs.x=_lift(v,5)
+	puffs.y=_lift(v,16)
+	_cloud_layer(v,puffs,Vector2(.343,.475),997,598,235,Vector2(.79,1.13),light*.77,851)
+	_cloud_layer(v,puffs,Vector2(.56,.77),1610,876,46,Vector2(1.16,1.55),light*.30,607)
+	_cloud_layer(v,wisps,Vector2(.13,.21),728,330,351,Vector2(.65,1.00),light*.59,53,true)
+	_cloud_layer(v,wisps,Vector2(.32,.51),977,449,105,Vector2(1.04,1.41),light*.49,301,true)
+	wisps.x=_lift(v,6)
+	wisps.y=_lift(v,18)
+	_cloud_layer(v,wisps,Vector2(.70,.92),1400,706,190,Vector2(1.46,1.91),light*.26,207,true)
 
-# Gęstość zależy od pułapu konkretnej chmury w świecie, nie od wysokości
-# kurczaka. Raz widoczna chmura nie rozpuszcza się w trakcie mijania.
-func _cloud_layer(v,band,rate,space_x,space_y,start,sz,spread,alpha,seed_id,wisp=false):
+# Głębokość przypisana do konkretnego rzędu obłoków wyznacza rozmiar
+# i współczynnik przesunięcia w obu osiach. Zmiana prędkości nie przesuwa
+# chmury na inną warstwę. Po nawrocie wracamy do tego samego kadru.
+func _cloud_layer(v,band,flow,space_x,space_y,start,sizes,alpha,seed_id,wisp=false):
 	if alpha<=.005:return
-	var max_height=(41 if wisp else 156)*(sz+spread)*1.05
-	if v.rise>band.w+(420.0+max_height*.52)/rate:return
-	var tx=v.travel*rate
-	var ty=v.rise*rate+start
-	# Culling includes randomized position, dimensions, and the last
-	# partially visible pixel, even for the widest near clouds.
-	var margin=(153 if wisp else 171)*(sz+spread)+2
-	var pad_y=space_y*.31+max_height*.52+2
-	for row in range(ceili((-ty-pad_y)/space_y),floori((800-ty+pad_y)/space_y)+1):
-		var ox=tx-space_x*v._rand(row+seed_id)
-		for col in range(ceili((ox-margin)/space_x-.35),floori((1280+ox+margin)/space_x)+1):
+	var max_height=(41 if wisp else 156)*sizes.y*1.11
+	if v.rise>band.w+(420.0+max_height*.5)/flow.x:return
+	if band.y>0 and v.rise<band.x-(380.0+max_height*.5)/flow.x:return
+	# Zakres rzędów w układzie świata. Odległy rząd (flow.x) obejmuje
+	# największy obszar. Margines uwzględnia rozrzut i rozmiar ilustracji.
+	var mean=(flow.x+flow.y)*.5
+	var mid=380.0-start-v.rise*mean
+	var pad=space_y*.24+(420.0+max_height*.5)*mean/flow.x
+	var tint=Color.WHITE.lerp(Color("#87b8de"),v.polar*.68)
+	for row in range(ceili((mid-pad)/space_y),floori((mid+pad)/space_y)+1):
+		var depth=v._rand(row*131+seed_id+7907)
+		var rate=lerpf(flow.x,flow.y,depth)
+		var size=lerpf(sizes.x,sizes.y,depth)
+		var spacing=space_x*rate/mean
+		var margin=(153 if wisp else 171)*size*1.05+2
+		var ox=v.travel*rate-spacing*v._rand(row+seed_id)
+		for col in range(ceili((ox-margin)/spacing-.35),floori((1280+ox+margin)/spacing)+1):
 			var k=seed_id+row*7907+col*13
-			var x=col*space_x-ox+.35*space_x*v._rand(k+5)
-			var world_y=row*space_y+start+(v._rand(k+1)-.5)*space_y*.62
-			var y=v.rise*rate+world_y
-			var scale=sz+spread*v._rand(k+3)
+			var x=(col+.35*v._rand(k+5))*spacing-ox
+			var jitter=(v._rand(k+1)-.5)*space_y*(.48 if wisp else .34)
+			var level=(380.0-start-row*space_y-jitter)/mean
+			var y=380.0+(v.rise-level)*rate
+			if y< -max_height*.5 or y>800+max_height*.5:continue
+			var scale=size*(.95+.10*v._rand(k+3))
 			var width=(306 if wisp else 342)*scale
 			var height=(41 if wisp else 156)*scale*(.68+.37*v._rand(k+6))
-			if x< -width*.56 or x>1280+width*.56 or y< -height*.52 or y>800+height*.52:continue
-			var level=(380.0-world_y)/rate
+			if x< -width*.5 or x>1280+width*.5 or y< -height*.5 or y>800+height*.5:continue
 			var a=alpha*(1.0-smoothstep(band.z,band.w,level))*(.73+.27*v._rand(k+4))
 			if band.y>0:a*=smoothstep(band.x,band.y,level)
 			if a<.002:continue
 			var shape="cirrus" if wisp else ("cloud" if v._rand(k+7)<.61 else "tuft")
-			var tint=Color.WHITE.lerp(Color("#87b8de"),v.polar*.68)
 			v._blit(shape,x-width*.5,y-height*.5,width,height,Color(tint,a))
 
 func _stars(v,a):

@@ -28,6 +28,50 @@ func check(ok,why):
 		push_error(why)
 		failures+=1
 
+# Przesuwamy tylko kamerę, bez czasu i sterowania postaci. Rozmiar danej
+# tekstury identyfikuje obłok także po zmianie kierunku lotu.
+class Clouds extends View:
+	var stamps={}
+	func _move_canvas(_x,_y,_rot=0,_sc=1.0):pass
+	func _reset():pass
+	func _grad(_y,_ht,_from,_to):pass
+	func _blit(key,x,y,w,h,col=Color.WHITE):
+		if key in ["cloud","tuft","cirrus"]:stamps[w]=[x,y,h,col.a]
+	func at(height,d):
+		travel=d
+		rise=_lift_camera(_elevation(height))
+		stamps={}
+		sky._clouds(self,height/DATA.SPACE_HEIGHT,0.0)
+		return stamps
+
+func _cloud_speed(art):
+	var view=Clouds.new()
+	view.art=art
+	for h in [9.0,620.0,2400.0]:
+		var far=0
+		var near=0
+		for d in [0.0,1050.0,3800.0,75000.0]:
+			var a=view.at(h,d)
+			var b=view.at(h,d+10)
+			var c=view.at(h,d+40)
+			view.clock+=1.0
+			check(c==view.at(h,d+40),"Chmury przesunęły się przy postoju")
+			check(a==view.at(h,d),"Zmiana chmur po powrocie")
+			for w in a:
+				if a[w][0]+w<40:continue
+				if not b.has(w) or not c.has(w):
+					check(false,"Zniknięcie chmury w kadrze")
+					continue
+				var dx=a[w][0]-b[w][0]
+				var dx_fast=b[w][0]-c[w][0]
+				check(dx>0 and dx<10 and absf(dx_fast-3.0*dx)<.001,"Błąd prędkości warstwy nieba")
+				check(a[w][1]==c[w][1] and a[w][3]==c[w][3],"Wysokość lub krycie zależne od prędkości")
+				if a[w][3]<.07 or a[w][1]>512 or a[w][1]+a[w][2]<30:continue
+				if w<260 and dx<2.2:far+=1
+				if w>380 and dx>5.5:near+=1
+		check(far>0 and near>0,"Brak obu planów chmur przy %d m"%h)
+	view.free()
+
 func _initialize():
 	_run.call_deferred()
 
@@ -38,6 +82,7 @@ func _run():
 	var sim=Sim.new({"act":1,"gear":[1,2,1,0],"levels":[1,2,0],"record":386,"cleared":7})
 	var f=sim.f
 	view.f=f
+	_cloud_speed(view.art)
 	f.ramp=1.0
 	f.t=10.0
 	f.x=18.0
@@ -106,7 +151,15 @@ func _run():
 	check(tracked>0,"Brak wspólnej chmury nad i pod granicą piętra")
 	# Lot na wprost balonu nie może go wygasić przy zbliżeniu do pilota.
 	f.y=88
-	f.x=63
+	# Dobierz odległość do rzeczywistej fazy balonu. Kadr startowy
+	# i skala pozioma mogą się zmienić razem z geometrią rampy.
+	f.x=0
+	view.queue_redraw()
+	await process_frame
+	var size=view.art["balloon"].get_size()/1.6*.82
+	var center=view.actor.x+size.length()*.54
+	var delta=fposmod(1390.0-view.travel*.29-center,2450.0)
+	f.x=delta/(.29*view.landscape.DENSITY)
 	view.stamps.clear()
 	view.queue_redraw()
 	await process_frame
@@ -122,5 +175,5 @@ func _run():
 	check(view.sky.trail.is_empty() and not view.sky.was_in_space and view.sky.entered<0,"Ślad lub komunikat z poprzedniego lotu")
 	view.queue_free()
 	await process_frame
-	if failures==0:print("PASS  •  strefy nieba do 8100 m i z powrotem, powrót tą samą trasą, paralaksa gór i chmur, mijanie balonu, nowy lot")
+	if failures==0:print("PASS  •  strefy nieba do 8100 m i z powrotem, powrót tą samą trasą, paralaksa gór, ruch chmur przy zmianach prędkości, mijanie balonu, nowy lot")
 	quit(1 if failures else 0)

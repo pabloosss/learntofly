@@ -344,7 +344,7 @@ func _launch():
 	sim=modes.launch(self,mods) if modes.mode else Sim.new(s,mods,meta.boss(self),duo!=0)
 	sim.f.lan=team.online()
 	view=FlightView.new()
-	view.f=sim.f
+	view.record_step(sim.f)
 	view.size=Vector2(1280,800)
 	add_child(view)
 	queued_press=false
@@ -374,6 +374,7 @@ func _pause():
 		pause_layer.queue_free()
 		pause_layer=null
 		return
+	if not team.online():view.freeze_motion()
 	var p=paper(Rect2(375,219,530,362),-2.2,"plain","pin")
 	pause_layer=p
 	txt(p,"Lot trwa • LAN" if team.online() else "Pauza",Rect2(19,31,490,85),55,"hand",BLUE,"center")
@@ -452,7 +453,7 @@ func _physics_process(dt):
 	if sim.hits>step_before:sound("smack")
 	if sim.f.over and not was_over and not sim.f.soft:sound("win" if sim.finish or sim.defeated else "smack")
 	team.tick(self,sim.f,dt)
-	view.queue_redraw()
+	view.record_step(sim.f)
 	if sim.f.over and sim.f.crash>=0.95:
 		_land()
 

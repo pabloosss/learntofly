@@ -102,6 +102,23 @@ Test `handling.gd` sprawdza każdą z 19 par skrzydeł w obu kierunkach z najwy�
 
 W teście `controls.gd` po 13 krokach z wciśniętą spacją Rakiecie na miód zostało 97,8% paliwa. Po zwolnieniu przycisku i 21 kolejnych krokach w baku nadal było 97,8%. W tej samej próbie zapas Fajerwerków z młyna spadł z 96,0% do 89,5%.
 
+## Ruch tła w v8
+
+**Na końcu rozbiegu w v7 stodoła zwalniała, chociaż kurczak przyspieszał.** Ruch budynku zależał od kształtu rampy i położenia bohatera w kadrze. W v8 krajobraz przesuwa się zgodnie z drogą wynikającą z rozpędzania pojazdu. Sam tor zachowuje długi, zakrzywiony profil.
+
+Porównanie dotyczy pierwszego lotu na poziomie zerowym, bez ulepszeń i bez aktywnego wybicia. Dla czerwonej stodoły na 12. metrze policzono poziome przesunięcie pomiędzy kolejnymi krokami po 1/60 s w widoku 1280 × 800. Prędkość z licznika dotyczy końca kroku. Prędkość budynku w pikselach na sekundę to średnia z tego kroku.
+
+| Krok od startu | Pojazd | Stodoła w v7 | Stodoła w v8 |
+| ---: | ---: | ---: | ---: |
+| 42 | 18,2 km/h | 112,5 px/s | 44,1 px/s |
+| 84 | 36,5 km/h | 138,2 px/s | 88,8 px/s |
+| 110 | 47,8 km/h | 122,1 px/s | 116,4 px/s |
+| 129 | 56,0 km/h | 94,9 px/s | 136,6 px/s |
+
+W locie jeden metr w poziomie odpowiada 38 pikselom na planie przeszkód. W Akcie II najpierw dzielimy dystans przez mnożnik trasy. Gospodarstwo przesuwa się w tempie 23,2% pierwszego planu, zagajnik 40%, a płot 68,5%. Obrót w miejscu nie przesuwa terenu. Przy nawrocie dodatkowy ruch kamery zajmuje najwyżej 18% przesunięcia w danej klatce. Gra nadal liczy lot 60 razy na sekundę. Pomiędzy krokami wyświetla pośrednią pozycję kurczaka, kamery i tła.
+
+[Próba kamery](game/tests/motion.gd) obejmuje wszystkie 11 poziomów rampy, postój, zmianę kierunku, dwa przeliczniki odległości, pauzę i przejście przez kąt 180°. Ruch po wybiciu sprawdzono dla kroków obrazu odpowiadających 30, 60, 120 i 144 klatkom na sekundę. [Test chmur](game/tests/sky.gd) sprawdza również powrót w to samo miejsce. [Osobna próba wyposażenia](SPRZET.md) obejmuje 64 loty.
+
 ## Powtarzanie pomiaru
 
 Uruchom z katalogu zawierającego folder `game`.
@@ -113,6 +130,8 @@ godot --headless --path game --script res://tests/handling.gd
 godot --headless --path game --script res://tests/controls.gd
 godot --headless --path game --script res://tests/landscape.gd
 godot --headless --path game --script res://tests/sky.gd
+godot --headless --path game --script res://tests/equipment.gd
+godot --headless --path game --script res://tests/motion.gd
 ```
 
 Pierwszy skrypt symuluje loty w 60 Hz. Wypisuje dziennik głównej próby, sprawdza trafienia, nagrody i bilans zakupów. W wariantach z korektą sprawdza też utrzymanie kąta po puszczeniu klawisza i wyrównanie klawiszem S. Drugi skrypt obejmuje między innymi obroty i powrót z kosmosu.

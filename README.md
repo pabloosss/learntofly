@@ -8,11 +8,12 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
-## Co zmienia wersja 7
+## Co zmienia wersja 8
 
-- **Ster reaguje od razu.** Po puszczeniu strzałki dziób trzyma wybrany kąt. Na latawcu kierunek szybowania podąża za dziobem także podczas dłuższego skrętu. [Zobacz porównanie z Learn to Fly 2](PROBA.md#porównanie-sterowania).
-- **Papier po maśle** pozwala delikatnie korygować tor i obracać kurczaka z zachowaniem rozpędu. **Latawiec** pozwala ciasno skręcić. Strome wznoszenie szybciej wytraca prędkość.
-- **Widok z góry** zmienia się płynnie. Za pierwszym wzgórzem widać zabudowania po drugiej stronie doliny. Wiatraki, las i latarnie zjeżdżają w dół razem z terenem. Wyżej góry chowają się w chmurach, a nad nimi odsłania się łuk Ziemi. Balon, sterowiec, samolot i sonda pozostają widoczne przy mijaniu kurczaka.
+- **Zjazd z rampy.** Obserwuj stodołę za deskami. W miarę rozpędzania się kurczaka przesuwa się coraz szybciej, także tuż przed wybiciem.
+- **Lot i nawrót.** Tempo przesuwania krajobrazu zależy od pokonanej drogi w poziomie. Gdy lecisz pionowo, ziemia przestaje uciekać na boki. Przy zmianie kierunku kamera łagodnie zostawia miejsce przed dziobem.
+- **Odległość od kamery.** Wiatraki, drzewa i płoty poruszają się razem ze swoimi wzgórzami. Bliskie chmury są większe i mijają kurczaka szybciej niż dalekie. Nierówne odstępy między sztachetami ograniczają złudzenie cofania płotu.
+- Sterowanie i ceny pozostały takie jak w v7. Zobacz [pomiary ruchu tła](PROBA.md#ruch-tła-w-v8), [porównanie sterowania](PROBA.md#porównanie-sterowania) i [różnice w działaniu części względem Learn to Fly 2](SPRZET.md).
 
 ## Pierwszy lot
 
@@ -78,7 +79,8 @@ To samodzielna wersja z lokalnym ekwipunkiem i osiągnięciami. Wspólne loty LA
 | Dokument | Zawartość |
 | --- | --- |
 | [BALANS.md](BALANS.md) | Wszystkie części, ceny, statystyki, 30 ulepszeń, siła i nagrody przeciwników |
-| [PROBA.md](PROBA.md) | Przykładowe przejście kampanii w 28 dni gry i pomiar tempa zakupów |
+| [SPRZET.md](SPRZET.md) | Ceny i działanie wyposażenia w obu grach, zakres testów i najważniejsze różnice |
+| [PROBA.md](PROBA.md) | Kampania w 28 dni gry, porównanie sterowania i pomiary ruchu tła |
 | [META.md](META.md) | EXP, ekwipunek, skala mapy, kontrakty, bossowie i koszty ulepszeń |
 | [KIERUNEK.md](KIERUNEK.md) | Fabuła, wygląd i plany rozwoju, w tym funkcje Steam |
 | [LICENCJE.txt](LICENCJE.txt) | Informacje o silniku, zależnościach i fontach |
@@ -106,9 +108,11 @@ godot --headless --path game --script res://tests/controls.gd
 godot --headless --path game --script res://tests/landscape.gd
 godot --headless --path game --script res://tests/encounters.gd
 godot --headless --path game --script res://tests/sky.gd
+godot --headless --path game --script res://tests/equipment.gd
+godot --headless --path game --script res://tests/motion.gd
 ```
 
-Trzy próby Aktu I bez wydawania PB zajęły 28, 26 i 31 lotów. Testy obejmują oba zakończenia, obroty w obu kierunkach, 19 modeli skrzydeł, 19 napędów, wszystkie poziomy rampy, lot wstecz, odbicia i powrót z kosmosu. Ostatnie trzy skrypty sprawdzają przejścia między krainami, znaczniki wszystkich dziesięciu bossów, granice trafień i piętra nieba do 8 100 m. Test finału Aktu II korzysta z przygotowanego zapisu.
+Trzy próby Aktu I bez wydawania PB zajęły 28, 26 i 31 lotów. Testy obejmują oba zakończenia, obroty w obu kierunkach, 19 modeli skrzydeł, 19 napędów, wszystkie poziomy rampy, lot wstecz, odbicia i powrót z kosmosu. Testy widoku sprawdzają przejścia między krainami, znaczniki wszystkich dziesięciu bossów, granice trafień i piętra nieba do 8 100 m. Próba sprzętu obejmuje osobny lot z każdą z 64 pozycji. Test ruchu tła sprawdza tempo przewijania przy 30, 60, 120 i 144 klatkach na sekundę. Test finału Aktu II korzysta z przygotowanego zapisu.
 
 ## Eksport
 
