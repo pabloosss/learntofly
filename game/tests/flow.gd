@@ -1,0 +1,100 @@
+extends SceneTree
+
+# Osobny profil w pamięci. Test nigdy nie zapisuje danych użytkownika.
+class Pilot extends "res://Main.gd":
+	func _ready():
+		saving=false
+		s=initial()
+		meta.setup(self)
+		s.motion=false
+		s.audio=false
+		set_physics_process(false)
+		go("intro")
+
+var u
+var errors=0
+
+func check(ok,why):
+	if not ok:
+		push_error(why)
+		errors+=1
+
+func _initialize():
+	run.call_deferred()
+
+func fly():
+	u.go("flight")
+	u._pause()
+	var t=u.sim.f.t
+	u._physics_process(1.0/60)
+	check(t==u.sim.f.t,"Pauza nie zatrzymuje lotu.")
+	u._pause()
+	for i in range(12000):
+		if u.page!="flight":break
+		u.sim.step(1.0/60.0,0.0,true,false,true)
+		if u.sim.f.over:
+			u._land()
+			return
+	check(false,"Brak końca lotu")
+
+func run():
+	u=Pilot.new()
+	root.add_child(u)
+	await process_frame
+	check(u.s.day==1 and u.page=="intro","Pierwsze uruchomienie")
+	u._story_next()
+	u.upgrade(0)
+	check(u.s.cash==0 and u.s.levels[0]==0,"Zakup bez pieniędzy")
+	u.start()
+	check(u.page=="ready","Brak planu")
+	fly()
+	check(u.page=="results" and u.s.day==2 and u.s.cash==47 and u.s.bp==5,"Pierwsza wypłata")
+	u.after_results()
+	u.equip(0,1)
+	u.equip(0,0)
+	u.equip(0,1)
+	check(u.s.cash==12 and u.gear(0).id=="box","Ponowna zapłata za własny pojazd")
+	u.go("work")
+	var before=u.s.duplicate(true)
+	u.duo=1
+	fly()
+	check(u.page=="ready" and u.duo==2,"Przekazanie klawiatury")
+	fly()
+	check(u.page=="results" and u.s==before and u.first.distance==u.result.distance,"Pojedynek")
+	u.after_results()
+	for screen in ["team","work","settings","reset","bonus","help","challenges","player","relics","work"]:
+		u.go(screen)
+		await process_frame
+	u.s.levels=[10,10,10]
+	u.s.gear=[11,17,16,11]
+	u.s.cleared=6
+	fly()
+	check(u.s.act==2 and u.s.cleared==7 and u.s.epilogue and u.result.distance==4600,"Finał Aktu I")
+	u.after_results()
+	check(u.page=="ending","Brak finału")
+	u._story_next()
+	check(u.page=="work" and not u.s.epilogue and u.gear(0).id=="express","Sprzęt między aktami")
+	await process_frame
+	for i in range(4):
+		for j in range(ceili(u.kit[i].size()/3.0)):
+			u.last_page=j
+			u.go("catalog",i)
+			await process_frame
+	for screen in ["expeditions","tasks","contracts","bosses","enchant","ready","work"]:
+		u.go(screen)
+		await process_frame
+	fly()
+	check(u.s.voyages==1,"Brak postępu na mapie")
+	u.s.voyages=12000
+	fly()
+	check(u.s.finished and u.s.epilogue and u.result.distance==5000000,"Finał polarny")
+	u.after_results()
+	await process_frame
+	u._story_next()
+	check(u.s.finished and u.page=="work","Brak powrotu do rekordów")
+	var data=bytes_to_var(var_to_bytes(u.s))
+	check(u._valid(data) and data==u.s and not u._valid({"version":1}),"Format zapisu")
+	u.queue_free()
+	await process_frame
+	if errors==0:print("PASS  •  pierwsza gra, zakupy, 20 stron katalogu, pojedynek, oba finały i zapis")
+	quit(1 if errors>0 else 0)

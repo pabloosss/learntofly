@@ -1,73 +1,81 @@
-# Gra o lataniu
+# Jeszcze dolecę!
 
-**Ustalony kierunek** — bardzo prosta gra o biciu rekordu lotu. Inspiracją jest tempo kolejnych prób w Learn to Fly. Gracz ma szybko zrozumieć sterowanie i od razu chcieć spróbować jeszcze raz.
+Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą maszynę robi z deski i papieru po maśle. Kolejnych części starczy mu aż na Antarktydę.
 
-## Historia i metaprogresja — ustalone
+**Gra 2D na komputer • Godot 4.8 • język polski • solo, pojedynek i LAN**
 
-- **Motywacja** — inne zwierzęta śmieją się z kurczaka, gdy próbuje latać. Chce im udowodnić, że potrafi.
-- **Finał głównej gry** — kurczak dolatuje do ciepłych krajów. Lądowanie tam kończy pierwszą wyprawę.
-- **Po ukończeniu gry** — gracz odblokowuje drugą wyprawę. Tym razem kurczak sam stawia sobie cel. Chce dolecieć na Antarktydę.
+![Kurczak rusza w stronę bocianów](game/art/running.png)
 
-## Propozycja scen bez dialogów
+## Pierwszy lot
 
-Na podwórku kurczak próbuje wystartować za odlatującymi gęsiami. Wpada dziobem w siano. Słyszy śmiech, otrzepuje pióra i wyciąga ze sterty deskę na pierwszą rampę.
+Otwórz warsztat, wybierz **Lecimy!** i obejrzyj plan. Po zjeździe z rampy przytrzymaj **A przez około sekundę**, potem puść. Odłóż pieniądze na długość rampy, oranżadę i pierwsze skrzydła. Pierwszy przeciwnik stoi 100 m od startu. Musisz przelecieć na wysokości do 5 m z siłą co najmniej 80.
 
-W finale ląduje na plaży i wysyła na farmę pocztówkę ze swoim zdjęciem pod palmą. Zwierzętom opadają szczęki. Tymczasem kurczak na plaży obraca globus, wskazuje skrzydłem Antarktydę i zakłada gogle.
-
-Do ustalenia pozostaje, które ulepszenia gracz zachowa na drugą wyprawę.
-
-## Bohater i lot
-
-Wybrany kierunek to **wariant C** z planszy trzech chudych kogutów. Kurczak pochyla się do startu na długich, ugiętych nogach. Ma drobny biały tułów, krótkie skrzydła z czarnymi końcówkami, kanciastą szyję i ogromne oczy z malutkimi źrenicami. Jego znak rozpoznawczy to trzy długie, czerwone pasma grzebienia rozwiane do tyłu. Nawet przed ryzykownym skokiem uśmiecha się pod dziobem.
-
-Do oceny w dopracowanej wersji C pozostają lekko uniesiony kącik dzioba, dłuższe środkowe pasmo grzebienia i mocniejszy kontur. Po kraksie szyja może składać się jak harmonijka. Ryszard to imię robocze.
-
-Inspiracją jest poziomy lot w Learn to Fly 2. Kamera śledzi bohatera z boku. Gracz reguluje kąt lotu i wybiera moment użycia dopalacza. Po lądowaniu widzi dystans, rekord i zarobek. Może od razu powtórzyć próbę lub zajrzeć do warsztatu.
-
-## Warsztat i wyposażenie
-
-Na jednym ekranie pokazujemy długość i wysokość rampy, zapas paliwa oraz cztery pola sprzętu. Styl odręcznych szkiców i przypiętych kartek. Po prawej duży przycisk „Lecimy!” i nawigacja.
-
-| Pole | Warianty do przetestowania |
+| Sterowanie | Działanie |
 | --- | --- |
-| Pojazd startowy | Szybki zjazd lub dodatkowe wybicie na końcu rampy |
-| Skrzydła | Szybowce, sprzęt spowalniający opadanie i śmigłowce dające chwilowe wznoszenie |
-| Dopalacz | Sterowany, jednorazowy do wyczerpania paliwa lub cztery oddzielne impulsy |
-| Ładunek | Obciążniki i ładunki wybuchowe do pokonywania przeszkód |
+| Mysz | Zakupy, wyposażanie, ulepszanie i wybór trybu |
+| Spacja lub Enter | Dalej, plan lotu, start, powrót z wyników |
+| A / strzałka w lewo | Unieś dziób kosztem prędkości |
+| D / strzałka w prawo | Zanurkuj, żeby nabrać prędkości lub trafić w cel |
+| Spacja w locie | Uruchom dopalacz. Impulsy wymagają oddzielnych naciśnięć |
+| E | Wybij się na zielonym polu aktywnego pojazdu |
+| F | Wyślij paliwo partnerowi w LAN |
+| Esc | Wróć lub wstrzymaj lot. W LAN czas płynie dalej |
+| F11 | Przełącz pełny ekran w wersji komputerowej |
 
-Sprzęt ma być widoczny na kurczaku. Chcemy, by różne zestawy sprawdzały się przy biciu rekordów dystansu, wysokości i prędkości. Rozważamy dwa dodatkowe systemy metaprogresji. Kurnik i wynalazki są propozycjami.
+## Zawartość
 
-## Steam i rzadkie skrzynki
+- **Akt I** prowadzi z łąki przez wzgórza, las, wybrzeże, morze, klify i pustynię do oazy. Siedmiu przeciwników znika po trafieniu. Metę na 4 600 m można osiągnąć solo.
+- **Warsztat** oferuje 12 pojazdów, 18 wariantów skrzydeł i wirników, 18 opcji napędu oraz 12 opcji gadżetów i ładunków. Wlicza to zestaw startowy. Każdy z trzech pasków ulepszeń ma 10 poziomów.
+- **Postać** zdobywa EXP, punkty cech, relikty, skórki i rzadkie skrzynki już od pierwszego aktu. Za 12 wyzwań i trafienia wpadają punkty do sklepu bonusowego.
+- **Akt II** dodaje wyprawę na Antarktydę, zadania dzienne, kontrakty, trzech bossów i ulepszanie części powyżej +10 z użyciem serc.
+- **Dwie osoby** mogą rozegrać pojedynek na zmianę na jednym komputerze albo lecieć razem w sieci lokalnej. [Instrukcja gry przez LAN](game/LAN.md).
 
-Planujemy osiągnięcia i przedmioty w ekwipunku Steam. Po ukończonym locie gracz ma niewielką szansę zdobyć skrzynkę z przedmiotem. Nagrodę pokazujemy w podsumowaniu lotu.
+### Zapis
 
-**Propozycja do testów** — 1% szansy po każdym ukończonym locie, czyli średnio jedna skrzynka na 100 lotów. To losowanie bez gwarantowanego terminu. Przy balansowaniu mierzymy też czas między nagrodami. Proponujemy darmowe otwieranie i kosmetyki bez wpływu na wynik, np. nakrycia głowy, malowania skrzydeł i smugi. Handel na Steam pozostaje do weryfikacji.
+Gra zapisuje postać i warsztat po rozliczeniu próby i po zmianie wyposażenia. W Windows używa folderu `%APPDATA%\JeszczeDolece` i pliku `kurczak-v1.sav`. Poprzedni zapis zostaje w pliku z końcówką `.bak`. W wersji Web dane przechowuje przeglądarka, więc otwieraj ten sam plik w tym samym profilu. Przeniesienie pliku, zmiana profilu albo usunięcie danych przeglądarki może odciąć dostęp do zapisu. Wersje Web i Windows mają oddzielne zapisy.
 
-## Multiplayer w późniejszym etapie
+### Zakres wydania
 
-Najpierw dopracujemy tryb solo. Pomysły na wspólną grę to wyścig do mety, najdalszy lot w pięciu próbach, równy budżet na sprzęt, turniej na dziesięć dni gry, chaos z przeszkadzaniem rywalom i loty przeciw zapisanym duchom znajomych.
+To samodzielna wersja z lokalnym ekwipunkiem i osiągnięciami. Wspólne loty LAN działają w wersji komputerowej. Wersja Web obsługuje grę solo i pojedynek na jednym urządzeniu. Lobby internetowe, Steamworks, Steam Cloud, ekwipunek Steam i handel wymagają osobnego wdrożenia. Przedmioty z lokalnego zapisu nie trafiają na rynek.
 
-## Propozycja pierwszego prototypu
+## Dokumentacja
 
-Godot 4, GDScript, widok 2D z boku. Jeden przycisk, jeden wynik w metrach, jedna waluta. Tytuł pozostaje otwarty.
-
-1. Naciśnij spację, żeby wystartować z rampy.
-2. W powietrzu przytrzymaj spację, żeby włączyć dopalacz. Puść, żeby oszczędzić paliwo. Cała sztuka polega na wyborze momentu.
-3. Miń chorągiewkę poprzedniego rekordu. Po lądowaniu od razu zobacz dystans, zarobek i trzy przyciski ulepszeń.
-4. Kup ulepszenie albo od razu naciśnij spację, żeby powtórzyć lot. Start jest darmowy.
-
-## Ulepszenia w uproszczonym prototypie
-
-| Zakup | Co zmienia w następnej próbie |
+| Dokument | Zawartość |
 | --- | --- |
-| Rampa | Większa prędkość na starcie |
-| Skrzydła | Wolniejsze opadanie po wyłączeniu dopalacza |
-| Zbiornik | Dłuższy czas działania dopalacza |
+| [BALANS.md](BALANS.md) | Wszystkie części, ceny, statystyki, 30 ulepszeń, siła i nagrody przeciwników |
+| [PROBA.md](PROBA.md) | Przykładowe przejście kampanii w 31 dni gry i pomiar tempa zakupów |
+| [META.md](META.md) | EXP, ekwipunek, skala mapy, kontrakty, bossowie i koszty ulepszeń |
+| [KIERUNEK.md](KIERUNEK.md) | Fabuła, wygląd i plany rozwoju, w tym funkcje Steam |
+| [LICENCJE.txt](LICENCJE.txt) | Informacje o silniku, zależnościach i fontach |
 
-Każdy metr daje monetę, także bez nowego rekordu. Pierwszy lot powinien wystarczyć na dowolne jedno ulepszenie. Kolejne progi odległości zaznaczamy w świecie. Pierwszy cel testowy to 100 m.
+## Uruchomienie ze źródeł
 
-## Co sprawdzamy
+Zaimportuj `game/project.godot` do Godota 4.8 Standard i wciśnij F5. Główna scena to `Main.tscn`. Do pracy z terminala z katalogu repozytorium służą poniższe polecenia.
 
-Pierwsze loty trwają około 5–10 sekund. Powtórka wymaga jednego kliknięcia lub naciśnięcia spacji. Sprawdzamy, czy krótkie impulsy w odpowiednim momencie pozwalają poprawić wynik bez zakupów i czy każdy zakup wyraźnie zmienia lot.
+```sh
+godot --headless --path game --import
+godot --path game
+```
 
-Poza prototypem zostają scenki fabularne, druga wyprawa, dostawy, ekwipunek, drzewka badań i dodatkowe waluty.
+Skrypty testowe omijają prawdziwy zapis gracza.
+
+```sh
+godot --headless --path game --script res://tests/balance.gd
+godot --headless --path game --script res://tests/meta.gd
+godot --headless --path game --script res://tests/flow.gd
+```
+
+Pierwszy test odtwarza trzy warianty przejścia Aktu I w 31–32 lotach bez bonusów. Drugi sprawdza profil i aktywności polarne. Trzeci obejmuje między innymi zakupy, ponowne zakładanie sprzętu, pojedynek i oba zakończenia. Test finału Aktu II korzysta z przygotowanego profilu. Docelowy czas rozwoju polarnego wymaga dalszych pomiarów z graczami.
+
+## Eksport
+
+Zainstaluj szablony eksportu zgodne z Godot 4.8. Uruchom z głównego katalogu repozytorium po imporcie zasobów. Plik EXE zawiera dane gry. Do wydania dołącz plik licencji.
+
+```sh
+mkdir -p game/build/web
+godot --headless --path game --export-release Windows build/Jeszcze_dolece.exe
+godot --headless --path game --export-release Web build/web/index.html
+python3 scripts/offline.py game/build/web game/build/Jeszcze_dolece.html
+```
+
+Skrypt składa eksport Web bez wątków w samodzielny HTML. Plik można otworzyć bez serwera w aktualnej przeglądarce z WebGL 2 i obsługą DecompressionStream. Pliki źródłowe z tego repozytorium nie wymagają instalacji usług Steam ani kluczy API.

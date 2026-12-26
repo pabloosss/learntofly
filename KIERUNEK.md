@@ -1,0 +1,96 @@
+# Jeszcze dolecę! Kierunek gry
+
+**Decyzje projektowe** opisują docelową grę. Sekcje oznaczone jako propozycje wymagają jeszcze sprawdzenia podczas gry. Ceny, parametry sprzętu, wymagania przeciwników i zasady naliczania nagród opisuje [Balans gry](BALANS.md). Szczegóły postaci i wypraw są w [opisie rozwoju](META.md). [Próba przejścia Aktu I](PROBA.md) pokazuje zakupy i wyniki rozgrywki kontrolnej.
+
+## Bohater i opowieść
+
+Jesienią bociany szykują się do odlotu do ciepłych krajów. Kurczak chce polecieć z nimi. Bierze rozbieg, macha skrzydłami i ląduje dziobem w sianie. Bociany wybuchają śmiechem. Kurczak woła za nimi „Jeszcze tam dolecę!” i wciąga pierwszą deskę do stodoły.
+
+Wybrany **wariant C** ma drobny biały tułów, długie ugięte nogi, kanciastą szyję i krótkie skrzydła z czarnymi końcówkami. Z daleka widać trzy czerwone pasma grzebienia rozwiane do tyłu. Z bliska widać wyłupiaste oczy, malutkie źrenice i lekko uniesiony kącik dzioba. Imię Ryszard jest robocze.
+
+Humor wynika z różnicy między pewnością siebie kurczaka a tym, jak krótko utrzymuje się w powietrzu. Poza pierwszą deklaracją historię można opowiedzieć gestami. W finale kurczak ląduje obok wypoczywających bocianów. Tym razem to one stoją z otwartymi dziobami. Kurczak rozwija mapę i wskazuje Antarktydę.
+
+## Akt I – do ciepłych krajów
+
+Każdy dzień to jedna próba z tej samej farmy. Kamera śledzi lot w prawo. Kolejne krainy płynnie zmieniają tło, a gracz zachowuje prędkość, wysokość i zapas paliwa.
+
+| Odcinek trasy | Przeciwnik | Co widać na horyzoncie |
+| --- | --- | --- |
+| Farma i łąki | Pan Słoma | Stodoła, bele siana, płoty |
+| Wietrzne wzgórza | Don Śmigło | Pola pszenicy, wiatraki |
+| Las | Dziad Borowy | Gęstniejące korony drzew |
+| Wybrzeże | Kapitan Mewa | Port, kutry i latarnia |
+| Morze | Kraken | Wysepki i maszty statków |
+| Skaliste klify | Baron Głaz | Czerwone skały i kanion |
+| Pustynia | Faraon Piachu | Wydmy i piramidy |
+| Tropikalna oaza | Meta | Palmy i plaża pełna bocianów |
+
+Gracz może przelecieć nad przeciwnikiem. Taki manewr liczy się do rekordu dystansu, ale cel pozostaje na liście. Pokonane przeszkody znikają na stałe z bieżącej kampanii. Do finału potrzebne są komplet pokonanych przeciwników i dotarcie do oazy. Pierwszą wyprawę da się ukończyć solo, bez reliktów, zakupów na rynku i ulepszeń z Aktu II.
+
+Od pierwszego lotu gracz zdobywa EXP, rozwija poziom i stałe statystyki. Już w Akcie I ma mieć dostęp do rozgrywki ze znajomymi i ekwipunku Steam.
+
+## Od warsztatu do kolejnej próby
+
+| Ekran | Decyzja gracza | Co pokazujemy |
+| --- | --- | --- |
+| Warsztat | Zmienić sprzęt czy lecieć? | Dzień, saldo, rekord, cztery pola sprzętu i paski długości rampy, wysokości rampy oraz paliwa. Obok każdego paska koszt kolejnego poziomu. |
+| Katalog | Co założyć? | Po lewej obecny sprzęt. Po prawej warianty, parametry, cena i informacja o brakującej kwocie. Zakupiony sprzęt można założyć ponownie. |
+| Plan lotu | W co celować? | Dzień, rekord, trasa z siedmioma celami, przekreślone przeszkody i wyróżniony najbliższy niepokonany przeciwnik. Obok jego portretu dystans, wysokość oraz próg uderzenia. |
+| Start | Czy zestaw pasuje do celu? | Na tej samej planszy widać założony sprzęt, krótką wskazówkę i sterowanie. „Warsztat” wraca do zakupów, „Start!” rozpoczyna lot. |
+| Lot | Kiedy nurkować i kiedy zużyć paliwo? | Postać i tor lotu pozostają widoczne. Przyrządy w prawym dolnym rogu zmieniają wygląd wraz z ulepszeniami. Flaga oznacza poprzedni rekord. |
+| Wynik | Co poprawić w kolejnej próbie? | Dystans, wysokość, czas, maksymalna prędkość i rozliczenie nagród. Po trafieniu pokazujemy siłę uderzenia obok wymaganego progu. Dostępne są „Jeszcze raz!” i „Warsztat”. |
+
+### Sterowanie do testów
+
+- **Spacja** otwiera plan z warsztatu i rozpoczyna próbę z planszy. W ustawieniach można pominąć plan w grze solo. Samo otwarcie planszy nie zużywa dnia.
+- **A lub ←** podnosi dziób. **D lub →** opuszcza dziób. W aktywnych pojazdach **E** na końcu rampy daje dodatkowe przyspieszenie.
+- **Spacja w powietrzu** uruchamia wybrany dopalacz. Zależnie od modelu gracz dozuje ciąg, odpala cały zapas lub wykorzystuje pojedynczy impuls.
+- **Esc** zamyka bieżącą kartkę. Podczas lotu otwiera pauzę w grze solo. W sesji sieciowej otwarcie opcji nie zatrzymuje innych graczy.
+
+### Kierunek wizualny
+
+Warsztat wygląda jak blat, na którym ktoś rzeczywiście planował kolejny lot. Na jasnej kartce są cienkie linie, odręczne liczby i niewielkie kolorowe szkice sprzętu. Niebieska smuga markera wyróżnia „Lecimy!”. Obok leżą zdjęcie kurczaka i notatka z podpowiedzią. Bociany, maszyny i zdjęcia mają własne rysunki w stylu płaskiej animacji 2D.
+
+Każda ważna funkcja ma widoczny podpis. Nawigacja obejmuje „Multiplayer”, „Postać”, „Wyzwania”, „Sklep bonusowy” i „Ustawienia”. W profilu są statystyki, wygląd, relikty i ekwipunek. Pozycje głównych przycisków zostają w obu aktach takie same.
+
+Kartka delikatnie unosi się pod kursorem. Katalog otwiera się jak zeszyt, a pieczątka potwierdza wybór. Wyniki wypełniają się kolorowymi paskami. Można ograniczyć animacje w ustawieniach. Kolejny klik powinien działać jeszcze podczas animacji.
+
+Kurczak mruga i ugina nogi przed startem. W rozbiegu grzebień zostaje w tyle. Tuż przed upadkiem oczy wędrują w dół, skrzydła przyspieszają, a dziób się otwiera. Po kraksie szyja się składa, po czym kurczak odzyskuje pewny siebie uśmiech. W grze te pozy zależą od stanu lotu i kontaktu z ziemią.
+
+## Akt II – wyprawa na Antarktydę
+
+Na plaży pojawia się nowy warsztat. Gracz zachowuje rozwój postaci. Antarktyda jest odległym, osiągalnym celem na wiele miesięcy. Około roku regularnej gry to założenie do zweryfikowania. Nie wprowadzamy obowiązkowego czekania na datę w kalendarzu.
+
+- **Zadania codzienne** dają mały cel na pojedynczą sesję. Przykładem jest długi lot z zapasem paliwa na powrót.
+- **Kontrakty** skłaniają do zmiany wyposażenia. Jedno ze zleceń wymaga dwóch lotów bez zamontowanego dopalacza.
+- **Swobodne loty** dają EXP i środki na dalszy rozwój także wtedy, gdy gracz nie poprawił rekordu.
+- **Ulepszenia przedmiotów** pozwalają wydać zgromadzone pieniądze. Po osiągnięciu +10 dalszy rozwój bez sztywnego limitu wymaga serc bossów. Bossowie Aktu II są osobnymi wyzwaniami. Zwykłe przeszkody z trasy do oazy nie dają serc.
+
+W menu głównym dochodzą tylko „Ekspedycje”. Na tej kartce są trasa, zadania na dziś, kontrakty i bossowie. Ulepszenia otwiera się przy założonym przedmiocie w katalogu. „Wyzwania” nadal służą do zbierania punktów bonusowych.
+
+## Rozgrywka ze znajomymi
+
+Wspólne loty mają być dostępne w obu aktach. Gracze widzą swoje maszyny i mogą co pewien czas przekazać sobie pomoc, np. paliwo. Warto sprawdzić w testach strzałkę z odległością do partnera poza ekranem i możliwość obserwowania lotu po własnej kraksie.
+
+### Propozycje trybów
+
+| Tryb | Zasada |
+| --- | --- |
+| Wspólna wyprawa | Lot w grupie, pomoc z ograniczonym czasem odnowienia i osobne wyniki. |
+| Wyścig i konkurs dystansu | Wygrywa pierwszy na mecie albo autor najdłuższego lotu z ustalonej liczby prób. |
+| Równy budżet i turniej | Gracze zaczynają z tym samym budżetem albo rozwijają maszyny przez jednakową liczbę dni. |
+| Chaos i duchy | W Chaosie można przeszkadzać rywalom. Duch znajomego odtwarza zapisany lot bez fizycznego kontaktu. |
+
+W proponowanej kategorii **Classic** wszyscy mają równy dostęp do sprzętu. Wyłączamy przewagi z reliktów, poziomów, ulepszeń osobistych, sklepu bonusowego i pomocy. W **Open** uczestnicy korzystają z własnego dorobku. Wyniki wspomagane, samodzielne i Classic wymagają osobnych rankingów.
+
+## Steam i stan wdrożenia
+
+Docelowa technologia to **Godot 4, GDScript i GodotSteam**. Planujemy lobby z zaproszeniami, osiągnięcia, rankingi, Steam Cloud i ekwipunek Steam. Propozycją jest połączenie P2P na prywatne loty. Sposób wiarygodnego rozliczania rywalizacji i przyznawania wymienialnych nagród wymaga osobnego testu.
+
+Rzadkie skrzynki mają pojawiać się w podsumowaniu ukończonego lotu. Skórki zmieniają wygląd, a relikty wpływają na statystyki. Handel obiema kategoriami na Rynku Społeczności jest celem zależnym od dostępności funkcji dla gry. Proponujemy aktywować bonus tylko przy posiadaniu reliktu, bez mnożenia go przez duplikaty. Po sprzedaży ostatniego egzemplarza trzeba ponownie sprawdzić ekwipunek i przeliczyć bonus przed następnym lotem.
+
+**Wcześniejszy prototyp przeglądarkowy** służył do oceny kartek, zakupów, planu, krótkiego lotu, podsumowania i pojedynku na zmianę. Używał przykładowej trasy i testowych parametrów.
+
+**Wersja w Godot** obejmuje kampanię, wyprawy polarne, lokalny zapis dorobku i pojedynek na jednym urządzeniu. W wydaniu komputerowym dodano wspólny lot przez LAN dla dwóch osób. **F** wysyła zapas paliwa drugiemu pilotowi. Wyprawa po bocianach zachowuje saldo, sprzęt, postać i przedmioty. Integracja Steam pozostaje osobnym etapem.
+
+**Po premierze** planujemy pogodę i kolejną wyprawę dookoła świata. Wydarzenia sezonowe i stada pozostają pomysłami. Do sprawdzenia zostają tempo rozwoju polarnego, atrakcyjność powtórnych starć z morsami i zasady rywalizacji w rankingach.
