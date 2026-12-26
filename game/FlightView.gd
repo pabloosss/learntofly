@@ -63,7 +63,7 @@ const CLEAR=Color.TRANSPARENT
 
 func _ready():
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
-	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	hand=load("res://fonts/Caveat_700Bold.ttf")
 	marker=load("res://fonts/Bangers-Regular.ttf")
 	body=load("res://fonts/PatrickHand-Regular.ttf")
@@ -266,6 +266,9 @@ func _draw():
 	var x0=f.x/dist_scale
 	var dt=clock-previous_time
 	var cut=previous_time<0 or dt<0 or dt>.65
+	if equip[3]=="parasol":
+		var target=1.0 if f.vy<0 else 0.0
+		umbrella=target if cut else move_toward(umbrella,target,maxf(0,dt)*5.0)
 	if f.gear[1]=="fan":
 		var rate=smoothstep(0,.035,f.get("rotor_fuel",1.0))
 		rotor_phase=fmod(rotor_phase+maxf(0,dt)*rate,TAU)
@@ -541,185 +544,114 @@ func _shatter(idx,x,top,w,h,t,tint):
 			draw_texture_rect_region(im,Rect2(-cell*.5,cell),Rect2(Vector2(col,row)*tex,tex),Color(tint,fade))
 	_reset()
 
-func _vehicle(which):
-	var teal=Color("#4a9297")
-	var orange=Color("#d9a25d")
-	if equip[0]=="plank":
-		_poly([-91,2,81,-4,88,11,-88,16],Color("#bb774a"),DARK,3)
-		_line(-79,7,-51,6,Color("#6b4733"),2)
-		_line(-17,11,45,7,Color("#734328"),1.5)
-		_dot(66,4,3,Color("#694532"))
-		return
-	if equip[0]=="ski":
-		_poly([-96,-5,83,-7,109,-24,112,-17,84,1,-93,4],Color("#c04e45"),DARK,2)
-		_poly([-81,7,85,5,121,-13,124,-9,88,12,-82,15],Color("#479296"),DARK,2)
-		return
-	if equip[0]=="sled":
-		_poly([-99,-6,111,-11,91,9,-86,16],Color("#eaf3f3"),DARK,2)
-		_box(-105,-10,217,9,Color("#8ab9be"),DARK)
-		return
-	if which=="board":
-		if equip[0]=="scoot":
-			_line(77,-5,57,-79,DARK,5)
-			_line(39,-78,74,-80,RED,6)
-		_poly([-89,-9,-41,-6,60,-7,93,-16,95,-10,64,0,-68,2,-90,-4],teal,DARK,2.4)
-		_line(-74,-6,82,-10,Color("#84cecc"),2)
-	elif which=="car":
-		_poly([-94,-1,-101,-29,-71,-32,-53,-18,45,-19,76,-14,98,-4,92,3,-85,4],Color("#c34739"),DARK,2.7)
-		_line(-48,-14,44,-14,Color("#f6dab7"),4)
-		_line(-69,-20,-78,-42,DARK,5)
-		_box(-106,-46,38,7,Color("#bb4434"),DARK)
-	elif which=="crate":
-		_box(-71,-25,146,25,orange,DARK,2.6)
-		_line(-68,-11,75,-12,Color("#8e5f3b"),2)
-		_line(-63,-13,-46,-14,Color("#8e5f3b"),4)
-	else:return
-	for i in [-55,58]:
-		_dot(i,7,11,Color("#34393c"),DARK,2.6)
-		_dot(i,7,6,orange,DARK)
-		_dot(i,7,2,DARK)
+# Ten sam sprzęt co w warsztacie. Położenie każdej części jest liczone
+# względem kurczaka przed obrotem całego zestawu.
+const Model=preload("res://GearModel.gd")
+const CAR_SCALE=.535
+const WING_SCALE=.66
+const ENGINE_SCALE=.293
+var umbrella=0.0
 
-func _wing(which):
-	if equip[1]=="napkin":
-		_line(0,-7,-43,-96,DARK,2)
-		_line(2,-3,26,-100,DARK,1.8)
-		_poly([-106,-77,-27,-116,94,-110,53,-80,-23,-72],WHITE,DARK,2.1)
-		_poly([-106,-77,-31,-98,94,-110,56,-82,-47,-78],Color("#ded5b4"),DARK,1.5)
-		_line(-27,-116,-31,-98,DARK,1.5)
-		_line(-40,-83,9,-86,Color("#b4a773"),3)
-		_text("MASŁO",-28,-84,16,Color("#776556"),hand)
-		return
-	if equip[1]=="bag":
-		_line(-13,-3,-56,-99,DARK,2)
-		_line(8,-5,37,-95,DARK,2)
-		_poly([-83,-86,-77,-145,-52,-139,-26,-144,70,-131,65,-77,-52,-73],Color("#cfa575"),DARK,2.4)
-		_poly([-76,-145,-52,-139,-52,-73,-83,-86],Color("#996a48"),DARK)
-		_text("CHLEB",-35,-93,26,Color("#814130"),marker)
-		return
-	if which=="fan":
-		_line(-1,-18,-3,-100,DARK,4)
-		_poly([-30,-85,-27,-103,-21,-108,22,-109,31,-102,34,-87],Color("#e7b554"),DARK,2.2)
-		if equip[1] in ["dragon","heli","gyro"]:
-			_poly([-96,-48,-82,-80,4,-94,60,-63,36,-47,-88,-36],Color("#c94a36"),DARK,2.3)
-			_poly([9,-91,28,-85,49,-69,17,-71],Color("#d1ecf4"),DARK)
-			_line(-64,-60,-165,-69,DARK,4)
-			var rot=rotor_phase*32
-			_line(-164-19*cos(rot),-69-19*sin(rot),-164+19*cos(rot),-69+19*sin(rot),DARK,5)
-		var a=absf(cos(rotor_phase*42))*.8+.22
-		_oval(0,-113,125,8,Color("#e6f4f57a"))
-		_oval(0,-114,134*a,4,DARK)
-		_oval(0,-114,133*a,2.2,Color("#568881"))
-		_dot(-1,-114,7,RED,DARK,2)
-	elif which=="glider":
-		if equip[1] in ["alba","stork","condor","duck"]:
-			_line(-5,1,-45,-84,DARK,3)
-			_line(4,4,33,-78,DARK,3)
-			var feathers=Color("#e2e8e4") if equip[1]!="condor" else Color("#768696").lerp(Color("#bedef4"),smoothstep(105,340,f.y))
-			_poly([-154,-109,-44,-137,91,-94,43,-76,-46,-70,-98,-73,-80,-79,-116,-81,-98,-86,-133,-92,-117,-96],feathers,DARK,2.7)
-			_poly([-154,-109,-44,-137,-83,-124,-120,-97],DARK)
-			for i in 4:
-				_line(-82+i*22,-109+i*2,-25+i*25,-73,DARK,1.8)
-			return
-		_line(-13,-3,-103,-107,DARK,2)
-		_line(10,4,37,-100,DARK,2)
-		_poly([-132,-114,20,-126,104,-93,-4,-80],Color("#7c9a9f"),DARK,2.6)
-		_poly([-132,-114,20,-126,104,-93,-22,-105],Color("#73bcd0"),DARK,1.8)
-		_poly([-87,-117,-62,-119,56,-98,25,-101],Color("#f0ece1"))
-		_poly([-65,-118,-47,-120,77,-96,55,-98],RED)
-		_line(-22,-104,20,-125,Color("#394950"),1.8)
-		_line(-132,-114,20,-126,DARK,2.4)
-		_line(20,-126,104,-93,DARK,2.4)
-	elif which=="kite":
-		_line(-1,-6,-48,-111,DARK,2)
-		_line(-1,-6,31,-98,DARK,2)
-		_poly([-113,-92,-22,-142,78,-112,-12,-83],Color("#f7d88e"),DARK,2)
-		_poly([-113,-92,-22,-142,-19,-103],Color("#d46449"),DARK,1.5)
-		_line(-113,-92,78,-112,DARK,2)
-		_line(-22,-142,-12,-83,DARK,2)
-		var shift=8*sin(clock*9.5)
-		_poly([-113,-92,-142,-82+shift,-166,-96,-189,-91-shift,-211,-104],CLEAR,DARK,1.5)
-		_poly([-155,-83+shift,-154,-96+shift,-145,-92+shift,-133,-96+shift,-135,-82+shift,-145,-88+shift],RED,DARK)
+func _vehicle(id):
+	var corner=Vector2(-220,-228)*CAR_SCALE
+	Model.paint(self,id,Rect2(corner,Model.CELL*CAR_SCALE))
 
-func _motor(which):
-	if which=="none":return
-	if f.boost:
-		for j in range(10):
-			var u=fposmod(j*.1+clock*1.93,1.0)
-			_oval(-61-u*188,sin(u*14+j)*8,6+u*13,5+u*13,Color(1,1,1,.75-u*.72))
-		if f.mode==2:
-			for i in 12:
-				var age=fposmod(clock*2.5+i*.38,1.0)
-				var px=-88-160*age
-				var py=sin(21*i)*54*age
-				_line(px,py,px+12,py*.88,Color("#ffdd6e") if i%2 else WHITE,2.1)
-		var plume=78+14*absf(sin(clock*33))
-		_poly([-56,-6,-132,-7,-107,-5,-61-plume,4,-110,4,-126,12,-58,7],Color("#f79029"),Color("#d56922"))
-		_poly([-57,-3,-89,-8,-116,2,-90,1,-103,5,-57,4],Color("#fff2ab"))
-	_poly([-57,-8,-45,-5,-44,4,-57,8],Color("#586169"),DARK,2)
-	if which=="jet":
-		_poly([-49,-11,-13,-15,15,-8,15,9,-12,14,-48,10],Color("#92a3ae"),DARK,2.4)
-		_line(-37,-10,-37,10,DARK,6)
-		_oval(14,0,6,9,Color("#45525e"))
-	elif which=="rocket" and f.mode==2:
-		_poly([-55,-13,-5,-13,15,0,-5,13,-55,13],Color("#27677e"),DARK,2.2)
-		for j in 3:
-			var a=-46+j*14
-			_poly([a,-12,a+6,-12,a-2,12,a-8,12],WHITE)
-		_poly([-6,-18,18,0,-6,18],RED,DARK,2)
-	elif which=="rocket":
-		_poly([-39,-2,-51,-19,-36,-18,-21,-10],RED,DARK,2)
-		_poly([-39,2,-51,19,-36,18,-21,10],RED,DARK,2)
-		_poly([-47,-10,1,-10,22,0,1,10,-47,10],WHITE,DARK,2.2)
-		_poly([0,-10,22,0,0,10],RED,DARK)
-		_line(-32,-9,-32,9,RED,5)
-	elif which=="soda":
-		_poly([-47,-4,-33,-11,0,-11,5,0,0,10,-33,10,-47,4],Color("#8cc3bb"),DARK,2.1)
-		_line(-19,-11,-19,10,RED,17)
-		_line(-31,-7,-4,-7,WHITE,2)
-
-func _payload(which):
-	if which=="none":return
-	if equip[3]=="meteor":
-		_poly([-31,29,-17,12,16,15,28,30,7,51,-19,44],Color("#785247"),DARK,2.2)
-		_poly([-13,15,-9,29,-17,34,-4,48],CLEAR,Color("#ffa34b"),4)
-		return
-	if equip[3] in ["anvil","diesel"]:
-		_poly([-37,22,32,20,19,32,9,34,11,42,27,51,-22,50,-14,42,-15,36,-26,34],Color("#6f7a84"),DARK,2.4)
-		return
-	if equip[3] in ["potato","cornbag"]:
-		_oval(-5,31,31,22,DARK)
-		_oval(-5,31,28,20,Color("#d9ac73"))
-		_line(-21,16,8,15,DARK,3)
-		return
-	if equip[3]=="brick":
+func _wing(id):
+	var origin_w=Vector2(-224,-300)*WING_SCALE
+	for x in [164,288]:
+		var a=origin_w+Vector2(x,165)*WING_SCALE
+		var b=Vector2(-25 if x==164 else 5,-2)
+		draw_line(a,b,DARK,3.8,true)
+		draw_line(a,b,Color("#d4ae73"),1.25,true)
+	Model.paint(self,id,Rect2(origin_w,Model.CELL*WING_SCALE),rotor_phase*8,true)
+	if id=="kite":
+		# Wstążka za lewym rogiem. Jej końcówka reaguje na prędkość.
+		var a=origin_w+Vector2(22,196)*WING_SCALE
 		for i in 3:
-			_box(-30,18+10*i,45,10,Color("#bd6c52"),DARK)
-			_line(-21+8*i,18+10*i,-21+8*i,28+10*i,DARK,2)
+			var b=a+Vector2(-15,4+7*sin(clock*12-i*1.7))
+			draw_line(a,b,DARK,1.9,true)
+			if i==1:
+				_poly([b.x-6,b.y-6,b.x+6,b.y+4,b.x-6,b.y+6],RED,DARK,1.6)
+			a=b
+
+func _exhaust(id,x,y):
+	# Zapłon i odcięcie pochodzą wprost z Sim. Dysza wszystkich modeli
+	# wypada w tym samym punkcie, również po pełnym obrocie.
+	if not f.boost:return
+	var gas=id in ["cola","cork","lemon"]
+	var air=id in ["pump","leaf","blower"]
+	var edge=Color("#ef5a28")
+	var hot=Color("#ffbc36")
+	var core=Color("#fff5bb")
+	if id in ["honey","sun"]:
+		edge=Color("#c47420")
+		hot=Color("#ffca20")
+	elif id in ["jet","pulse","omega_engine"]:
+		hot=Color("#bd70ff") if id=="pulse" else Color("#4de6f8")
+		edge=Color("#723cc4") if id=="pulse" else Color("#2677c0")
+		core=WHITE
+	for j in 10:
+		var age=fposmod(j*.1+clock*1.93,1.0)
+		var xx=x-190*age
+		var yy=y+sin(j*3.4)*age*23
+		var alpha=(1-age)*.84
+		if gas:
+			_dot(xx,yy,2+_rand(j)*6,Color(.9,1,1,alpha*.67),Color(.96,1,1,alpha),1.6)
+		elif air:
+			_line(xx,yy,xx+age*38,yy*.82,Color(.96,1,1,alpha),2+age*2)
+		else:
+			var c=WHITE if id!="omega_engine" else hot
+			_oval(xx,yy,6+age*11,5+age*10,Color(c,alpha*.67))
+	if gas or air:
+		for side in [-1,0,1]:
+			var end=x-61-12*sin(clock*19+side*2)
+			_line(x,y+side*2,end,y+side*11,Color("#bdfaffbd"),4.5)
 		return
-	match which:
-		"rocket":
-			_box(-30,17,50,24,Color("#b64434"),DARK,2.4)
-			_line(-20,17,-20,41,WHITE,4)
-			_line(11,17,11,41,WHITE,4)
-			_line(-30,29,-42,35,DARK)
-			_dot(-42,35,3+2*absf(sin(clock*21)),Color("#ffd460"))
-		"umbrella":
-			if f.vy<0:
-				_line(-51,-6,-93,-125,DARK,3)
-				_poly([-173,-95,-166,-128,-133,-150,-88,-160,-49,-154,-21,-136,-10,-112,-41,-122,-72,-113,-99,-115,-129,-102,-143,-108],RED,DARK,2.3)
-				_poly([-131,-104,-129,-133,-108,-152,-90,-159,-100,-131,-91,-113],WHITE)
-				_line(-91,-169,-88,-159,DARK,4)
-			else:
-				_poly([-47,7,-66,-12,-167,38,-110,35],RED,DARK,2)
-				_line(-45,2,-169,39,DARK,2)
-		"spring":
-			_poly([-82,-2,-93,4,-81,9,-95,14,-82,18,-93,22,-81,26],CLEAR,DARK,3)
-			_poly([-110,25,-69,25,-61,34,-113,35],Color("#ad6249"),DARK,2)
-		"tank":
-			_box(-27,18,40,26,Color("#8c9a60"),DARK,2)
-			_box(-23,13,10,5,Color("#8c9a60"),DARK)
-			_line(-22,21,6,41,DARK,2)
-			_line(-22,41,6,21,DARK,2)
+	if f.mode==2:
+		for i in 12:
+			var age=fposmod(clock*2.5+i*.38,1.0)
+			var xx=x-23-160*age
+			var yy=y+sin(21*i)*54*age
+			_line(xx,yy,xx+12,yy*.88,Color("#ffdd6e") if i%2 else WHITE,2.1)
+	var length=96+16*sin(clock*34)
+	_poly([x+3,y-9,x-26,y-11,x-71,y-10,x-54,y-6,x-length,y,x-45,y+5,x-72,y+12,x-24,y+10,x+3,y+8],hot,edge,2)
+	_poly([x+2,y-5,x-22,y-6,x-66,y,x-20,y+6,x+2,y+5],core)
+
+func _motor(id):
+	if id=="none_boost":return
+	var nozzle=Vector2(-130,-9)
+	var corner=nozzle-Vector2(32,130)*ENGINE_SCALE
+	_line(-53,-8,-6,4,DARK,7)
+	_line(-53,-8,-6,4,Color("#b4b8ac"),3)
+	_exhaust(id,nozzle.x,nozzle.y)
+	Model.paint(self,id,Rect2(corner,Model.CELL*ENGINE_SCALE))
+
+func _payload(id):
+	if id=="none_load" or f.gear[3]=="none":return
+	if id=="parasol":
+		# Rozwija się za skrzydłem, po przeciwnej stronie niż dziób.
+		var open=smoothstep(.0,1.,umbrella)
+		var handle=Vector2(-61,-48)
+		draw_line(Vector2(-19,-8),handle,DARK,3.8,true)
+		var top=handle+Vector2(-155,-34)*open
+		draw_line(handle,top,DARK,3.5,true)
+		if open<.5:
+			var dim=Model.CELL*.34
+			Model.paint(self,"parasol_folded",Rect2(top-Vector2(dim.x*.86,dim.y*.5),dim))
+		else:
+			var k=lerpf(.27,.44,open)
+			Model.paint(self,id,Rect2(top-Vector2(230,214)*k,Model.CELL*k))
+		return
+	var k=.232 if id in ["cornbag","potato","spring","meteor"] else .215
+	var h=lerpf(22.0,41.0,smoothstep(.05,1.9,f.y))
+	var center=Vector2(8,h)
+	for side in [-1,1]:
+		var a=Vector2(12+12*side,2)
+		draw_line(a,center+Vector2(16*side,-6),DARK,3.4,true)
+	var dim=Model.CELL*k
+	if id=="spring":
+		dim.y*=lerpf(.49,1.,smoothstep(.0,.85,f.y))
+	Model.paint(self,id,Rect2(center-dim*.5,dim))
 
 func _bird(n,x,y,w,cx,cy,mod=Color.WHITE):
 	var im=birds[n]
@@ -778,17 +710,15 @@ func _hero(u):
 		return
 	if u<1:
 		var angle=_slope(u)
-		var p=actor+Vector2(0,-14*zoom).rotated(angle)
-		_move_canvas(p.x,p.y,angle,zoom)
-		_vehicle(f.gear[0])
-		_reset()
-		p+=Vector2(-13,-23 if f.gear[0]=="crate" else (-6 if f.gear[0]=="board" else -15)).rotated(angle)*zoom
+		_move_canvas(x,y,angle,zoom)
+		var id=equip[0]
+		_vehicle(id)
+		# Podeszwa trafia w pokład, koła w tor, także na końcu rampy.
+		var deck=Vector2(-7,Model.FOOT_Y.get(id,165)-228)*CAR_SCALE
+		var p=actor+deck.rotated(angle)*zoom
 		var stance=lerp_angle(angle+.04*sin(clock*16),-f.angle,smoothstep(.83,1.0,u))
 		_move_canvas(p.x,p.y,stance,zoom)
-		if f.gear[0]=="none":
-			_bird(1+floori(clock*12)%4,0,29,176,.41,1,shade)
-		else:
-			_bird(0,0,0,150,.4,.974,shade)
+		_bird(0,0,0,150,.4,.974,shade)
 		_reset()
 		return
 	if f.get("soft",false):
@@ -797,7 +727,9 @@ func _hero(u):
 	_oval(x+5,ground+3,53,5,Color(.23,.18,.18,.22*(1-clampf(f.y/30.0,0,1))))
 	var angle=-f.angle
 	_move_canvas(x,y,angle,zoom)
-	_wing(f.gear[1])
+	if equip[3]=="parasol":_payload(equip[3])
+	_wing(equip[1])
+	if equip[3]!="parasol":_payload(equip[3])
 	var idx=7
 	if f.get("stall",false) or f.vy< -9 and f.y<9:
 		idx=8+floori(clock*9)%2
@@ -809,10 +741,7 @@ func _hero(u):
 		_bird(idx,0,0,218 if idx==5 else 243,.46,.58,shade)
 	else:
 		_bird(idx,0,-6,214,.45,.54,shade)
-	_payload(f.gear[3])
-	var pos=actor+Vector2(-19,-3).rotated(angle)*zoom
-	_move_canvas(pos.x,pos.y,angle,zoom)
-	_motor(f.gear[2])
+	_motor(equip[2])
 	_reset()
 	if f.impact>0:
 		var w=clampf(f.impact*2,0,1)

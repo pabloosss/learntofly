@@ -48,16 +48,33 @@ func show_page(u, page: String, arg: int) -> void:
 		"results": _results(u)
 
 # Na jednej linii mieszczą się też nazwy z ulepszeniem i wysokie kwoty z Aktu II.
+func _fit(label, value, size, width):
+	var font = label.get_theme_font("font")
+	var fitted = size
+	while fitted > 14 and font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > width - 3.0:
+		fitted -= 1
+	label.add_theme_font_size_override("font_size", fitted)
+	label.text = value
+	label.size.x = width
+
+# Wiersz ceny lub przycisk ulepszenia ma pozostać wolny również
+# przy dłuższych opisach i podczas podglądu modelu.
+func _description(label, value, size, height):
+	var font=label.get_theme_font("font")
+	var fitted=size
+	while fitted>14:
+		var block=font.get_multiline_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, label.size.x-3, fitted)
+		if block.y<=height+3:break
+		fitted-=1
+	label.add_theme_font_size_override("font_size", fitted)
+	label.text=value
+	label.size.y=height
+
 func _row(u, root, value: String, box: Rect2, size: int, face="body", color=INK, align="left") -> Label:
 	var label: Label = u.txt(root, value, box, size, face, color, align)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	var font = label.get_theme_font("font")
-	var fitted = size
-	while fitted > 14 and font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > box.size.x - 3.0:
-		fitted -= 1
-	if fitted != size:
-		label.add_theme_font_size_override("font_size", fitted)
+	_fit(label, value, size, box.size.x)
 	label.size = box.size
 	label.position = box.position
 	return label
@@ -126,7 +143,7 @@ func _work(u) -> void:
 		var x = 373 * (i % 2)
 		var y = 262 + (158 if i >= 2 else 0)
 		var button = u.btn(work, "", Rect2(x, y, 362, 148), _open_catalog.bind(u, i), 35, "box")
-		u.pic(button, item.art, Rect2(10, 16, 141, 116))
+		u.gear_pic(button, item, Rect2(10, 16, 141, 116))
 		_row(u, button, SLOTS[i], Rect2(159, 27, 194, 48), 36)
 		_row(u, button, _name(u, item), Rect2(158, 72, 196, 46), 32, "thin", BLUE)
 		u.hint(button, note_text, "%s  ·  %s" % [item.info, item.desc], base_text)
@@ -210,13 +227,26 @@ func _catalog(u, slot: int) -> void:
 	u.btn(book, "Wróć", Rect2(940, -22, 151, 59), u.go.bind("work"), 34, "back")
 	_row(u, book, TITLES[slot], Rect2(22, 28, 464, 83), 66, "hand", BLUE, "center")
 	var worn = u.gear(slot)
-	u.pic(book, worn.art, Rect2(94, 122, 316, 205)).rotation_degrees = -3
-	_stamp(u, book, Rect2(169, 329, 163, 57))
-	_row(u, book, _name(u, worn), Rect2(31, 384, 449, 60), 43, "body", INK, "center")
-	_row(u, book, worn.info, Rect2(32, 443, 447, 42), 30, "body", TEAL, "center")
-	u.txt(book, worn.desc, Rect2(34, 490, 443, 75), 29, "thin", BLUE, "center")
+	var photo = u.gear_pic(book, worn, Rect2(47, 106, 411, 221))
+	photo.rotation_degrees = -3
+	var stamp = _stamp(u, book, Rect2(169, 329, 163, 57))
+	var title = _row(u, book, _name(u, worn), Rect2(31, 384, 449, 60), 43, "body", INK, "center")
+	var info = _row(u, book, worn.info, Rect2(32, 443, 447, 42), 30, "body", TEAL, "center")
+	var desc = u.txt(book, worn.desc, Rect2(34, 490, 443, 75), 29, "thin", BLUE, "center")
+	_description(desc,worn.desc,29,75)
+	var upgrade = null
 	if u.s.act == 2 and worn.art != "none":
-		u.btn(book, "Ulepsz sprzęt", Rect2(119, 565, 274, 49), u.go.bind("enchant", slot), 32, "buy")
+		upgrade = u.btn(book, "Ulepsz sprzęt", Rect2(119, 565, 274, 49), u.go.bind("enchant", slot), 32, "buy")
+	# Tylko podgląd. Zakup i zakładanie nadal wymagają kliknięcia.
+	var preview = func(part):
+		if not is_instance_valid(photo):return
+		photo.choose(part.id)
+		var equipped = part.id == worn.id
+		stamp.text = "Założone" if equipped else "Podgląd"
+		if is_instance_valid(upgrade):upgrade.visible = equipped
+		_fit(title, _name(u, part), 43, 449)
+		_fit(info, part.info, 30, 447)
+		_description(desc,part.desc,29,75)
 	var items: Array = u.kit[slot]
 	var pages = ceili(float(items.size()) / PER_PAGE)
 	var current = clampi(int(u.last_page), 0, pages - 1)
@@ -226,7 +256,10 @@ func _catalog(u, slot: int) -> void:
 		var index = i + current * PER_PAGE
 		if index >= items.size():
 			break
-		_catalog_item(u, book, slot, index, 74 + i * 160)
+		var entry = _catalog_item(u, book, slot, index, 74 + i * 160)
+		if items[index].id != worn.id:
+			entry.mouse_entered.connect(preview.bind(items[index]))
+			entry.mouse_exited.connect(preview.bind(worn))
 	if pages > 1:
 		if current > 0:
 			u.btn(book, "Wstecz", Rect2(541, 565, 143, 53), _turn_page.bind(u, slot, current - 1), 32, "buy")
@@ -234,7 +267,7 @@ func _catalog(u, slot: int) -> void:
 		if current + 1 < pages:
 			u.btn(book, "Dalej", Rect2(845, 565, 143, 53), _turn_page.bind(u, slot, current + 1), 32, "buy")
 
-func _catalog_item(u, book, slot: int, index: int, y: int) -> void:
+func _catalog_item(u, book, slot: int, index: int, y: int) -> Button:
 	var item = u.kit[slot][index]
 	var worn = u.s.gear[slot] == index
 	var owned = item.id in u.s.owned or item.price == 0
@@ -255,19 +288,22 @@ func _catalog_item(u, book, slot: int, index: int, y: int) -> void:
 		color=RED
 	var action=u.go.bind("bonus",9) if locked else u.equip.bind(slot,index)
 	var b = u.btn(book, "", Rect2(529, y, 476, 157), action)
-	var icon = u.pic(b, item.art, Rect2(4, 17, 119, 115))
+	var icon = u.gear_pic(b, item, Rect2(4, 17, 119, 115))
 	if locked or (not owned and missing > 0):
-		icon.modulate.a = 0.64
+		icon.modulate.a = 0.82
 	_row(u, b, _name(u, item), Rect2(128, -1, 347, 40), 30)
 	_row(u, b, item.info, Rect2(129, 40, 346, 26), 22, "body", BLUE)
-	u.txt(b, item.desc, Rect2(129, 66, 339, 50), 20, "body", GREY).add_theme_constant_override("line_spacing", -5)
+	var detail=u.txt(b, item.desc, Rect2(129, 66, 339, 50), 20, "body", GREY)
+	detail.add_theme_constant_override("line_spacing", -4)
+	_description(detail,item.desc,20,50)
 	if worn:
 		u.pic(b, "check", Rect2(127, 123, 24, 23))
 	var start_x = 158 if worn else 128
 	_row(u, b, status, Rect2(start_x, 115, 474 - start_x, 40), 30, "hand", color)
 	_dash(book, y+158, 536, 1002)
+	return b
 
-func _stamp(u, parent, box: Rect2) -> void:
+func _stamp(u, parent, box: Rect2) -> Label:
 	var stamp = Control.new()
 	stamp.size = box.size
 	stamp.position = box.position
@@ -280,11 +316,12 @@ func _stamp(u, parent, box: Rect2) -> void:
 	var height = box.size.y
 	_ink(stamp, [Vector2(1, 2), Vector2(width - 1, 0), Vector2(width, height), Vector2(0, height - 2), Vector2(1, 0)], 3, color)
 	_ink(stamp, [Vector2(3, height - 6), Vector2(width - 4, height - 4), Vector2(width - 5, 5)], 1, "#33765f99")
-	_row(u, stamp, "Założone", Rect2(5, 0, width - 10, height), 36, "marker", color, "center")
+	var text = _row(u, stamp, "Założone", Rect2(5, 0, width - 10, height), 36, "marker", color, "center")
 	if u.s.get("motion", true):
 		stamp.scale = Vector2(1.4, 1.4)
 		var tween = stamp.create_tween()
 		tween.tween_property(stamp, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return text
 
 func _plan(u) -> void:
 	var photo = u.paper(Rect2(45, 170, 459, 414), -6.3, "photo", "tape")
@@ -308,7 +345,7 @@ func _plan(u) -> void:
 	_dash(plan, 308, 26, 644)
 	for i in range(4):
 		var item = u.gear(i)
-		u.pic(plan, item.art, Rect2(37 + 158*i, 319, 124, 84))
+		u.gear_pic(plan, item, Rect2(37 + 158*i, 319, 124, 84))
 		_row(u, plan, _name(u, item), Rect2(19 + 158*i, 402, 157, 41), 27, "hand", INK, "center")
 	var day = u.paper(Rect2(1074, 16, 154, 128), 6.0, "plain", "pin")
 	_row(u, day, "Dzień", Rect2(3, 21, 148, 39), 31, "hand", INK, "center")

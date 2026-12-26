@@ -165,7 +165,7 @@ func builder(u):
 			u.bar(page,Rect2(313,y+18,245,34),n,10)
 			u.txt(page,"%d / 10"%n,Rect2(612,y,120,70),27,"body",u.TEAL)
 		else:
-			u.pic(page,item.art,Rect2(275,y+4,84,62))
+			u.gear_pic(page,item,Rect2(275,y+4,84,62))
 			u.workshop._row(u,page,item.name,Rect2(370,y+2,395,37),29,"body",u.INK)
 			u.workshop._row(u,page,item.info,Rect2(370,y+36,395,30),22,"body",u.TEAL)
 		u.workshop._row(u,page,u.money(cost),Rect2(761,y,117,70),27,"body",u.INK,"right")

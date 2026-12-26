@@ -2,3 +2,4 @@
 *.import
 *.uid
 build/
+!models/*.svg.import

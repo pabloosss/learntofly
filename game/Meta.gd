@@ -419,7 +419,7 @@ func _enchant(u, slot: int) -> void:
 	var need_heart = rank >= 10
 	var missing = maxi(0, cost - int(u.s.cash))
 	var can = missing == 0 and (not need_heart or u.s.hearts >= 1)
-	u.pic(p, item.art, Rect2(55, 152, 300, 203))
+	u.gear_pic(p, item, Rect2(55, 152, 300, 203))
 	_row(u, p, item.name, Rect2(375, 138, 380, 65), 48, "hand", BLUE)
 	_row(u, p, "Poziom +%d" % rank, Rect2(375, 215, 370, 72), 53, "marker")
 	u.bar(p, Rect2(375, 302, 345, 39), mini(rank, 10))

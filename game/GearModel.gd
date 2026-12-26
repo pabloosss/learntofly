@@ -1,0 +1,82 @@
+extends Control
+## Część w katalogu i na planie lotu. W powietrzu FlightView korzysta
+## z tej samej funkcji paint() we współrzędnych obracanej postaci.
+const DATA = preload("res://Data.gd")
+const ATLASES = [
+	preload("res://models/vehicles.svg"),
+	preload("res://models/wings.svg"),
+	preload("res://models/engines.svg"),
+	preload("res://models/loads.svg")
+]
+const CELL = Vector2(440,260)
+const INK = Color("#25313b")
+const ENDS = {
+	"mill":Color("#ef443d"), "rotor":Color("#2da593"), "gyro":Color("#ffb83b"),
+	"mixer":Color("#ef8033"), "dragon":Color("#75f3e5"), "heli":Color("#ee4534")
+}
+const FOOT_Y = {
+	"plank":165, "box":111, "scoot":181, "cart":104, "ski":161,
+	"race":111, "mower":161, "sled":110, "tractor":147, "rail":91,
+	"drag":154, "express":143, "omega_car":161
+}
+static var cells = {}
+var model_id=""
+var spin=0.0
+var animate=false
+
+static func prepare():
+	if not cells.is_empty():return
+	for slot in DATA.KIT.size():
+		for i in DATA.KIT[slot].size():
+			cells[DATA.KIT[slot][i].id]=Vector2i(slot,i)
+	cells["parasol_folded"]=Vector2i(3,DATA.KIT[3].size())
+
+static func region(index:int)->Rect2:
+	return Rect2(Vector2(index%4,floori(index/4.0))*CELL,CELL)
+
+# Kąt łopaty w płaszczyźnie wirnika. Obrót w rzucie eliptycznym
+# pozostaje połączony z osią bez względu na fazę i pochylenie dzioba.
+static func _rotor(c,id,r,phase,flight):
+	var scale_x=r.size.x/CELL.x
+	var hub=r.position+Vector2(220,49)*scale_x
+	var tip=ENDS[id]
+	var count=4 if id in ["dragon","heli","rotor"] else 3
+	var width=maxf(.9,scale_x*9.5)
+	var reach=200.0*scale_x
+	for pass_id in 2:
+		for i in count:
+			var a=phase+TAU*i/count
+			if (sin(a)>=0)!=(pass_id==1):continue
+			var axis=Vector2(cos(a),.128*sin(a))*reach
+			var end=hub+axis
+			c.draw_line(hub,end,INK,width*1.72,true)
+			c.draw_line(hub+axis*.044,end,Color("#b8cbd1") if pass_id else Color("#72909e"),width,true)
+			c.draw_line(hub+axis*.78,end,tip,width,true)
+			c.draw_line(hub+axis*.69,hub+axis*.74,Color("#fff4d2"),width,true)
+	if flight:
+		c.draw_line(hub-Vector2(reach,0),hub+Vector2(reach,0),Color(1,1,1,.21),width*.65,true)
+	c.draw_circle(hub,scale_x*16.0,INK,true,-1,true)
+	c.draw_circle(hub,scale_x*10.0,tip,true,-1,true)
+	c.draw_circle(hub-Vector2(2,3)*scale_x,scale_x*3.5,Color.WHITE,true,-1,true)
+
+static func paint(c,id:String,r:Rect2,phase=0.0,flight=false):
+	prepare()
+	if not cells.has(id):return
+	var cell=cells[id]
+	c.draw_texture_rect_region(ATLASES[cell.x],r,region(cell.y))
+	if ENDS.has(id):_rotor(c,id,r,phase,flight)
+
+func choose(id:String):
+	model_id=id
+	spin=0
+	set_process(animate and ENDS.has(id))
+	queue_redraw()
+
+func _process(dt):
+	spin=fposmod(spin+dt*4.4,TAU)
+	queue_redraw()
+
+func _draw():
+	var dim=CELL*minf(size.x/CELL.x,size.y/CELL.y)
+	var frame=Rect2((size-dim)*.5,dim)
+	paint(self,model_id,frame,spin)

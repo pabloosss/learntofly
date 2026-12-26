@@ -8,12 +8,12 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
-## Co zmienia wersja 8
+## Co zmienia wersja 9
 
-- **Zjazd z rampy.** Obserwuj stodołę za deskami. W miarę rozpędzania się kurczaka przesuwa się coraz szybciej, także tuż przed wybiciem.
-- **Lot i nawrót.** Tempo przesuwania krajobrazu zależy od pokonanej drogi w poziomie. Gdy lecisz pionowo, ziemia przestaje uciekać na boki. Przy zmianie kierunku kamera łagodnie zostawia miejsce przed dziobem.
-- **Odległość od kamery.** Wiatraki, drzewa i płoty poruszają się razem ze swoimi wzgórzami. Bliskie chmury są większe i mijają kurczaka szybciej niż dalekie. Nierówne odstępy między sztachetami ograniczają złudzenie cofania płotu.
-- Sterowanie i ceny pozostały takie jak w v7. Zobacz [pomiary ruchu tła](PROBA.md#ruch-tła-w-v8), [porównanie sterowania](PROBA.md#porównanie-sterowania) i [różnice w działaniu części względem Learn to Fly 2](SPRZET.md).
+- **[62 nowe modele sprzętu i dwa symbole pustych miejsc](MODELE.md)** w warsztacie, na planie lotu, w ulepszeniach i w kreatorze zestawu. Wybierz wannę z gumową kaczką, Ważkę, Rakietę na miód i Beczkę prochu, żeby zobaczyć wszystkie cztery części podczas jednej próby.
+- **Podgląd przed zakupem.** W katalogu najedź na przedmiot po prawej stronie. Na lewej stronie zobaczysz powiększony model, opis i parametry. Po odsunięciu kursora wraca aktualnie założony sprzęt.
+- **Nowe animacje w locie.** Wirniki mają ruchome łopaty, parasolka otwiera się w trakcie opadania, a z dysz wydobywają się bąbelki, powietrze, iskry albo płomień w kolorze napędu.
+- Sterowanie, przyspieszenie, ceny, statystyki i zapis pozostają zgodne z v8. Zobacz [pomiary ruchu tła](PROBA.md#ruch-tła-w-v8), [porównanie sterowania](PROBA.md#porównanie-sterowania) i [różnice w działaniu części względem Learn to Fly 2](SPRZET.md).
 
 ## Pierwszy lot
 
@@ -78,6 +78,7 @@ To samodzielna wersja z lokalnym ekwipunkiem i osiągnięciami. Wspólne loty LA
 
 | Dokument | Zawartość |
 | --- | --- |
+| [MODELE.md](MODELE.md) | Galeria modeli 2D, pobieranie SVG, punkty mocowania i edycja |
 | [BALANS.md](BALANS.md) | Wszystkie części, ceny, statystyki, 30 ulepszeń, siła i nagrody przeciwników |
 | [SPRZET.md](SPRZET.md) | Ceny i działanie wyposażenia w obu grach, zakres testów i najważniejsze różnice |
 | [PROBA.md](PROBA.md) | Kampania w 28 dni gry, porównanie sterowania i pomiary ruchu tła |
@@ -110,6 +111,7 @@ godot --headless --path game --script res://tests/encounters.gd
 godot --headless --path game --script res://tests/sky.gd
 godot --headless --path game --script res://tests/equipment.gd
 godot --headless --path game --script res://tests/motion.gd
+godot --headless --path game --script res://tests/models.gd
 ```
 
 Trzy próby Aktu I bez wydawania PB zajęły 28, 26 i 31 lotów. Testy obejmują oba zakończenia, obroty w obu kierunkach, 19 modeli skrzydeł, 19 napędów, wszystkie poziomy rampy, lot wstecz, odbicia i powrót z kosmosu. Testy widoku sprawdzają przejścia między krainami, znaczniki wszystkich dziesięciu bossów, granice trafień i piętra nieba do 8 100 m. Próba sprzętu obejmuje osobny lot z każdą z 64 pozycji. Test ruchu tła sprawdza tempo przewijania przy 30, 60, 120 i 144 klatkach na sekundę. Test finału Aktu II korzysta z przygotowanego zapisu.

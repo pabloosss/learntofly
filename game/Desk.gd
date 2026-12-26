@@ -162,6 +162,20 @@ func btn(p,value,r,cb,px=35,style="text"):
 	p.add_child(b)
 	return b
 
+const GearModel=preload("res://GearModel.gd")
+
+func gear_pic(p,item,r):
+	var a=GearModel.new()
+	a.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	a.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	a.position=r.position
+	a.size=r.size
+	a.pivot_offset=r.size/2
+	a.animate=s.get("motion",true) and r.size.x>230
+	a.choose(item.id)
+	p.add_child(a)
+	return a
+
 func pic(p,id,r):
 	var a=TextureRect.new()
 	a.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
