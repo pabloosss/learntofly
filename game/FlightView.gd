@@ -49,6 +49,7 @@ var deployment=1.0
 var throttle=0.0
 const DATA = preload("res://Data.gd")
 var landscape=preload("res://FlightLandscape.gd").new()
+var panel=preload("res://FlightPanel.gd").new()
 var sky=preload("res://FlightSky.gd").new()
 const RAMP_LENGTH=1210.0
 const BOTTOM=.71
@@ -77,6 +78,7 @@ func _ready():
 		_landmark_art()
 		sky.prepare(self)
 		landscape.prepare(self)
+		panel.prepare(self)
 		_characters()
 		_cache=art
 	else:
@@ -151,15 +153,6 @@ func _mill(x:float,y:float,s:float):
 		_blit("sail",-23,-173,46,177)
 	_reset()
 	_dot(x,y-151*s,10*s,Color("#cd8a54"),DARK,2)
-
-func _tree(x:float,y:float,s:float,shade:float):
-	var a=Color("#76a678").darkened(shade)
-	var b=Color("#4f886e").darkened(shade)
-	_move_canvas(x,y,0,s)
-	_box(-4,-38,8,42,b)
-	_poly([0,-146,-23,-91,-16,-96,-33,-59,-22,-63,-46,-23,41,-24,22,-61,35,-57,15,-98,22,-93],a)
-	_poly([0,-146,22,-93,15,-98,35,-57,22,-61,41,-24,-1,-21,-9,-34,15,-30,0,-66,9,-62,-1,-97,6,-94],b)
-	_reset()
 
 func _update_zone():
 	var p=float(f.x)/(DATA.OASIS if f.act==1 else 5000000.0)
@@ -393,7 +386,29 @@ func _timber(a,b,size,wood):
 	draw_line(a,b,Color("#54372a"),size+4,true)
 	draw_line(a,b,wood,size,true)
 	var edge=(b-a).orthogonal().normalized()*size*.32
-	draw_line(a+edge,b+edge,wood.lightened(.23),maxf(2,size*.19),true)
+	draw_line(a-edge,b-edge,wood.darkened(.27),maxf(2,size*.27),true)
+	draw_line(a+edge,b+edge,wood.lightened(.34),maxf(2,size*.17),true)
+	if size>=20 and a.distance_to(b)>85:
+		var mid=a.lerp(b,.55)
+		draw_line(a.lerp(b,.26)+edge*.35,mid,wood.darkened(.2),1.6,true)
+		draw_line(mid-edge*.55,a.lerp(b,.83)-edge*.2,wood.darkened(.21),2.3,true)
+		_oval(mid.x,mid.y+13,3,7,wood.darkened(.26))
+
+# Flagi wiszą w układzie przęseł. Przy oddalaniu kamery nie zmieniają fazy.
+func _bunting(a,b,span):
+	var colors=[Color("#ce4033"),Color("#ffe19a"),Color("#289493")]
+	var last=a
+	for i in 12:
+		var t=float(i+1)/12
+		var point=a.lerp(b,t)+Vector2(0,19*4*t*(1-t))
+		draw_line(last,point,Color("#4a3830"),2.4,true)
+		if i%2==1:
+			var start=a.lerp(b,t-1.0/6)+Vector2(0,76*(t-1.0/6)*(1.0-t+1.0/6))
+			var tip=(point+start)*.5+Vector2(4,27)
+			var col=colors[(i/2+span)%3]
+			_poly([start.x,start.y,point.x,point.y,tip.x,tip.y],col,Color("#573928"),1.5)
+			_poly([last.x,last.y,point.x-1,point.y+2,tip.x,tip.y-2],col.darkened(.17))
+		last=point
 
 func _track(length):
 	var lip=ramp_lip
@@ -425,7 +440,11 @@ func _track(length):
 				_timber(Vector2(x,bot),Vector2(dest,rt),11,Color("#d49c60"))
 				if k>0:_timber(Vector2(x,top),Vector2(dest,rt),13,wood)
 		_timber(Vector2(x,y+21),Vector2(x,lower),23,wood)
-		_box(x-15,y+39,30,17,Color("#727578"),DARK,2)
+		if j<spans and j%2==0 and y<lower-119:
+			var next_y=_rail(float(j+1)/spans)
+			if next_y<lower-119:_bunting(Vector2(x,y+47),Vector2(x+length/spans,next_y+47),j)
+		_box(x-15,y+39,30,17,Color("#556572"),DARK,2)
+		_line(x-13,y+42,x+13,y+42,Color("#c6d9cd"),3)
 		_dot(x,y+47,4,Color("#dfce98"),DARK)
 		_box(x-23,lower-12,46,16,Color("#8b8072"),DARK,2)
 	# Chorągiewka w miejscu startu i obrotowy rękaw na progu.
@@ -439,7 +458,10 @@ func _track(length):
 		_timber(Vector2(tx,y0+43),Vector2(l,y0+109),11,wood)
 		_line(tx,y0-92,tx,y0+17,beam,6)
 		_poly([tx,y0-89,tx-68,y0-86,tx-51,y0-67,tx-71,y0-48,tx,y0-50],RED,DARK)
-		_dot(tx,y0-94,5,Color("#ffd065"),DARK)
+		_poly([tx-3,y0-85,tx-55,y0-83,tx-44,y0-72,tx-4,y0-79],Color("#ff9981"))
+		_poly([tx-3,y0-57,tx-49,y0-65,tx-63,y0-51,tx-3,y0-53],Color("#ad332d"))
+		_dot(tx,y0-94,7,Color("#ffd065"),DARK)
+		_dot(tx+1,y0-96,3,Color("#fffbba"))
 	var end=_rail(1)
 	if lip<1490 and end<1050:
 		_line(lip-14,end-175,lip-14,end+16,beam,6)
@@ -449,6 +471,11 @@ func _track(length):
 		for j in [17,53]:
 			var r=19-j*.119
 			_poly([j,-r,j+17,2-r,j+17,r-2,j,r],WHITE)
+		_poly([1,4,89,3,89,8,1,18],Color("#6f283f60"))
+		_line(3,-14,86,-6,Color("#ffe5b8b2"),4)
+		_oval(0,0,6,21,DARK)
+		_oval(0,0,4,19,Color("#fbc770"))
+		_oval(-1,0,2.9,17,Color("#862f2b"))
 		_reset()
 	var n=ceili(length/37.0)
 	for i in n:
@@ -462,8 +489,11 @@ func _track(length):
 		_poly([a,y,b,y2,b,y2+33,a,y+33],paint,beam,1.8)
 		_line(a,y+5,b,y2+5,Color("#ffe5aa"),7)
 		_line(a,y,b,y2,beam,3)
+		_poly([a,y+26,b,y2+26,b,y2+32,a,y+32],Color("#5e301e69"))
 		_line(a,y+32,b,y2+32,beam,3)
-		_dot((a+b)*.5,(y+y2)*.5+19,3.8,Color("#c8b698"),beam,1.4)
+		_line(a,y+10,b,y2+10,Color("#a552364a"),2.2)
+		_dot((a+b)*.5,(y+y2)*.5+19,4.2,Color("#839594"),DARK,1.5)
+		_dot((a+b)*.5+1,(y+y2)*.5+18,2,Color("#fff8cb"))
 
 func _flag(x:float,s:String,col:Color):
 	if x< -208 or x>1335 or ground>975:return
@@ -537,9 +567,9 @@ func _enemy(foe,where,breakage=-1.0):
 	var base=top+visual
 	var sy=visual/320.0
 	var w=sy*260
-	var tint=_enemy_tint(foe)
+	var sprite=foe.get("art_id",idx)
 	if breakage>=0:
-		_shatter(idx,where,top,w,visual,breakage,tint)
+		_shatter(sprite,where,top,w,visual,breakage)
 		return
 	if ground<825:_oval(where,ground-2,w*.43,18,Color(.18,.15,.13,.26))
 	# Podstawy widać przy locie tuż nad ziemią.
@@ -549,17 +579,18 @@ func _enemy(foe,where,breakage=-1.0):
 		var lower=minf(850,ground)
 		_poly([where-bw,lower,where-.8*bw,base-64,where+.79*bw,base-64,where+bw,lower],c,c.darkened(.4),3)
 	_move_canvas(where,base,.009*sin(clock*3.2+idx))
-	_blit("enemy"+str(idx),-w*.5,-visual,w,visual,tint)
+	_blit("enemy"+str(sprite),-w*.5-7,9-visual,w,visual,Color("#152e3b46"))
+	_blit("enemy"+str(sprite),-w*.5,-visual,w,visual)
 	_reset()
 	if idx==1:
-		var pivot=base-visual*.53
+		var pivot=base-visual*.365
 		for j in 4:
 			_move_canvas(where,pivot,clock*2.37+PI*.5*j,sy*.85)
 			_blit("sail",-23,-171,46,177)
 		_reset()
 		_dot(where,pivot,16*sy,Color("#e1a553"),DARK,3)
 
-func _shatter(idx,x,top,w,h,t,tint):
+func _shatter(idx,x,top,w,h,t):
 	# Rozerwanie tekturowego celu po trafieniu. Odłamki są fragmentami
 	# tej samej ilustracji. Każdy obraca się wokół swojego środka.
 	var im=art["enemy"+str(idx)]
@@ -574,7 +605,7 @@ func _shatter(idx,x,top,w,h,t,tint):
 			var pos=Vector2(x+(col-1.5)*cell.x,top+(row+.5)*cell.y)+dir*t+Vector2(0,285*t*t)
 			if pos.x< -230 or pos.x>1510 or pos.y< -230 or pos.y>1030:continue
 			_move_canvas(pos.x,pos.y,spin,1-.34*t)
-			draw_texture_rect_region(im,Rect2(-cell*.5,cell),Rect2(Vector2(col,row)*tex,tex),Color(tint,fade))
+			draw_texture_rect_region(im,Rect2(-cell*.5,cell),Rect2(Vector2(col,row)*tex,tex),Color(Color.WHITE,fade))
 	_reset()
 
 # Ten sam sprzęt co w warsztacie. Położenie każdej części jest liczone
@@ -944,18 +975,9 @@ func _hud():
 	_altimeter()
 	var v=f.get("speed",Vector2(f.vx,f.vy).length())*3.6 if !f.over else 0
 	var text=sky_ink
-	_move_canvas(34,30,-.036)
-	var meters=_m(absf(f.x)).split(" ")
-	if f.x<=-.5:meters[0]="-"+meters[0]
-	_hud_text(meters[0],0,46,51,text,marker)
-	var w=marker.get_string_size(meters[0],HORIZONTAL_ALIGNMENT_LEFT,-1,51).x
-	_hud_text(meters[1],w+7,49,39,text,hand)
-	_poly([-3,56,36,53,141,55,50,57,0,60],text)
-	var shown_h=floori(f.y)
-	if not enemy.is_empty() and f.y>enemy.h and shown_h==enemy.h:shown_h+=1
-	var height_label="Głębokość   %.1f m" % -f.y if f.y<0 else "Wysokość   "+_m(shown_h)
-	_hud_text(height_label,1,88,28,text,hand)
-	var row=119
+	panel.distance(self)
+	_move_canvas(24,18)
+	var row=132
 	if f.get("hud_level",0)>0 and f.ramp>=1 and !f.over:
 		_hud_text("Pion   %+.1f m/s"%f.vy,1,row,24,text,hand)
 		row+=27
@@ -997,94 +1019,32 @@ func _hud():
 		draw_string_outline(marker,Vector2(-67,0),"TRAFIONY!",HORIZONTAL_ALIGNMENT_LEFT,-1,38,7,DARK)
 		_text("TRAFIONY!",-67,0,38,Color("#ffe584"),marker)
 		_reset()
-	# Czerwona strefa zaczyna się przy limicie założonych skrzydeł.
-	# Skala zależy od sprzętu, więc nie przeskakuje w trakcie rozpędzania.
-	_move_canvas(1280,800)
-	_poly([-316,8,-306,-54,-262,-85,-158,-101,-102,-138,15,-149,15,12],Color("#ac9272"),DARK,3.8)
-	_poly([-308,10,-300,-49,-260,-79,-149,-93,-99,-132,14,-141,14,9],Color("#e9e1d1"),Color("#7f7766"))
-	_line(-289,-32,-178,-36,Color("#afa487"))
 	var mode=f.get("mode",0)
-	var fuel_title=["Bez napędu","Paliwo","Fajerwerki","Impulsy"][mode]
-	_text(fuel_title,-234,-50,22 if mode in [0,2] else 25,DARK,hand,1)
-	if mode==0:
-		_poly([-278,-25,-264,-35,-268,-23,-244,-25,-276,-10,-275,-20,-284,-19],CLEAR,Color("#6b6458"),2)
-		_line(-283,-14,-244,-37,RED,3.8)
-	elif mode==3:
-		_text("× "+str(f.get("charges",0)),-186,-13,28,DARK,body,2)
-		for j in 3:
-			var tx=-284+13*j
-			_poly([tx,-37,tx+9,-25,tx,-13],CLEAR,RED if f.get("charges",0)>0 else DARK,4)
-	else:
-		if mode==2:
-			_poly([-295,-51,-300,-63,-291,-59,-285,-69,-282,-54],RED,DARK,1.3)
-		else:
-			_dot(-280,-55,5,Color("#448d97"),DARK)
-	for i in range(10 if mode==1 or mode==2 else 0):
-		var a=-287+11*i
-		_box(a,-35,11,21,Color("#f9f0d7"))
-		var ratio=clampf(float(f.fuel)*10-i,0,1)
-		if ratio>0:
-			_box(a,-35,11*ratio,21,Color("#c04a38") if f.fuel<.25 else Color("#448d97"))
-		_box(a,-35,11,21,CLEAR,DARK,1.3)
-	_reset()
-	_dot(1184,722,87,Color("#5a5d63"),DARK,3)
-	_dot(1184,722,80,Color("#cbc6b3"),DARK)
-	_dot(1184,722,73,Color("#faf1d8"),DARK,2)
-	var redline=maxf(1.0,f.get("cap",50.0)*3.6)
-	var dial_max=maxf(120.0,ceilf(redline*1.35/40)*40)
-	var limit_angle=PI*(-.68+1.36*redline/dial_max)
-	var over_limit=v>redline
-	draw_arc(Vector2(1184,722),62,limit_angle-PI/2,.18*PI,48,Color("#f5b5a4"),12,true)
-	draw_arc(Vector2(1184,722),68,limit_angle-PI/2,.18*PI,48,Color("#bd382e"),3,true)
-	for j in 25:
-		var a=(-.68+j/24.0*1.36)*PI
-		var d=Vector2(sin(a),-cos(a))
-		draw_line(Vector2(1184,722)+d*68,Vector2(1184,722)+d*(54 if j%6==0 else 61),RED if a>=limit_angle else DARK,3 if j%6==0 else 1.65,true)
-		if j%6==0:
-			_text(int(j*dial_max/24.0),1184+43*d.x,728+43*d.y,16,DARK,body,1)
-	_move_canvas(1184,722,(-.68+clampf(v/dial_max,0,1)*1.36)*PI)
-	_poly([-3,10,0,-62,4,10],Color("#be352e"),Color("#94372b"),1.4)
-	_reset()
-	_dot(1184,722,5,DARK)
-	_box(1142,752,84,26,Color("#a62d20") if over_limit else Color("#313943"),Color("#605c4b"))
-	_text("%d km/h"%roundi(v),1184,772,19,WHITE,body,1)
-	for j in [1103,1265]:
-		_dot(j,789,4,Color("#967e60"),DARK)
-		_line(j-2,791,j+2,787,DARK)
-	_attitude()
+	panel.instruments(self,v,mode)
 	if clock<5.4 and !f.over and (marker_x<0 or marker_x>775):
-		var action=["","     Spacja   przytrzymaj","     Spacja   odpal raz","     Spacja   jeden impuls"][mode]
-		var caption="A / D   kąt lotu  ·  przytrzymaj do 360°      S   wyrównaj"+action
-		var alpha=1-smoothstep(4.5,5.4,clock)
-		var width=hand.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x
-		_move_canvas(28,671 if attached else 736,-.025)
-		_poly([-8,-8,width+42,-14,width+34,36,-9,42],Color(1,.985,.91,.92*alpha))
-		_text(caption,width*.5+14,23,25,Color(DARK,alpha),hand,1)
-		_reset()
+		panel.controls(self,mode,1.0-smoothstep(4.5,5.4,clock))
 	elif !f.over and !attached and (marker_x<0 or marker_x>315):
-		_move_canvas(36,770,-.032)
-		_hud_text(zone,0,0,33,DARK if f.y<1450 and polar<.35 else WHITE,hand)
-		_reset()
+		panel.location(self)
 
-func _enemy_tint(foe):
-	match foe.name:
-		"Baron Kieł": return Color("#b7e5ff")
-		"Król Lodowca": return Color("#ffd5be")
-	return Color.WHITE
+# Środek twarzy i promień wycinka w układzie 260 × 320. Każdy portret
+# korzysta z dokładnie tej ilustracji, która stoi na trasie.
+const FACES=[
+	Vector3(108,116,80), Vector3(123,127,93), Vector3(121,131,80),
+	Vector3(112,117,89), Vector3(127,138,79), Vector3(136,143,80),
+	Vector3(130,111,78), Vector3(136,116,86), Vector3(130,107,80),
+	Vector3(130,104,79)
+]
 
-# Portret jest wycinkiem tej samej tekstury, która stoi na trasie.
-# Współrzędne w oryginalnym rysunku 260 × 320, osobne kadry dla twarzy.
 func _portrait(foe):
-	var idx=foe.index
-	var face_y=[103,116,124,111,118,123,122,120][idx]
-	var r=[102,114,115,117,112,111,111,118][idx]
+	var idx=foe.get("art_id",foe.index)
+	var face=FACES[idx]
 	var points=PackedVector2Array()
 	var uvs=PackedVector2Array()
 	for i in 64:
 		var dir=Vector2.from_angle(i*TAU/64.0)
 		points.append(dir*46)
-		uvs.append((Vector2(130,face_y)+dir*minf(r,face_y))/Vector2(260,320))
-	draw_polygon(points,PackedColorArray([_enemy_tint(foe)]),uvs,art["enemy"+str(idx)])
+		uvs.append((Vector2(face.x,face.y)+dir*face.z)/Vector2(260,320))
+	draw_polygon(points,PackedColorArray([Color.WHITE]),uvs,art["enemy"+str(idx)])
 
 # Karta z siłą i pułapem wyprzedza spotkanie. Na wysokości dodajemy zapas na
 # nurkowanie. Raz znalezionego celu nie tracimy po zwolnieniu ani minięciu.
@@ -1129,19 +1089,17 @@ func _encounter(dx,reveal):
 	var remaining=clampf(enemy.power/full_power,0,1)
 	# Dane zostają w stałym miejscu, żeby dało się je odczytać nawet
 	# w ostatnich metrach, gdy portret przejeżdża przez cały ekran.
-	_move_canvas(640,50-112*(1-reveal),-.012)
-	_poly([-190,-32,191,-32,184,39,101,43,94,40,-160,45,-183,41],Color("#26344942"))
-	_poly([-193,-36,189,-38,183,34,101,38,92,35,-157,40,-187,36],Color("#fff6dd"),DARK,2.1)
-	_text(enemy.name,0,-6,32,DARK,hand,1)
-	_line(-159,2,159,0,Color("#cfbba0"),1.4)
+	_move_canvas(640,48-115*(1-reveal),-.009)
+	_blit("goal_note",-202,-47,404,96)
+	_text(enemy.name,0,-13,30,panel.IVORY,hand,1)
 	if missed:
-		_text("Cel za tobą!  Zawróć",0,28,25,danger,hand,1)
+		_text("Cel za tobą!  Zawróć",0,25,25,danger,hand,1)
 	else:
-		_text("Siła  %d / %d"%[int(f.power),int(enemy.power)],-83,27,23,green if strong else danger,body,1)
-		_line(-4,7,-4,30,Color("#cfbba0"),1.5)
+		_text("Siła  %d / %d"%[int(f.power),int(enemy.power)],-96,24,23,green if strong else danger,body,1)
+		_line(-4,1,-4,30,Color("#cfbba0"),1.5)
 		var aim="Do "+_m(enemy.h) if low else "Zniż o "+_m(ceili(f.y-enemy.h))
-		_text(aim,74,27,22,green if low else danger,body,1)
-		if !low:_poly([149,10,156,10,156,18,162,18,152,29,142,18,149,18],danger)
+		_text(aim,89 if low else 80,24,23,green if low else danger,body,1)
+		if !low:_poly([159,4,166,4,166,12,172,12,162,24,152,12,159,12],danger)
 	_reset()
 	# Wskazówka celuje w najbliższy punkt strefy trafienia, także po jej minięciu
 	# i podczas lotu wysoko nad ziemią.
@@ -1155,10 +1113,11 @@ func _encounter(dx,reveal):
 		pin.y+=15.0*close
 	var size=lerpf(.73,.86,reveal)*pulse*(1.0-.24*close)
 	_move_canvas(pin.x,pin.y,0,size)
-	_dot(2,4,58,Color("#253a4855"))
-	_dot(0,0,58,WHITE,DARK,2.7)
-	_dot(0,0,53,rim)
-	_dot(0,0,46,Color("#bedee5"))
+	_dot(1,5,60,Color("#12243855"))
+	_dot(0,0,59,panel.PETROL,panel.INK,3.2)
+	_dot(0,0,56,Color("#946038"),panel.HONEY,2)
+	_dot(0,0,52,rim,panel.INK,2)
+	_dot(0,0,46,Color("#fff6d8"))
 	_portrait(enemy)
 	draw_arc(Vector2.ZERO,46,0,TAU,65,DARK,1.65,true)
 	if incoming>.002:
@@ -1167,7 +1126,7 @@ func _encounter(dx,reveal):
 		# Wyrwa w pierścieniu oznacza siłę odebraną w poprzednich lotach.
 		var hole=PI*(1.0-remaining)
 		draw_arc(Vector2.ZERO,50,-PI*.5-hole,-PI*.5+hole,48,Color("#453b39"),6,true)
-	_poly([-46,19,45,17,43,48,-42,49],DARK,WHITE,1.9)
+	_poly([-49,19,49,19,46,49,-46,49],panel.INK,panel.HONEY,2.1)
 	_text("%d m"%ceili(absf(dx)),0,43,27,WHITE,marker,1)
 	_move_canvas(pin.x,pin.y,angle,size)
 	_poly([52,-16,82,0,52,16,58,0],Color("#ffdd6d"),DARK,3.8)
@@ -1205,112 +1164,25 @@ func _goal_card():
 		card_time=clock
 	var reveal=smoothstep(.0,.28,clock-card_time)
 	var who="Antarktyda" if f.act==2 else "Oaza"
-	_move_canvas(644,-110*(1-reveal),-.015)
-	_poly([-194,-10,197,-9,189,86,180,90,178,86,163,91,-181,88,-190,81],Color("#25232b38"))
-	_poly([-199,-11,193,-11,186,81,161,80,155,84,151,82,-188,86,-196,79],Color("#fffae9f4"),Color("#62584a"),1.25)
-	_poly([-196,-10,-180,35,-164,27,-149,35,-151,-10],Color("#b7493e"),Color("#93483d"))
-	_text("Pojedynek na dystans" if duel else who+"   ·   "+_m(distance),7,36,29,DARK,hand,1)
-	_line(-162,47,153,46,Color("#a2937f"),1.1)
-	_text("Jak najdalej!" if duel else "Cel lotu",0,72,21,DARK,body,1)
+	_move_canvas(640,48-115*(1-reveal),-.009)
+	_blit("goal_note",-202,-47,404,96)
+	_text("Pojedynek na dystans" if duel else "Cel lotu",0,-13,29,panel.IVORY,hand,1)
+	_text("Jak najdalej!" if duel else who+"   ·   "+_m(distance),0,24,24,panel.INK,body,1)
 	_reset()
 
-func _attitude():
-	# Czerwona wskazówka i liczba pokazują dziób, niebieski klin pokazuje tor.
-	var x=914.0
-	var y=724.0
-	var in_air=f.ramp>=1 and !f.over and !f.get("soft",false)
-	var pitch=wrapf(f.angle,-PI,PI) if in_air else 0.0
-	var course=atan2(f.vy,f.vx) if in_air and f.speed>.5 else pitch
-	var stall=in_air and f.get("stall",false)
-	var rim=Color("#b93b2f") if stall else Color("#646363")
-	_poly([855,810,860,751,962,743,976,742,992,806],Color("#ab9170"),DARK,3.8)
-	_poly([862,808,865,755,954,750,969,749,983,808],Color("#e9e1d1"))
-	_dot(x,y,55,rim,DARK,3.2)
-	_dot(x,y,48,Color("#dfcdac"),DARK,2.1)
-	var half=PackedVector2Array()
-	for i in 27:half.append(Vector2(x,y)+Vector2.from_angle(PI*(1+i/26.0))*46.8)
-	draw_colored_polygon(half,Color("#c1e2ea"))
-	_line(x-45,y,x+45,y,Color("#52625f"),1.8)
-	for i in range(12):
-		var direction=Vector2.from_angle(i*PI/12)
-		for j in [-1,1]:
-			var inner=39 if i%2==0 else 42
-			draw_line(Vector2(x,y)+direction*j*46,Vector2(x,y)+direction*j*inner,DARK,1.8,true)
-	_move_canvas(x,y,-course)
-	_poly([37,0,49,-7,49,7],Color("#159fc5"),DARK,1.5)
-	_move_canvas(x,y,-pitch)
-	_poly([-29,-3,21,-3,20,-7,37,0,20,7,21,3,-29,3],Color("#fff6e3"),DARK,2.5)
-	_poly([4,-2,23,-2,22,-5,34,0,23,5,23,2,4,2],Color("#b54236"))
-	_reset()
-	_dot(x,y,4.7,DARK)
-	_box(x-27,y+42,54,26,DARK,Color("#605c4b"))
-	_text("%d°"%roundi(rad_to_deg(pitch)),x,y+62,20,WHITE,body,1)
-	if stall:
-		_move_canvas(1094,598-145*smoothstep(762,850,marker_x),-.028)
-		_poly([-167,-26,157,-22,153,25,-171,20],Color("#b73828"),DARK,2.5)
-		_text("Przeciągnięcie!    S   wyrównaj",-8,8,26,WHITE,hand,1)
-		_reset()
-
-# The vector drawings are rasterized only at startup. No extra asset files or add-ons.
+# Rysunki wektorowe są rasteryzowane tylko raz. Mipmapy łagodzą migotanie cienkich linii.
 func _svg(key:String,w:int,h:int,paths:String,sz:float=1.6):
+	assert(not art.has(key), "Powtórzony klucz ilustracji "+key)
 	var src='<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><g stroke="#31343b" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">%s</g></svg>'%[w,h,w,h,paths]
 	var im=Image.new()
-	if key.begins_with("enemy"):sz=3.0
 	if im.load_svg_from_string(src,sz)!=OK:
 		push_warning("Brak rysunku "+key)
 		return
+	im.fix_alpha_edges()
+	im.generate_mipmaps()
 	art[key]=ImageTexture.create_from_image(im)
 
 func _landmark_art():
-	_svg("poplar",110,220,"""
-	<path d="M47 215L52 90L61 89L66 216Z" fill="#946449" stroke="#674d3a" stroke-width="3"/>
-	<path d="M46 177Q1 168 17 130Q-8 103 20 85Q6 58 32 41Q31 9 53 5Q76 1 77 40Q99 47 89 79Q113 102 95 125Q109 157 73 173Z" fill="#759c52" stroke="#45704f" stroke-width="3"/>
-	<path d="M20 88Q9 63 34 44Q31 13 52 6Q69 5 76 37Q65 26 54 46Q39 53 44 74Q32 92 44 106Q22 94 20 119Q5 104 20 88Z" fill="#aec95c" stroke="none"/>
-	<path d="M17 130Q39 163 58 121Q89 121 77 85L91 91Q106 105 93 127Q106 153 72 172L45 175Q10 169 17 130Z" fill="#477655" stroke="none"/>
-	<path d="M57 183L53 72M54 129L33 109M57 150L79 128M53 94L66 79" stroke="#405c45" stroke-width="4"/>
-	""")
-	_svg("barn",213,154,"""
-	<path d="M11 144V84L45 31L147 22L191 76V140Z" fill="#ac5841" stroke="#81483b"/>
-	<path d="M5 87L51 28L151 21L108 80Z" fill="#52616e" stroke="#3b4554"/>
-	<path d="M103 144V83L151 21L194 77V143Z" fill="#dd785b" stroke="#81493a"/>
-	<path d="M97 86L114 42L149 15L182 38L200 80L192 81L176 45L149 24L120 50L104 86Z" fill="#fff3cd" stroke="#735847" stroke-width="2.4"/>
-	<path d="M125 141V94H169V141ZM138 75V55H157V75Z" fill="#834035" stroke="#fff1d2" stroke-width="4"/>
-	<path d="M126 140L168 96M126 96L168 140" stroke="#fff1d2" stroke-width="4"/>
-	<path d="M26 105H38V122H26ZM51 105H63V122H51ZM76 105H88V122H76Z" fill="#5b4e43" stroke="#ffc28e" stroke-width="3"/>
-	""")
-	_svg("mill",139,205,"""
-	<path d="M11 193L34 44L98 44L121 191Z" fill="#eee2be" stroke="#6b654e" stroke-width="3"/>
-	<path d="M80 44H98L121 191L82 193Z" stroke="none" fill="#ccbd96"/>
-	<path d="M24 50L49 11L67 5L101 26L114 49Z" fill="#b64534" stroke="#834635" stroke-width="3"/>
-	<path d="M8 131H122V143H8ZM43 193L42 162Q60 145 77 161V193Z" fill="#885c45" stroke="#624e44" stroke-width="2.5"/>
-	<path d="M53 94H68V116H53Z" fill="#788893" stroke="#54463e"/>
-	<path d="M54 105H67M61 94V116M49 172V189M70 172V189" stroke="#fff3df"/>
-	""")
-	_svg("sail",46,177,"""
-	<path d="M24 174L23 10" stroke="#665348" stroke-width="7"/>
-	<path d="M23 140L24 5L2 6L5 132Z" fill="#fffae5" stroke="#85604b"/>
-	<path d="M3 19H22M5 117H22" stroke="#c75c43" stroke-width="9"/>
-	<path d="M27 130L42 116V3L26 7Z" fill="#ddd5be" stroke="#85604b"/>
-	<path d="M26 28L41 23M26 53L40 46M26 78L41 71M26 103L41 96" stroke="#927458"/>
-	""")
-	_svg("lighthouse",116,202,"""
-	<path d="M26 194L37 53H75L89 194Z" fill="#f3f0e2" stroke="#42565c" stroke-width="3"/>
-	<path d="M35 83L78 80L81 117L32 119ZM29 155L84 150L89 192L26 194Z" stroke="none" fill="#c75d4e"/>
-	<path d="M65 53L75 53L89 194L69 194Z" stroke="none" fill="#52515b" opacity=".22"/>
-	<path d="M29 48H85V59H29ZM41 24H72V50H41Z" fill="#525665"/>
-	<path d="M36 23L57 8L79 23Z" fill="#c9583f"/>
-	<path d="M48 30H65V42H48Z" fill="#fff5a2" stroke="none"/>
-	<path d="M49 72V79M49 131V143M49 174V193" stroke="#454e61" stroke-width="9"/>
-	<path d="M3 196L13 176L29 168L47 179L57 195M58 195L79 181L95 184L106 196" fill="#808b9d" stroke="#53606c"/>
-	""")
-	_svg("yacht",162,177,"""
-	<path d="M81 160L82 14" stroke="#594d42" stroke-width="4"/>
-	<path d="M82 34L22 133L78 134Z" fill="#f7e6bf" stroke="#705a4d"/>
-	<path d="M85 17Q119 67 138 132L87 134Z" fill="#fff9e8" stroke="#705a4d"/>
-	<path d="M85 61L102 52L119 87L86 106ZM82 13L46 8L82 29Z" fill="#c55842" stroke="none"/>
-	<path d="M8 142H151L119 165H32Z" fill="#a06e53" stroke="#604535"/>
-	<path d="M13 146H141" stroke="#fff6d7" stroke-width="4"/>
-	""")
 	_svg("palm",176,250,"""
 	<path d="M51 235Q95 162 95 67L109 64Q113 165 83 234Z" fill="#997053" stroke="#714b38" stroke-width="3"/>
 	<path d="M63 214L87 206M78 178L99 168M88 141L104 134M95 111L106 104" stroke="#694832" stroke-width="4"/>
@@ -1331,93 +1203,8 @@ func _landmark_art():
 	<path d="M103 66L128 111L134 26L176 35L157 60L155 117L145 68L136 126ZM212 15L226 113L238 66L249 114L237 123Z" fill="#fff" stroke="none"/>
 	<path d="M12 170L87 163L314 164" stroke="#5581a6" stroke-width="7"/>
 	""")
+
 func _characters():
-	var eyes="""
-	<path d="M66 103Q70 91 114 105L134 116L153 103Q188 83 200 104Q210 155 167 144L133 132Q103 155 81 140Z" fill="#fcf7e7"/>
-	<ellipse cx="104" cy="123" rx="8" ry="12" fill="#1e2526"/><ellipse cx="156" cy="121" rx="8.5" ry="13" fill="#1e2526"/>
-	<path d="M58 90L129 112M129 112L199 81" stroke-width="10"/>
-	"""
-	_svg("enemy0",260,320,"""
-	<path d="M108 313L115 200L134 196L137 318Z" fill="#ad6945"/>
-	<path d="M99 164L4 188L22 235L59 229L66 221L71 238L90 297L101 282L114 304L135 288L152 299L172 278L188 288L178 211L242 225L248 184L159 165Z" fill="#617798"/>
-	<path d="M75 199L48 210M176 198L213 214M121 190L126 278" stroke="#384358" stroke-width="6"/>
-	<circle cx="115" cy="220" r="6" fill="#eac071"/><circle cx="121" cy="258" r="5" fill="#eac071"/>
-	<path d="M114 121L71 176L104 191L132 169L157 191L180 180L244 160L232 146L257 129L154 148Z" fill="#c94c37"/>
-	<path d="M71 66L61 148L82 140Q139 187 169 135L190 141L183 105L222 119L192 68L182 25L122 16L74 43L46 110L71 87L53 125L83 105Z" fill="#edb34e"/>
-	<path d="M64 74Q59 155 120 161Q189 171 186 75Z" fill="#eece92"/>
-	<path d="M80 120Q115 148 156 125M95 126L90 134M111 132L108 145M135 130L137 143" stroke-width="5"/>
-	<path d="M70 90L114 106M94 111L103 93M142 102L171 85M147 87L166 107" stroke-width="6"/>
-	<path d="M34 77Q118 40 234 64C260 83 179 78 165 70Q95 75 54 100Q2 97 34 77Z" fill="#d49031"/>
-	<path d="M73 72L84 21L103 12L119 18L127 6L167 8L196 64Q127 48 73 72Z" fill="#f3bf52"/>
-	<path d="M79 57Q127 34 187 48L195 64Q131 51 74 75Z" fill="#9c4938"/>
-	<path d="M7 219L23 208L3 201L16 197L22 226L4 230L11 225ZM235 197L255 202L248 210L256 215L237 218Z" fill="#eac267"/>
-	""")
-	_svg("enemy1",260,320,"""
-	<path d="M30 313L62 65H202L231 311Z" fill="#efdfaa"/>
-	<path d="M173 69L204 84L228 310L194 310Z" stroke="none" fill="#9e684e" opacity=".45"/>
-	<path d="M54 227H107V304H49ZM159 222H217V305H166Z" fill="#995731"/>
-	<path d="M47 302L111 234M54 232L110 308M166 300L216 234M168 225L217 296" stroke="#ead294" stroke-width="9"/>
-	<path d="M30 95L70 27L127 4L198 29L228 95L147 66L61 83Z" fill="#be5440"/>
-	<path d="M34 91L65 82L78 53L121 27L128 7" stroke-width="7" stroke="#753529"/>
-	<path d="M39 201H225V222H36Z" fill="#965a3d"/>
-	<path d="M97 171Q127 154 163 173Q161 202 130 201Q105 201 97 171Z" fill="#4a3030"/>
-	"""+eyes)
-	_svg("enemy2",260,320,"""
-	<path d="M88 128L67 235L22 314L68 296L74 316L102 283L125 312L147 290L174 309L173 294L247 312L194 254L179 124Z" fill="#8a6148"/>
-	<path d="M69 238L111 188L105 273L73 301M178 233L154 270L165 282L142 273M208 284L191 269L183 231" stroke="#593e32" stroke-width="10"/>
-	<path d="M78 167L33 148L16 101L10 141L28 181L69 209M183 209L238 162L248 126L220 156L194 162L143 163Z" fill="#975f40"/>
-	<path d="M69 66L83 190L178 186L202 87Z" fill="#c38a55"/>
-	<path d="M42 126C-10 95 14 43 47 45Q73 -5 109 33Q160 -30 194 40C260 30 249 97 230 104Q245 151 188 130L166 72L131 106L94 78L68 147Z" fill="#537e55"/>
-	<path d="M43 72Q56 24 96 53Q156 3 199 58Q218 43 236 77Q221 14 194 40Q160 -30 109 33Q73 -5 47 45Q20 41 16 84Z" fill="#8eaf51" stroke="none"/>
-	<path d="M61 133Q90 185 128 157Q170 174 192 137Q215 208 172 217L173 194L126 260L112 224L102 236L62 189L80 195Z" fill="#aecb85"/>
-	<path d="M115 183L130 171L155 181L130 196Z" fill="#5b3e31"/>
-	"""+eyes+"""<path d="M128 121L81 163L148 150Z" fill="#9d593c"/>""")
-	_svg("enemy3",260,320,"""
-	<path d="M143 225L144 294L95 310L163 314L174 246M90 210L78 281L20 299L101 304L119 257Z" fill="#ffb452"/>
-	<path d="M157 235L242 159L224 220L201 233L234 244L174 264Z" fill="#3c444b"/>
-	<path d="M65 138Q44 168 39 210Q43 261 117 270Q184 285 199 210C221 164 203 135 199 116C206 61 176 49 143 45Q62 44 65 138Z" fill="#fcf9eb"/>
-	<path d="M143 176Q207 161 222 201Q208 266 163 247Q124 224 143 176Z" fill="#a5adbf"/>
-	<path d="M71 175Q97 206 148 199Q162 224 215 204L210 188L248 194L241 163L215 154L199 176L88 158Z" fill="#c74633"/>
-	<path d="M60 121Q2 135 6 172Q23 148 110 169L126 141Z" fill="#efa645"/>
-	<path d="M35 88L15 34Q90 57 116 6Q157 28 233 12L217 88Q154 68 35 88Z" fill="#33384c"/>
-	<path d="M52 73L197 67M105 44L141 55M109 56L141 36" stroke="#ffe597" stroke-width="9"/>
-	<ellipse cx="91" cy="104" rx="12" ry="17" fill="#151d2b"/>
-	<path d="M58 91L114 115M111 79L191 136" stroke-width="9"/>
-	<path d="M130 90Q175 74 183 97Q175 146 135 138Q128 113 130 90Z" fill="#33384c"/>
-	""")
-	_svg("enemy4",260,320,"""
-	<path d="M43 260Q-17 248 21 164Q42 150 42 195Q26 218 67 219Q107 194 34 95Q30 24 112 13Q221 -10 217 95Q149 210 184 218Q227 236 221 162Q209 139 234 144C272 145 252 265 211 269Q265 285 227 312Q217 273 193 297Q134 315 143 272Q103 248 95 307Q60 312 51 290Q19 275 17 311Q-7 277 43 260Z" fill="#884c83"/>
-	<path d="M32 261Q15 263 13 235M166 223Q200 253 226 226M96 204Q134 184 171 202M57 77Q99 -10 164 41" stroke="#d690af" stroke-width="12"/>
-	<path d="M94 178Q126 210 168 174Q126 275 94 178Z" fill="#432639"/>
-	<path d="M96 179L112 201L115 183M152 183L155 202L164 175" fill="#ffefd7"/>
-	<path d="M3 304Q38 277 62 300Q136 262 155 302Q209 273 257 301" stroke-width="11" stroke="#d6ecef"/>
-	"""+eyes)
-	_svg("enemy5",260,320,"""
-	<path d="M14 116L47 82L62 34L129 3L189 24L208 92L242 118L226 185L241 223L218 264L247 312L157 310L130 277L115 314L21 312L59 258L18 201Z" fill="#a3907e"/>
-	<path d="M29 122L57 91L75 43L127 19L114 76L74 109L63 153L21 206M138 28L180 31L183 75L166 61L134 63M73 257L124 231L111 279L54 296" fill="#dac4a7" stroke="none"/>
-	<path d="M156 13L189 24L211 93L244 119L201 148L233 165L184 179L204 197L181 225L221 251L193 270L241 307L163 303L128 258L111 308L92 309L138 221L177 191L156 165L187 137L192 84L166 57Z" fill="#715f54" stroke="none"/>
-	<path d="M84 178L99 158L166 158L188 193L122 209Z" fill="#453e3c"/>
-	<path d="M97 167L106 184L116 159H143L151 174L163 159" fill="#c5b9a2"/>
-	"""+eyes)
-	_svg("enemy6",260,320,"""
-	<path d="M10 311L29 261L88 208L180 202L235 268L254 311Z" fill="#c48441"/>
-	<path d="M17 311L66 248L188 241L241 312Z" fill="#eabc60"/>
-	<path d="M51 46L93 12H168L214 51L239 235L188 264L160 179L104 180L78 269L18 230Z" fill="#edb842"/>
-	<path d="M56 59L202 55M58 73L203 72M43 100L75 117M39 128L82 146M37 158L77 176M31 185L79 203M26 212L75 231M190 117L211 94M184 147L217 117M184 175L222 145M191 203L227 171M195 230L233 204" stroke-width="12" stroke="#305675"/>
-	<path d="M64 90L87 171L132 196L171 171L194 89Z" fill="#d89c47"/>
-	<path d="M121 57L104 19L130 3L151 18L134 57Z" fill="#277679"/>
-	<path d="M103 172L120 234L139 234L154 170L129 195Z" fill="#2c5a6c"/>
-	<path d="M117 212L142 203M117 224L141 215" stroke-width="7" stroke="#eeac39"/>
-	"""+eyes+"""<path d="M132 118L111 158L145 158" fill="#b37335"/>""")
-	_svg("enemy7",260,320,"""
-	<path d="M37 180Q6 106 68 64Q127 25 180 56Q240 84 219 153Q263 197 213 266L251 296Q203 338 151 296L74 301Q32 323 6 292L47 262Z" fill="#686683" stroke-width="4"/>
-	<path d="M38 182L86 221Q123 205 152 165Q243 216 160 296L79 298Q49 242 38 182Z" fill="#9997ac" stroke="none"/>
-	<path d="M50 198Q41 227 24 240Q-2 268 10 279Q41 290 80 255M192 181Q241 205 237 253Q223 275 195 248L188 219" fill="#5a566d" stroke-width="4"/>
-	<path d="M85 148Q60 199 83 274Q88 217 110 166M180 144Q195 203 174 278Q177 230 150 163Z" fill="#fffada" stroke-width="4"/>
-	<path d="M70 74L49 21L103 51L132 6L153 47L199 16L188 78Z" fill="#ffcc5e" stroke-width="5"/>
-	<path d="M68 61L183 62" stroke="#984b58" stroke-width="8"/>
-	"""+eyes+"""
-	<path d="M129 145Q92 107 49 151Q44 191 91 179L128 159Q202 202 209 162C209 133 146 117 129 145Z" fill="#d2bbaa" stroke-width="3"/>
-	<path d="M91 141L24 148M93 151L35 170M158 144L221 152M161 159L217 179" stroke-width="4"/>
-	<path d="M100 133Q124 120 152 136L130 155Z" fill="#34313b" stroke-width="4"/>
-	""")
+	# Z jednej ilustracji korzystają przeciwnik, odłamki i mały portret.
+	for idx in FACES.size():
+		art["enemy"+str(idx)]=load("res://art/foe%d.webp"%idx)

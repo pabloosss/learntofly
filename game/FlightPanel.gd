@@ -1,0 +1,222 @@
+extends RefCounted
+
+## Wskaźniki w układzie 1280 × 800. Obudowy, emalie i nadruki trafiają do
+## pamięci raz, tylko wskazówki i odczyty zależą od klatki symulacji.
+const INK=Color("#162e39")
+const PETROL=Color("#234859")
+const IVORY=Color("#fffae5")
+const HONEY=Color("#ffce69")
+const RED=Color("#b83027")
+const GREEN=Color("#146653")
+const SPEED=Vector2(1184,709)
+const PITCH=Vector2(912,719)
+
+func prepare(v):
+	v._svg("ticket",218,114,"""
+	<path d="M5 10L207 7L213 89L193 109L8 111Z" fill="#183641" opacity=".27" stroke="none"/>
+	<path d="M5 6L206 3L210 84L191 103L5 106Z" fill="#deb069" stroke="#483a31" stroke-width="2.6"/>
+	<path d="M5 4L207 4L209 79L189 101L6 102Z" fill="#fff3d4" stroke="#303a38" stroke-width="2.6"/>
+	<path d="M7 6H205L206 61H7Z" fill="#214557" stroke="none"/>
+	<path d="M8 7H205L205 16L8 39Z" fill="#386879" stroke="none"/>
+	<path d="M8 63H206" stroke="#d59b52" stroke-width="3"/>
+	<path d="M190 101L187 82L209 79" fill="#f3c26b" stroke="#83683d"/>
+	<path d="M22 48V18L41 26L22 34" fill="#ff7051" stroke="#fff5c9" stroke-width="3"/>
+	<path d="M16 48H30M49 16V50" stroke="#efd19b" stroke-width="2"/>
+	<path d="M16 89L25 74L32 80L36 76L45 89Z" fill="#477c76" stroke="#274c52"/>
+	<path d="M22 79L25 74L30 79L26 78L23 80Z" fill="#fff6da" stroke="none"/>
+	""")
+	v._svg("goal_note",404,96,"""
+	<path d="M5 9H400V83L373 91H9Z" stroke="none" fill="#183942" opacity=".32"/>
+	<path d="M4 5L399 4L396 82L361 83L359 80L327 84L9 86Z" fill="#fff3d6" stroke="#23353c" stroke-width="3"/>
+	<path d="M6 7L397 6V40H8Z" fill="#234859" stroke="none"/>
+	<path d="M7 8L396 7V14L8 24Z" fill="#366376" stroke="none"/>
+	<path d="M9 42L395 41" stroke="#e5b35b" stroke-width="3"/>
+	<circle cx="31" cy="24" r="13" fill="#f6cf73" stroke="#152f38"/>
+	<circle cx="31" cy="24" r="8" fill="#ca5038" stroke="#fffbe0" stroke-width="2.6"/>
+	<circle cx="31" cy="24" r="2" fill="#fff9df" stroke="none"/>
+	<path d="M349 11L359 22L350 35M362 11L372 22L363 35M375 11L385 22L376 35" stroke="#fec463" stroke-width="4"/>
+	""")
+	v._svg("panel",440,128,"""
+	<path d="M4 133L16 91Q26 39 61 36L191 33L250 10L431 1L447 142Z" fill="#1e3037" stroke-width="4"/>
+	<path d="M10 133L22 91Q31 44 66 44L198 39L252 16L431 6L440 135Z" fill="#a16b37" stroke="#ffe0a2" stroke-width="4"/>
+	<path d="M23 127L31 92Q35 55 73 52L193 47L281 18L428 12L438 136Z" fill="#315965" stroke="#1b343c" stroke-width="4"/>
+	<path d="M54 71L283 56L280 123H54Z" fill="#234551" stroke="none"/>
+	<path d="M50 74L247 60L228 120L107 117Z" fill="#284c59" stroke="none"/>
+	<path d="M125 85H263V116H125Z" fill="#132f39" stroke="#8ba598" stroke-width="1.5"/>
+	<path d="M137 77H248" stroke="#99b7ac"/>
+	""")
+	# Mosiężna obręcz z ciemnym rantem, światłem od góry i śrubami.
+	v._svg("ring",192,192,"""
+	<defs>
+	<linearGradient id="rim" x1="0" x2="0.6" y1="0" y2="1">
+	<stop offset="0" stop-color="#fff5c1"/><stop offset=".32" stop-color="#eaa94c"/>
+	<stop offset=".62" stop-color="#ffe4a0"/><stop offset=".86" stop-color="#bc7332"/><stop offset="1" stop-color="#985430"/>
+	</linearGradient>
+	</defs>
+	<circle cx="95" cy="99" r="92" fill="#14242c" opacity=".34" stroke="none"/>
+	<circle cx="96" cy="96" r="89" fill="#284653" stroke="#162b36" stroke-width="4"/>
+	<circle cx="96" cy="96" r="83" fill="url(#rim)" stroke="#8e6034" stroke-width="2"/>
+	<path d="M32 46A81 81 0 0 1 159 45" stroke="#fff3bf" stroke-width="3.3"/>
+	<path d="M31 143A81 81 0 0 0 160 145" stroke="#9b5b2b" stroke-width="3"/>
+	<circle cx="96" cy="96" r="76" fill="#162e39" stroke="#75472d" stroke-width="2"/>
+	<circle cx="96" cy="96" r="71" fill="#ffefc7" stroke="#fffae5" stroke-width="2"/>
+	<circle cx="96" cy="96" r="69" fill="#fff6dc" stroke="#eed9ac" stroke-width="3"/>
+	<path d="M33 87Q42 36 95 31Q56 42 46 86Z" fill="white" opacity=".5" stroke="none"/>
+	<g fill="#e1d3ac" stroke="#21333a" stroke-width="1.9">
+	<circle cx="37" cy="37" r="4.3"/><circle cx="155" cy="37" r="4.3"/><circle cx="155" cy="155" r="4.3"/><circle cx="37" cy="155" r="4.3"/>
+	<path d="M35 39L39 35M153 35L157 39M153 157L157 153M35 153L39 157"/>
+	</g>""",2.0)
+	v._svg("horizon",96,96,"""
+	<circle cx="48" cy="48" r="46" fill="#83d3ea"/>
+	<path d="M4 40Q8 21 25 12L13 33L25 26L40 42L52 37L74 18L85 26L93 47L90 62H7Z" fill="#55abbf" stroke="none"/>
+	<path d="M9 32C24 39 19 24 32 31Q36 39 53 36L46 42H10Z" fill="#e5fdff" stroke="none"/>
+	<path d="M3 48H93A45 45 0 0 1 3 48" fill="#d58a45" stroke="none"/>
+	<path d="M8 52L38 64L59 54L90 53Q84 81 48 92Q18 89 8 52Z" fill="#ba703c" stroke="none"/>
+	<path d="M15 66L30 59L62 71L79 59L85 67Q46 118 15 66" fill="#975534" stroke="none"/>
+	<path d="M5 48H91" stroke="#fff7d6" stroke-width="4.5"/>
+	<circle cx="48" cy="48" r="46.5" stroke="#1d353e" stroke-width="3.5"/>
+	""",2.0)
+	v._svg("badge",118,46,"""
+	<path d="M6 5H111L116 11L113 41H4L2 12Z" fill="#183542" stroke="#142a32" stroke-width="3"/>
+	<path d="M6 13L9 9L108 8L111 12" stroke="#59818c"/>
+	<path d="M5 41H113" stroke="#f6c271" stroke-width="3"/>
+	""")
+	v._svg("keycap",40,40,"""
+	<rect x="2" y="4" width="36" height="34" rx="6" fill="#885d35" stroke="#1f3239" stroke-width="2"/>
+	<rect x="2" y="1" width="36" height="32" rx="5" fill="#fff0c9" stroke="#21333c" stroke-width="2"/>
+	<path d="M7 6H31" stroke="#fffef2" stroke-width="2.5"/>
+	""")
+	v._svg("panel_feather",62,23,"""
+	<path d="M10 15C16 9 44 -1 58 3Q54 11 33 17L37 12L30 17L19 19L23 16L10 19Z" fill="#e5d9bb" stroke="none"/>
+	<path d="M3 21L44 8" stroke="#9db3b0"/>
+	""")
+
+func distance(v):
+	var f=v.f
+	var meters=v._m(absf(f.x)).split(" ")
+	if f.x<=-.5:meters[0]="-"+meters[0]
+	var km=meters[1]=="km"
+	var size=46 if not km else 39
+	var w=v.marker.get_string_size(meters[0],HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+	var span=maxf(236,(w+(69 if km else 57))/.74)
+	v._move_canvas(13,12,-.016)
+	v._blit("ticket",0,0,span,114)
+	var x=55*span/218.0
+	v._text(meters[0],x,50,size,IVORY,v.marker)
+	v._text(meters[1],x+w+7,49,26,HONEY,v.body)
+	var h=floori(f.y)
+	if not v.enemy.is_empty() and f.y>v.enemy.h and h==v.enemy.h:h+=1
+	var title="Głębokość" if f.y<0 else "Wysokość"
+	var value="%.1f m" % -f.y if f.y<0 else v._m(h)
+	v._text(title,x-7,90,22,INK,v.hand)
+	v._text(value,span-36,90,23 if value.length()<7 else 19,INK,v.body,2)
+	v._reset()
+
+func _fuel(v,mode):
+	var f=v.f
+	var title=["Bez napędu","Paliwo","Fajerwerki","Impulsy"][mode]
+	v._text(title,1030,746,23 if mode in [0,2] else 25,IVORY,v.body,1)
+	if mode==0:
+		v._blit("panel_feather",1000,762,61,23)
+	elif mode==3:
+		for i in 3:
+			var x=981+12*i
+			v._poly([x,782,x+6,772,x,762,x+6,762,x+12,772,x+6,782],HONEY if f.charges else PETROL)
+		v._text("× "+str(f.charges),1054,781,25,IVORY,v.body,1)
+	else:
+		var col=Color("#65d6b7") if f.fuel>=.25 else Color("#ff7754")
+		if mode==2 and f.boost:col=HONEY
+		for i in 10:
+			var x=977+11*i
+			var r=clampf(float(f.fuel)*10-i,0,1)
+			v._box(x,763,9,20,Color("#47575a"))
+			if r<=0.0:continue
+			v._box(x,763,9*r,20,col)
+			v._box(x,765,9*r,4,col.lightened(.5))
+
+func instruments(v,speed,mode):
+	v._blit("panel",840,672,440,128)
+	_fuel(v,mode)
+	v._blit("ring",SPEED.x-96,SPEED.y-96,192,192)
+	var limit=maxf(1.0,v.f.get("cap",50.0)*3.6)
+	var dial_max=maxf(120.0,ceilf(limit*1.35/40)*40)
+	var redline=PI*(-.68+1.36*limit/dial_max)
+	v.draw_arc(SPEED,62,redline-PI/2,.18*PI,48,Color("#f8ab82"),12,true)
+	v.draw_arc(SPEED,68,redline-PI/2,.18*PI,48,RED,3,true)
+	for j in 25:
+		var a=(-.68+j/24.0*1.36)*PI
+		var d=Vector2(sin(a),-cos(a))
+		var major=j%6==0
+		v.draw_line(SPEED+d*67,SPEED+d*(54 if major else 61),RED if a>=redline else INK,3.5 if major else 1.8,true)
+		if major:
+			v._text(int(j*dial_max/24.0),SPEED.x+41*d.x,SPEED.y+6+41*d.y,17,INK,v.body,1)
+	v._move_canvas(SPEED.x,SPEED.y,(-.68+clampf(speed/dial_max,0,1)*1.36)*PI)
+	v._poly([-3,13,1,-63,5,13],Color("#4f352942"))
+	v._poly([-4,10,0,-62,4,10],Color("#e84d35"),Color("#842f25"),1.5)
+	v._line(0,-46,1,-6,Color("#ffb684"),1.15)
+	v._reset()
+	v._dot(SPEED.x,SPEED.y,7,HONEY,INK,2.4)
+	v._dot(SPEED.x,SPEED.y,3,INK)
+	v._blit("badge",1129,738,110,45)
+	if speed>limit:v._box(1135,747,98,29,RED)
+	v._text("%d km/h"%roundi(speed),1184,772,24,IVORY,v.body,1)
+	_attitude(v)
+
+func _attitude(v):
+	var f=v.f
+	var active=f.ramp>=1 and !f.over and !f.get("soft",false)
+	var pitch=wrapf(f.angle,-PI,PI) if active else 0.0
+	var course=atan2(f.vy,f.vx) if active and f.speed>.5 else pitch
+	var stall=active and f.get("stall",false)
+	v._blit("ring",PITCH.x-65,PITCH.y-65,130,130)
+	v._blit("horizon",PITCH.x-48,PITCH.y-48,96,96)
+	if stall:v.draw_arc(PITCH,56,0,TAU,52,RED,6,true)
+	for i in 24:
+		var d=Vector2.from_angle(i*PI/12)
+		v.draw_line(PITCH+d*45,PITCH+d*(37 if i%2==0 else 41),INK,2,true)
+	v._move_canvas(PITCH.x,PITCH.y,-course)
+	v._poly([36,0,51,-8,51,8],Color("#25d7ff"),INK,2)
+	v._move_canvas(PITCH.x,PITCH.y,-pitch)
+	v._poly([-29,-3,21,-3,20,-7,37,0,20,7,21,3,-29,3],IVORY,INK,2.5)
+	v._poly([4,-2,23,-2,22,-5,34,0,23,5,23,2,4,2],Color("#da3924"))
+	v._reset()
+	v._dot(PITCH.x,PITCH.y,5,HONEY,INK,2.3)
+	v._blit("badge",875,760,74,37)
+	v._text("%d°"%roundi(rad_to_deg(pitch)),PITCH.x,787,22,IVORY,v.body,1)
+	if stall:
+		v._move_canvas(1094,598-145*smoothstep(762,850,v.marker_x),-.028)
+		v._poly([-167,-26,157,-22,153,25,-171,20],RED,INK,2.5)
+		v._text("Przeciągnięcie!    S   wyrównaj",-8,8,26,IVORY,v.hand,1)
+		v._reset()
+
+func _key(v,x,width,caption,alpha):
+	v._blit("keycap",x,-20,width,40,Color(Color.WHITE,alpha))
+	v._text(caption,x+width*.5,5,23,Color(INK,alpha),v.body,1)
+
+func controls(v,mode,alpha):
+	var end=472 if mode==0 else 715
+	var shadow=Color(INK,.95*alpha)
+	var text=Color(IVORY,alpha)
+	v._move_canvas(22,686 if v.attached else 750,-.013)
+	v._poly([-10,-27,end+7,-27,end-5,0,end+7,27,-10,27],shadow,Color(INK,alpha),2)
+	v._line(-8,26,end+4,26,Color(HONEY,alpha),3)
+	_key(v,0,40,"A",alpha)
+	_key(v,40,40,"D",alpha)
+	v._text("Kąt  ·  trzymaj do 360°",89,8,24,text,v.hand)
+	_key(v,318,40,"S",alpha)
+	v._text("Wyrównaj",365,8,24,text,v.hand)
+	if mode:
+		_key(v,462,94,"Spacja",alpha)
+		v._text(["","Przytrzymaj","Odpal raz","Jeden impuls"][mode],565,8,24,text,v.hand)
+	v._reset()
+
+func location(v):
+	var w=v.hand.get_string_size(v.zone,HORIZONTAL_ALIGNMENT_LEFT,-1,30).x+70.0
+	v._move_canvas(13,757,-.013)
+	v._poly([0,-24,w,-24,w-11,0,w,24,0,24],Color(INK,.93),INK,2)
+	v._line(0,22,w-3,22,HONEY,2)
+	v._dot(22,-4,9,HONEY)
+	v._poly([14,1,22,14,30,1],HONEY)
+	v._dot(22,-4,4,INK)
+	v._text(v.zone,42,9,30,IVORY,v.hand)
+	v._reset()

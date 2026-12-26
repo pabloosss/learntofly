@@ -101,9 +101,17 @@ func _fly(u, root, box: Rect2, title: String, cb: Callable, size: int) -> void:
 	var button = u.btn(root, "", box, cb, size, "go")
 	var dim = minf(box.size.x * 0.19, 62)
 	var margin = maxf(14, box.size.x * 0.058)
-	u.pic(button, "plane", Rect2(margin, (box.size.y - dim) / 2, dim, dim))
+	var icon=Node2D.new()
+	button.add_child(icon)
+	icon.position=Vector2(margin,(box.size.y-dim)*.5)
+	icon.draw.connect(func():
+		icon.draw_set_transform(Vector2.ZERO,0,Vector2.ONE*dim/60.0)
+		u.Draft.polygon(icon,[1,24,57,3,44,55,26,38,14,46,16,30],Color("#fffce1"),Color("#183747"),2.5)
+		u.Draft.polygon(icon,[14,46,17,30,57,3,23,35],Color("#78c3d7"),Color("#183747"),1.65)
+		icon.draw_line(Vector2(23,35),Vector2(29,41),Color("#183747"),2,true)
+	)
 	var text_x = dim + margin + 6
-	_row(u, button, title, Rect2(text_x, 0, box.size.x - text_x - margin, box.size.y), size, "marker", "#203d4e", "center")
+	_row(u, button, title, Rect2(text_x, 0, box.size.x - text_x - margin, box.size.y), size, "marker", "#fff9db", "center")
 
 func _name(u, item) -> String:
 	var power = int(u.s.ench.get(item.id, 0))
@@ -119,13 +127,13 @@ func _work(u) -> void:
 	work.size = Vector2(738, 656)
 	work.rotation_degrees = 0.65
 	page.add_child(work)
-	var heading = _row(u, work, "Warsztat", Rect2(4, -13, 330, 119), 91, "hand")
+	var heading = _row(u, work, "Warsztat", Rect2(4, -13, 330, 119), 91, "hand", "#234859")
 	heading.rotation_degrees = -2.0
 	_ink(work, [Vector2(12,104), Vector2(125,99), Vector2(309,98), Vector2(61,104)], 2.4, "#40494eca")
 	_ink(work, [Vector2(18,107), Vector2(85,104), Vector2(293,102)], 1.4, "#414952b0")
 	u.pic(work, "path", Rect2(323, 17, 187, 80)).rotation_degrees = -5
-	_row(u, work, "Dzień %d" % u.progress.day(u.s), Rect2(513, 0, 219, 35), 31, "thin", INK, "right")
-	_row(u, work, u.money(u.s.cash), Rect2(488, 31, 244, 61), 52, "marker", "#2a5547", "right")
+	_row(u, work, "Dzień %d" % u.progress.day(u.s), Rect2(538, 0, 188, 35), 31, "hand", INK, "right")
+	_row(u, work, u.money(u.s.cash), Rect2(538, 31, 187, 61), 52, "marker", "#2a5547", "right")
 	var tip = u.paper(Rect2(10, 683, 825, 147), 1.1, "yellow", "tape")
 	u.pic(tip, "light", Rect2(22, 38, 48, 48)).rotation_degrees = -12
 	var intro = "Zapiski z plaży" if u.s.act == 2 else "Notatka na dziś"
@@ -143,9 +151,17 @@ func _work(u) -> void:
 		var x = 373 * (i % 2)
 		var y = 262 + (158 if i >= 2 else 0)
 		var button = u.btn(work, "", Rect2(x, y, 362, 148), _open_catalog.bind(u, i), 35, "box")
-		u.gear_pic(button, item, Rect2(10, 16, 141, 116))
-		_row(u, button, SLOTS[i], Rect2(159, 27, 194, 48), 36)
-		_row(u, button, _name(u, item), Rect2(158, 72, 196, 46), 32, "thin", BLUE)
+		var tile=Node2D.new()
+		button.add_child(tile)
+		var tint=Color(["#f6dfad","#cde9ef","#f6d5bd","#d4e9d8"][i])
+		tile.draw.connect(func():
+			u.Draft.plate(tile,Rect2(10,12,138,122),tint)
+			tile.draw_line(Vector2(162,77),Vector2(342,76),Color("#31516938"),1.5,true)
+			tile.draw_polyline(PackedVector2Array([Vector2(329,39),Vector2(337,47),Vector2(329,55)]),Color("#355460aa"),2.8,true)
+		)
+		u.gear_pic(button, item, Rect2(11, 16, 135, 116))
+		_row(u, button, SLOTS[i], Rect2(161, 21, 166, 48), 36, "body", "#234859")
+		_row(u, button, _name(u, item), Rect2(161, 79, 190, 43), 30, "hand", TEAL)
 		u.hint(button, note_text, "%s  ·  %s" % [item.info, item.desc], base_text)
 	_navigation(u)
 
@@ -192,7 +208,14 @@ func _navigation(u) -> void:
 	for j in range(entries.size()):
 		var entry = entries[j]
 		var b = u.btn(nav, "", Rect2(25, 147 + j * step, 327, step), u.go.bind(entry[2]))
-		u.pic(b, entry[0], Rect2(7, (step - 34) * 0.5, 34, 34))
+		var patch=Node2D.new()
+		b.add_child(patch)
+		var tint=Color(["#aadbe6","#bcdacc","#ffcd79","#ffd591","#ffe79d","#efba98","#c5d6de","#a8d7e3"][j])
+		patch.draw.connect(func():
+			patch.draw_circle(Vector2(24,step*.5),17,tint,true,-1,true)
+			if j>0:patch.draw_line(Vector2(51,0),Vector2(321,0),Color("#63695837"),1,true)
+		)
+		u.pic(b, entry[0], Rect2(11, (step - 26) * 0.5, 26, 26))
 		_row(u, b, entry[1], Rect2(57, -1, 268, step), 35 if step == 46 else 32, "hand")
 		if entry[2]=="medals" or entry[2]=="challenges":
 			var count="%d / 50"%u.s.badges.size() if entry[2]=="medals" else "%d / 35"%u.s.get("trials",[]).size()
@@ -200,15 +223,7 @@ func _navigation(u) -> void:
 		if entry[2] == "player":
 			_row(u, b, "poz. %d" % u.level(), Rect2(206, 3, 104, step-4), 26, "body", BLUE, "right")
 	var snap = u.paper(Rect2(904, 518, 322, 281), 6, "photo", "tape")
-	var picture = u.pic(snap, "photo" if u.s.act == 1 else "oasis", Rect2(13, 14, 296, 211))
-	if u.s.act == 1 and u.s.motion:
-		var open = picture.texture
-		var closed = load("res://art/blink.png")
-		var blink = picture.create_tween().set_loops()
-		blink.tween_interval(3.1)
-		blink.tween_callback(func(): picture.texture = closed)
-		blink.tween_interval(0.13)
-		blink.tween_callback(func(): picture.texture = open)
+	u.pic(snap, "photo" if u.s.act == 1 else "oasis", Rect2(13, 14, 296, 211))
 	_row(u, snap, "Rekord   %s m" % u.num(u.record()), Rect2(14, 223, 293, 51), 36, "hand", "#344156", "center")
 
 func _open_catalog(u, slot: int) -> void:
@@ -227,7 +242,12 @@ func _catalog(u, slot: int) -> void:
 	u.btn(book, "Wróć", Rect2(940, -22, 151, 59), u.go.bind("work"), 34, "back")
 	_row(u, book, TITLES[slot], Rect2(22, 28, 464, 83), 66, "hand", BLUE, "center")
 	var worn = u.gear(slot)
-	var photo = u.gear_pic(book, worn, Rect2(47, 106, 411, 221))
+	var drawing=Node2D.new()
+	book.add_child(drawing)
+	drawing.draw.connect(func():
+		u.Draft.plate(drawing,Rect2(29,106,448,243),Color("#c8e3e7"),true)
+	)
+	var photo = u.gear_pic(book, worn, Rect2(52, 116, 401, 211))
 	photo.rotation_degrees = -3
 	var stamp = _stamp(u, book, Rect2(169, 329, 163, 57))
 	var title = _row(u, book, _name(u, worn), Rect2(31, 384, 449, 60), 43, "body", INK, "center")
@@ -288,6 +308,14 @@ func _catalog_item(u, book, slot: int, index: int, y: int) -> Button:
 		color=RED
 	var action=u.go.bind("bonus",9) if locked else u.equip.bind(slot,index)
 	var b = u.btn(book, "", Rect2(529, y, 476, 157), action)
+	if worn:
+		var tick=Node2D.new()
+		tick.show_behind_parent=true
+		b.add_child(tick)
+		tick.draw.connect(func():
+			u.Draft.polygon(tick,[3,5,471,1,475,149,0,152],Color("#55ae8725"))
+			tick.draw_line(Vector2(4,12),Vector2(4,140),Color("#4f9781"),3,true)
+		)
 	var icon = u.gear_pic(b, item, Rect2(4, 17, 119, 115))
 	if locked or (not owned and missing > 0):
 		icon.modulate.a = 0.82
@@ -311,6 +339,11 @@ func _stamp(u, parent, box: Rect2) -> Label:
 	stamp.rotation_degrees = -6
 	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(stamp)
+	var band=ColorRect.new()
+	band.size=box.size
+	band.color=Color("#ffffee")
+	band.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	stamp.add_child(band)
 	var color = "#33765f"
 	var width = box.size.x
 	var height = box.size.y
@@ -337,7 +370,7 @@ func _plan(u) -> void:
 	_row(u, photo, caption, Rect2(13, 332, 433, 66), 40, "hand", INK, "center")
 	var plan = u.paper(Rect2(525, 66, 674, 466), 2.4, "grid", "clip")
 	_row(u, plan, "Plan lotu", Rect2(35, 14, 370, 80), 62, "hand")
-	_row(u, plan, "Rekord  %s m" % u.num(u.record()), Rect2(307, 30, 230, 46), 32, "hand", BLUE, "right")
+	_row(u, plan, "Rekord  %s m" % u.num(u.record()), Rect2(281, 31, 230, 46), 32, "hand", BLUE, "right")
 	if u.s.act == 1 and not u.duo:
 		_goals(u, plan)
 	else:
@@ -345,6 +378,10 @@ func _plan(u) -> void:
 	_dash(plan, 308, 26, 644)
 	for i in range(4):
 		var item = u.gear(i)
+		var tile=Node2D.new()
+		tile.position=Vector2(33+158*i,320)
+		plan.add_child(tile)
+		tile.draw.connect(func():u.Draft.plate(tile,Rect2(0,0,132,81),Color("#fffbef")))
 		u.gear_pic(plan, item, Rect2(37 + 158*i, 319, 124, 84))
 		_row(u, plan, _name(u, item), Rect2(19 + 158*i, 402, 157, 41), 27, "hand", INK, "center")
 	var day = u.paper(Rect2(1074, 16, 154, 128), 6.0, "plain", "pin")
@@ -417,7 +454,8 @@ func _goals(u, plan) -> void:
 		_target_stats(u, plan, target)
 
 func _target_stats(u, page, target) -> void:
-	_row(u, page, target.name, Rect2(25, 222, 174, 76), 30, "hand", RED, "center")
+	u.pic(page, "foe%d"%target.get("art_id",target.index), Rect2(20, 229, 52, 61))
+	_row(u, page, target.name, Rect2(77, 222, 132, 76), 27, "hand", RED, "center")
 	var captions = ["Dystans", "Wysokość", "Siła uderzenia"]
 	var values = [u.num(target.x) + " m", u.num(target.h) + " m", u.num(target.power)]
 	for j in range(3):

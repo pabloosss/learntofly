@@ -27,10 +27,11 @@ const SKINS = [
 	{"name":"Błękitny", "shade":"#86d8ff"},
 	{"name":"Malinowy", "shade":"#ff8baf"}
 ]
+# Wspólny numer 7 określa rozmiar i podstawę na lodzie. Każdy mors ma własny rysunek.
 const BOSSES = [
-	{"name":"Pan Wąs", "x":1250, "h": 620, "power":220, "index":7, "biome":"Kry lodowe", "cash":600, "xp":60, "bp":0},
-	{"name":"Baron Kieł", "x":2650, "h": 600, "power":320, "index":7, "biome":"Fiordy", "cash":1150, "xp":115, "bp":0},
-	{"name":"Król Lodowca", "x":4100, "h": 560, "power":450, "index":7, "biome":"Lodowiec", "cash":2000, "xp":200, "bp":0}
+	{"name":"Pan Wąs", "art_id":7, "x":1250, "h": 620, "power":220, "index":7, "biome":"Kry lodowe", "cash":600, "xp":60, "bp":0},
+	{"name":"Baron Kieł", "art_id":8, "x":2650, "h": 600, "power":320, "index":7, "biome":"Fiordy", "cash":1150, "xp":115, "bp":0},
+	{"name":"Król Lodowca", "art_id":9, "x":4100, "h": 560, "power":450, "index":7, "biome":"Lodowiec", "cash":2000, "xp":200, "bp":0}
 ]
 const DAYS = [
 	{"name":"Poczta lotnicza", "text":"Ukończ trzy loty.", "goal":3, "unit":"", "cash":1800},
@@ -539,7 +540,8 @@ func _boss_rows(u, p) -> void:
 		var y = 235 + 148 * i
 		var selected = u.s.boss_id == i
 		_divider(p, y, 44, 745)
-		_row(u, p, b.name, Rect2(47, y + 7, 304, 48), 37, "hand", RED if selected else INK)
+		u.pic(p, "foe%d"%b.art_id, Rect2(45, y + 2, 44, 52))
+		_row(u, p, b.name, Rect2(98, y + 7, 250, 48), 37, "hand", RED if selected else INK)
 		_row(u, p, "Wygrane   %s" % u.num(u.s.kills[i]), Rect2(351, y + 7, 236, 48), 25, "body", GREY)
 		_row(u, p, "%s m  •  wysokość %d m  •  siła %d" % [u.num(b.x), b.h, b.power], Rect2(47, y + 52, 486, 39), 25)
 		_row(u, p, "+%s   +%d EXP   +1 serce" % [u.money(b.cash), b.xp], Rect2(47, y + 93, 486, 40), 25, "body", TEAL)

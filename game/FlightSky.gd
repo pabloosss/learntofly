@@ -45,20 +45,33 @@ func paint(v,h):
 	var twilight=smoothstep(.36,.86,altitude)
 	var orbit=smoothstep(.76,1.08,altitude)
 	var night=v.polar*(1.0-smoothstep(.08,.51,altitude))
-	# Światło odbite od pól, morza albo lodu tworzy miękką linię
-	# horyzontu. Wysokości stref zmieniają barwy bez wymiany sceny.
-	var high=Color("#419ecd").lerp(Color("#238dbd"),v.sea).lerp(Color("#65acd1"),v.desert)
-	var mid=Color("#9ad9e8").lerp(Color("#84dce5"),v.sea).lerp(Color("#ebdbb3"),v.desert)
-	var low=Color("#fff4d1").lerp(Color("#e1fbf3"),v.sea).lerp(Color("#ffcf8f"),v.desert)
-	high=high.lerp(Color("#2283c2"),clear).lerp(Color("#124887"),upper)
+	# Każdy punkt trasy ma stałe światło. Po zawróceniu zmierzch nad
+	# piaskiem i chłodniejsze światło nad lasem wracają w tych samych miejscach.
+	var grove=0.0
+	if v.f.act==1:
+		grove=smoothstep(460,1050,v.f.x)*(1.0-smoothstep(1390,1870,v.f.x))
+	var amber=v.desert*(1.0-v.oasis*.64)
+	var high=Color("#2a87c2").lerp(Color("#4576b2"),grove)
+	var mid=Color("#8bdbef").lerp(Color("#74c4cf"),grove)
+	var low=Color("#ffead0").lerp(Color("#f4e3bf"),grove)
+	high=high.lerp(Color("#157dc0"),v.sea).lerp(Color("#9e749e"),amber)
+	mid=mid.lerp(Color("#76e1ed"),v.sea).lerp(Color("#ffb27b"),amber)
+	low=low.lerp(Color("#ecfff3"),v.sea).lerp(Color("#ffdf92"),amber)
+	high=high.lerp(Color("#166db6"),clear).lerp(Color("#173880"),upper)
 	mid=mid.lerp(Color("#75c6e8"),clear).lerp(Color("#357fc1"),upper)
 	low=low.lerp(Color("#d7eff8"),clear).lerp(Color("#a9e3f1"),upper)
-	high=high.lerp(Color("#142748"),night).lerp(Color("#111f50"),twilight).lerp(Color("#070c23"),orbit)
-	mid=mid.lerp(Color("#38608c"),night).lerp(Color("#22477e"),twilight).lerp(Color("#152455"),orbit)
-	low=low.lerp(Color("#5487aa"),night).lerp(Color("#489dd5"),twilight).lerp(Color("#223369"),orbit)
+	high=high.lerp(Color("#111c44"),night).lerp(Color("#251d57"),twilight).lerp(Color("#080b26"),orbit)
+	mid=mid.lerp(Color("#24537e"),night).lerp(Color("#3a448a"),twilight).lerp(Color("#191c52"),orbit)
+	low=low.lerp(Color("#88b8c2"),night).lerp(Color("#489dd5"),twilight).lerp(Color("#203277"),orbit)
 	var line=468+237*smoothstep(0,7700,v.rise)+94*upper
-	v._grad(0,line*.56,high,mid)
-	v._grad(line*.56,line*.44,mid,low)
+	# Łagodna krzywa światła przy horyzoncie. Najjaśniejszy pas zajmuje
+	# mniej miejsca w zenicie, a nad morzem dodaje chłodne odbicie.
+	var sky=high.lerp(mid,.53)
+	var glow=mid.lerp(low,.62)
+	v._grad(0,line*.33,high,sky)
+	v._grad(line*.33,line*.23,sky,mid)
+	v._grad(line*.56,line*.21,mid,glow)
+	v._grad(line*.77,line*.23,glow,low)
 	v._grad(line,804-line,low,low.lerp(Color("#fdf0be"),.08*(1.0-upper)))
 	if night>.001:_aurora(v,night)
 	var sun=(.98-.19*upper)*(1.0-night)*(1.0-smoothstep(.35,.76,altitude))
@@ -82,13 +95,13 @@ func _sun(v,altitude,a):
 	# niebo tylko o ułamek szerokości ekranu w całym pierwszym akcie.
 	var x=1022-104*atan(v.travel/105000.0)
 	var y=125+55*smoothstep(0,13300,v.rise)+127*smoothstep(.16,.76,altitude)
-	var size=42+10*v.desert
-	v._blit("sky_glow",x-725,y-560,1450,1120,Color(1,.93,.69,.52*a))
-	v._blit("sky_rays",x-819,y+16,906,590,Color(1,.98,.84,.12*a))
-	v._blit("sky_glow",x-214,y-214,428,428,Color(1,.96,.68,.86*a))
-	v._dot(x,y,size+23,Color(1,.98,.77,.13*a))
-	v._dot(x,y,size+6,Color(1,.95,.71,.37*a))
-	v._dot(x,y,size,Color(1,.99,.88,a))
+	var amber=v.desert*(1.0-v.oasis*.64)
+	var size=47+14*amber
+	var flare=Color("#ffe9ad").lerp(Color("#ffaf58"),amber)
+	v._blit("sky_glow",x-806,y-571,1612,1142,Color(flare,.51*a))
+	v._blit("sky_rays",x-865,y-12,966,654,Color(1,.96,.78,.165*a))
+	v._blit("sky_glow",x-214,y-214,428,428,Color(1,.9,.57,.79*a))
+	v._blit("sun_disk",x-size*2,y-size*2,size*4,size*4,Color(1,1.0-.09*amber,1.0-.35*amber,a))
 
 func _galaxy(v,dusk,orbit):
 	# Kąt widzenia odległych obiektów zmienia się monotonnie. Nawet przy
@@ -96,7 +109,7 @@ func _galaxy(v,dusk,orbit):
 	var y=112+125*atan(v.rise/135000.0)
 	var x=633-157*atan(v.travel/156000.0)
 	v._move_canvas(x,y,-.36,1.0)
-	v._blit("nebula",-1300,-288,2600,576,Color(1,1,1,.22*dusk+.36*orbit))
+	v._blit("nebula",-1300,-288,2600,576,Color(1,1,1,.31*dusk+.54*orbit))
 	v._reset()
 
 func _aurora(v,opacity):
@@ -104,7 +117,7 @@ func _aurora(v,opacity):
 		var pts=PackedVector2Array()
 		var cols=PackedColorArray()
 		var faces=PackedInt32Array()
-		var hue=[Color("#99f3c9"),Color("#7bf5e8"),Color("#b5acff")][layer]
+		var hue=[Color("#6af8b9"),Color("#73dbff"),Color("#e79dff")][layer]
 		for i in range(-8,1300,16):
 			var u=(i+v.travel*.025)*.006+v.clock*.45+layer*.4
 			var y=192+33*layer+52*sin(u*.58)+31*cos(u*1.6)+260*(1.0-exp(-v.rise/8200.0))
@@ -114,13 +127,14 @@ func _aurora(v,opacity):
 			pts.append(Vector2(i,y))
 			pts.append(Vector2(i,y+10))
 			cols.append(Color(hue,0.0))
-			cols.append(Color(hue,opacity*(.17+.055*cos(2.4*u)+.027*sin(6.7*u))))
+			cols.append(Color(hue,opacity*(.29+.082*cos(2.4*u)+.065*sin(6.7*u))))
 			cols.append(Color(hue,0.0))
 			if k>0:
 				faces.append_array(PackedInt32Array([k-3,k-2,k,k,k-2,k+1,k-2,k-1,k+1,k+1,k-1,k+2]))
 		RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),faces,pts,cols)
 	var my=133+190*(1.0-exp(-v.rise/11500.0))
-	v._blit("crescent",980,my-44,88,88,Color(1,1,.93,opacity))
+	v._blit("sky_glow",842,my-182,364,364,Color(.63,.78,1,.26*opacity))
+	v._blit("crescent",975,my-49,98,98,Color(1,1,.95,opacity))
 
 func _flock(v,opacity):
 	var ink=Color(v.DARK,opacity)
@@ -145,7 +159,7 @@ func _horizon(v,night,low):
 	v._grad(top+63,262,Color(haze,.49),Color(haze,0))
 	# Rozległe, oświetlone od góry wypiętrzenia. Ich kształty,
 	# rozmiary i odstępy wynikają z położenia w świecie.
-	var tower_tint=Color.WHITE.lerp(Color("#fdd999"),.34*v.desert).lerp(Color("#6488bc"),night)
+	var tower_tint=Color.WHITE.lerp(Color("#ffc68e"),.97*v.desert).lerp(Color("#6080b1"),night)
 	var rate=.031
 	var d=v.travel*rate
 	if v.rise*rate<710:
@@ -157,8 +171,8 @@ func _horizon(v,night,low):
 			var y=446-h+v.rise*rate+v._rand(k+2)*36
 			if x+w>0 and x<1280 and y<800:
 				v._blit("tower" if i%2==0 else "bank",x,y,w,h,Color(tower_tint,.74-.26*night))
-	var clarity=(.72+.24*smoothstep(0,2300,v.rise))*(1.0-.82*v.sea)
-	var color=Color.WHITE.lerp(Color("#ffc68c"),v.desert*.84).lerp(Color("#557aa8"),night)
+	var clarity=(.84+.13*smoothstep(0,2300,v.rise))*(1.0-.88*v.sea)
+	var color=Color.WHITE.lerp(Color("#ffad8b"),v.desert*.91).lerp(Color("#5472ad"),night)
 	for j in 2:
 		var speed=.008+.010*j
 		var y=270+30*j+v.rise*speed
@@ -167,7 +181,7 @@ func _horizon(v,night,low):
 		var dist=v.travel*speed+671*j
 		var first=floori(dist/width)
 		var x=width*first-dist
-		var alpha=clarity*(.57+.20*j)
+		var alpha=clarity*(.62+.19*j)
 		while x<1280:
 			v._blit("alps" if j==0 else "spurs",x,y,width,277,Color(color,alpha))
 			x+=width
@@ -177,7 +191,7 @@ func _horizon(v,night,low):
 		# Doliny są bardziej zamglone niż grzbiety.
 		v._grad(y+103,164,Color(haze,0),Color(haze,.29*clarity))
 		v._grad(y+267,97,Color(haze,.29*clarity),Color(haze,0))
-	var ridge=Color("#65a6a2").lerp(Color("#d4ae83"),v.desert)
+	var ridge=Color("#4f9e9d").lerp(Color("#cb8279"),v.desert)
 	ridge=ridge.lerp(Color("#73b0c1"),v.sea).lerp(Color("#638fb1"),v.polar)
 	var relief=1.0-.76*v.sea+.64*v.polar
 	for j in 2:
@@ -272,7 +286,7 @@ func _cloud_layer(v,band,flow,space_x,space_y,start,sizes,alpha,seed_id,wisp=fal
 	var mean=(flow.x+flow.y)*.5
 	var mid=380.0-start-v.rise*mean
 	var pad=space_y*.24+(420.0+max_height*.5)*mean/flow.x
-	var tint=Color.WHITE.lerp(Color("#87b8de"),v.polar*.68)
+	var tint=Color.WHITE.lerp(Color("#ffbb8c"),.91*v.desert).lerp(Color("#8ec4ef"),v.polar*.71)
 	for row in range(ceili((mid-pad)/space_y),floori((mid+pad)/space_y)+1):
 		var depth=v._rand(row*131+seed_id+7907)
 		var rate=lerpf(flow.x,flow.y,depth)
@@ -308,13 +322,13 @@ func _stars(v,a):
 		var depth=.0015+.014*p.z*p.z
 		var x=fposmod(p.x*1344-v.travel*depth,1344)-32
 		var y=fposmod(p.y*860+v.rise*depth,860)-30
-		var intensity=(.39+.46*p.z+.095*sin(v.clock*1.7+i))*a
+		var intensity=(.43+.46*p.z+.089*sin(v.clock*1.7+i))*a
 		if p.z>.935:
 			var r=4+3*sin(i)
 			v._blit("spark",x-r,y-r*1.27,r*2,r*2.54,Color(1,1,1,intensity))
 		else:
 			var tint=Color("#ffe9b7") if i%7==0 else ICE
-			var d=1.3+2.35*p.z
+			var d=1.75+2.8*p.z
 			v._blit("star_dot",x,y,d,d,Color(tint,intensity))
 
 # The ground is drawn as a moving strip bent around a distant centre. The
@@ -326,13 +340,13 @@ func _earth(v,h):
 	var radius=lerpf(8350,1610,lift)-625*beyond
 	var top=645-135*lift+116*beyond
 	var center=Vector2(640,top+radius)
-	var sea=Color("#2363b5").lerp(Color("#113879"),beyond)
+	var sea=Color("#173985").lerp(Color("#102464"),beyond)
 	# The bottom edge extends below the viewport, including the sides.
 	var surface=PackedVector2Array()
 	var colors=PackedColorArray()
 	for x in range(-10,1300,15):
 		surface.append(Vector2(x,center.y-sqrt(radius*radius-pow(x-640,2))))
-		colors.append(Color(Color("#64cfed"),opacity))
+		colors.append(Color(Color("#42d3f6"),opacity))
 	for x in [1300,-10]:
 		surface.append(Vector2(x,950))
 		colors.append(Color(sea,opacity))
@@ -489,6 +503,17 @@ func _trail(v,amount,power):
 	v.draw_polyline_colors(low,colors,1.4+power*.68,true)
 
 func prepare(v):
+	v._svg("sun_disk",200,200,"""
+	<defs><linearGradient id="disk" x1="0%" y1="0%" x2="0%" y2="100%">
+	<stop offset="0" stop-color="#fffdeb"/><stop offset=".54" stop-color="#fffad3"/>
+	<stop offset="1" stop-color="#ffdc78"/></linearGradient></defs>
+	<g stroke="none"><circle cx="100" cy="100" r="68" fill="#fff1a7" fill-opacity=".12"/>
+	<circle cx="100" cy="100" r="57" fill="#ffe291" fill-opacity=".28"/>
+	<circle cx="100" cy="100" r="49" fill="url(#disk)" stroke="#fffdee" stroke-width="2.5"/>
+	<path d="M66 79Q78 50 114 60Q86 59 66 79ZM90 135L135 130L130 133ZM120 126L141 122L138 125Z" fill="#fffdf3"/>
+	<path d="M42 110C34 80 59 45 87 43Q38 58 42 110ZM117 159Q154 149 161 108Q154 145 117 159Z" fill="#ffefb6" opacity=".8"/>
+	<path d="M40 107L119 105L96 109L141 111L52 114ZM91 116L158 112L142 117L169 118L134 120Z" fill="#fffbd8" opacity=".61"/>
+	</g>""",1.3)
 	v._svg("sky_glow",300,300,"""
 	<defs><radialGradient id="glow"><stop offset="0" stop-color="#fffcdc"/>
 	<stop offset=".35" stop-color="#fffcdc" stop-opacity=".54"/>
@@ -497,7 +522,7 @@ func prepare(v):
 	v._svg("sky_rays",460,325,"""
 	<defs><linearGradient id="beam" x1="1" y1="0" x2=".6" y2="1">
 	<stop offset="0" stop-color="#fffceb"/><stop offset="1" stop-color="#fffceb" stop-opacity="0"/></linearGradient></defs>
-	<path d="M413 5L0 237L6 255L421 5ZM415 11L31 296L185 320L427 15ZM434 12L247 310L296 320L438 15ZM446 16L368 312L389 312L449 13Z" fill="url(#beam)" stroke="none"/>""",1.0)
+	<path d="M410 3L0 113L16 146L410 7ZM410 4L24 232L31 237L410 8ZM410 7L53 235L63 267L416 10ZM411 11L121 304L192 320L417 11ZM413 12L235 314L242 319L416 13ZM414 11L246 315L280 325L420 15ZM417 13L302 321L326 317L420 11ZM421 14L370 313L395 317L424 10ZM423 10L456 287L458 253Z" fill="url(#beam)" stroke="none"/>""",1.0)
 	v._svg("nebula",1000,300,"""
 	<defs><radialGradient id="veil"><stop stop-color="#a88bef" stop-opacity=".68" offset="0"/>
 	<stop offset="1" stop-color="#745bf0" stop-opacity="0"/></radialGradient>
@@ -505,31 +530,50 @@ func prepare(v):
 	<stop offset="1" stop-color="#4682de" stop-opacity="0"/></radialGradient></defs>
 	<g stroke="none" fill="url(#veil)"><ellipse cx="512" cy="144" rx="480" ry="80"/>
 	<ellipse cx="381" cy="175" rx="151" ry="86"/><ellipse cx="665" cy="101" rx="200" ry="77"/></g>
+	<path d="M120 189C301 157 314 199 512 144C547 125 715 116 826 116Q677 73 430 153C282 201 262 132 120 189ZM290 210Q344 227 476 177Q373 220 290 210ZM489 92Q569 48 785 72Q602 69 489 92Z" fill="url(#veil)" stroke="none" opacity=".34"/>
+	<path d="M239 182Q387 119 452 127Q502 58 721 64Q386 72 239 182ZM398 186Q494 176 561 141L506 170Q602 140 740 144Q588 134 398 186Z" fill="#8bd0f8" stroke="none" opacity=".1"/>
 	<g stroke="none" fill="url(#mist)"><ellipse cx="525" cy="100" rx="219" ry="88"/>
 	<ellipse cx="622" cy="192" rx="233" ry="91"/><ellipse cx="203" cy="125" rx="182" ry="83"/></g>""",1.0)
 	# Daleki, zaśnieżony łańcuch gór i bliższa warstwa skał mają
 	# różne długości panoramy. Na styku kafli zgadza się profil i kolor.
-	v._svg("alps",1250,277,"""
+	var rock="""
+	<defs><linearGradient id="stone" x1="0%" y1="0%" x2="0%" y2="100%">
+	<stop offset="0" stop-color="#5579ad"/><stop offset=".61" stop-color="#7197b8"/>
+	<stop offset="1" stop-color="#91bdc9"/></linearGradient>
+	<linearGradient id="snow" x1="0%" y1="0%" x2="0%" y2="100%">
+	<stop offset="0" stop-color="#fffae5"/><stop offset=".55" stop-color="#ddf3f5"/>
+	<stop offset="1" stop-color="#adcfe1"/></linearGradient></defs>"""
+	v._svg("alps",1250,277,rock+"""
 	<g stroke="none">
-	<path d="M0 166L27 142L57 144L97 96L142 84L219 15L238 49L271 57L305 93L353 107L382 82L438 137L454 129L482 148L534 132L550 105L583 91L611 42L634 46L684 112L729 94L754 107L790 81L837 83L876 56L901 71L930 42L949 52L1000 9L1051 74L1095 88L1123 122L1135 120L1161 142L1195 102L1250 166V277H0Z" fill="#709bbd"/>
+	<path d="M0 166L27 142L57 144L97 96L142 84L219 15L238 49L271 57L305 93L353 107L382 82L438 137L454 129L482 148L534 132L550 105L583 91L611 42L634 46L684 112L729 94L754 107L790 81L837 83L876 56L901 71L930 42L949 52L1000 9L1051 74L1095 88L1123 122L1135 120L1161 142L1195 102L1250 166V277H0Z" fill="url(#stone)"/>
 	<path d="M44 195L114 133L145 87L217 16L191 81L199 102L236 69L214 136L171 171L208 162L145 202ZM273 159L373 92L352 154L307 174ZM398 196L457 131L449 167ZM479 207L554 125L545 154L593 96L609 50L626 48L644 83L613 70L598 147L666 121L641 163L587 160L528 202ZM717 159L766 118L791 86L771 140L837 86L874 59L866 104L851 111L843 138L809 132ZM838 175L913 127L949 79L999 10L993 81L972 133L1007 110L1031 117L969 149L930 155L871 212ZM1135 184L1195 103L1183 154L1220 166Z" fill="#9fc6d7"/>
-	<path d="M86 147L141 85L219 15L238 49L271 57L305 93L289 85L274 89L248 64L244 81L219 48L192 83L199 57L164 98L153 95L121 124L121 117ZM337 134L382 82L413 112L390 101L384 116L376 96ZM539 125L583 91L611 42L634 46L673 99L631 72L624 58L615 84L602 71L579 112L572 103ZM772 95L790 81L837 83L876 56L901 71L930 42L949 52L1000 9L1051 74L1095 88L1070 91L1031 64L1035 80L998 37L986 53L995 68L978 56L947 88L951 62L921 79L931 59L901 96L887 85L883 105L872 75L849 98L843 89L821 116L813 93ZM1160 144L1195 102L1216 127L1197 118L1189 132L1186 122Z" fill="#fffdf0"/>
+	<path d="M86 147L141 85L219 15L238 49L271 57L305 93L289 85L274 89L248 64L244 81L219 48L192 83L199 57L164 98L153 95L121 124L121 117ZM337 134L382 82L413 112L390 101L384 116L376 96ZM539 125L583 91L611 42L634 46L673 99L631 72L624 58L615 84L602 71L579 112L572 103ZM772 95L790 81L837 83L876 56L901 71L930 42L949 52L1000 9L1051 74L1095 88L1070 91L1031 64L1035 80L998 37L986 53L995 68L978 56L947 88L951 62L921 79L931 59L901 96L887 85L883 105L872 75L849 98L843 89L821 116L813 93ZM1160 144L1195 102L1216 127L1197 118L1189 132L1186 122Z" fill="url(#snow)"/>
 	<path d="M219 15L238 49L271 57L305 93L276 74L273 67L240 60ZM612 43L633 46L672 98L632 61ZM1000 9L1051 74L1095 88L1048 82L1019 56Z" fill="#ffefc2"/>
+	<path d="M231 49L262 63L284 95L267 86L294 125L278 111L259 105ZM634 70L673 99L688 130L657 110L659 126ZM1020 61L1054 83L1077 109L1059 97L1090 138L1051 115Z" fill="#f3d9ae" opacity=".8"/>
+	<path d="M63 150L133 140L205 143L188 147ZM407 135L584 130L521 136ZM882 126L980 118L1062 126L993 129Z" fill="#d2e7ec" opacity=".82"/>
 	<path d="M0 199L53 177L121 200L246 143L296 137L437 206L529 190L632 128L692 147L774 133L901 193L963 153L1053 151L1162 207L1250 199V277H0Z" fill="#91bdc9"/>
 	</g>""",.92)
-	v._svg("spurs",1370,277,"""
+	v._svg("spurs",1370,277,rock+"""
 	<g stroke="none">
-	<path d="M0 214L53 147L88 144L112 110L191 53L232 96L250 91L289 113L327 111L398 178L463 159L501 177L573 130L609 123L681 55L712 67L753 49L792 89L814 88L835 112L887 151L910 148L942 171L1002 128L1045 133L1099 78L1151 32L1166 57L1194 70L1234 129L1260 141L1306 120L1332 164L1370 214V277H0Z" fill="#75a7bd"/>
+	<path d="M0 214L53 147L88 144L112 110L191 53L232 96L250 91L289 113L327 111L398 178L463 159L501 177L573 130L609 123L681 55L712 67L753 49L792 89L814 88L835 112L887 151L910 148L942 171L1002 128L1045 133L1099 78L1151 32L1166 57L1194 70L1234 129L1260 141L1306 120L1332 164L1370 214V277H0Z" fill="url(#stone)"/>
 	<path d="M12 218L111 112L191 53L162 120L191 115L127 174ZM149 209L224 139L232 96L250 91L269 118L228 159ZM276 163L327 111L319 164L305 147ZM432 208L463 159L501 177L530 158L478 209ZM538 208L609 123L681 55L652 129L667 117L624 182ZM658 177L712 67L753 49L727 122L759 104L713 164ZM823 163L814 88L835 112L887 151L847 139ZM951 229L1002 128L1045 133L1019 147L1043 157ZM1012 201L1099 78L1151 32L1131 108L1152 97L1092 176ZM1241 216L1306 120L1296 176Z" fill="#a2c6cb"/>
-	<path d="M106 119L191 53L232 96L202 81L201 96L188 79L178 100L169 92L149 116L157 96ZM578 145L681 55L712 67L753 49L792 89L767 81L750 63L745 83L727 77L701 104L713 78L676 70L658 104L660 87L636 112L644 95ZM1072 116L1099 78L1151 32L1166 57L1194 70L1219 110L1184 83L1175 86L1150 62L1141 81L1133 71L1119 95L1121 76Z" fill="#e1f4ef"/>
+	<path d="M106 119L191 53L232 96L202 81L201 96L188 79L178 100L169 92L149 116L157 96ZM578 145L681 55L712 67L753 49L792 89L767 81L750 63L745 83L727 77L701 104L713 78L676 70L658 104L660 87L636 112L644 95ZM1072 116L1099 78L1151 32L1166 57L1194 70L1219 110L1184 83L1175 86L1150 62L1141 81L1133 71L1119 95L1121 76Z" fill="url(#snow)"/>
+	<path d="M191 53L231 96L249 91L289 114L258 105L279 131L253 116L243 128L220 97L208 107ZM681 55L712 67L753 49L792 89L774 87L795 116L755 79L749 90L741 64L700 93ZM1151 32L1166 57L1194 70L1234 129L1205 104L1206 116L1175 86L1174 99L1158 64Z" fill="#fff3cd"/>
+	<path d="M207 109L192 149L205 143L169 175ZM285 120L321 142L364 152L309 150ZM665 133L692 96L673 154L682 148L657 169ZM777 112L818 137L786 129L803 161ZM1147 78L1152 138L1168 129L1185 158L1172 120L1161 123Z" fill="#c7dce5" opacity=".8"/>
+	<path d="M41 168L178 152L208 155L307 146L273 155L422 162L275 167L297 175L162 163ZM720 117L781 111L873 119L790 117ZM492 172L550 163L721 158L624 170L681 172L553 175ZM963 149L1065 140L1228 142L1161 152L1172 157L1037 147Z" fill="#f2f9f0" opacity=".57"/>
 	<path d="M0 229L78 189L206 172L237 164L302 169L414 218L507 191L588 196L689 145L753 142L807 179L918 210L1155 131L1200 184L1244 180L1370 229V277H0Z" fill="#91bdc9"/>
 	</g>""",1.0)
 	v._svg("cloudbank",1024,230,"""
+	<defs><linearGradient id="cotton" x1="0%" y1="0%" x2="0%" y2="100%">
+	<stop offset="0" stop-color="#ffefd1"/><stop offset=".17" stop-color="#fffdf3"/>
+	<stop offset=".38" stop-color="#e7f2fe"/><stop offset="1" stop-color="#b3d2ee"/></linearGradient></defs>
 	<g stroke="none">
-	<path d="M0 77Q32 86 55 65Q61 32 114 47C135 4 204 4 211 55Q257 47 263 76Q302 47 333 74Q335 37 390 54Q457 10 501 48Q534 29 557 66Q609 55 642 90Q662 60 704 67Q732 20 790 42Q822 4 872 15Q920 25 927 62Q969 38 994 66Q1000 74 1024 77V230H0Z" fill="#fffdf5"/>
-	<path d="M0 111Q56 123 103 83Q176 93 204 56Q214 109 268 88Q337 123 381 66Q437 72 493 48Q541 110 610 92Q691 125 725 81Q790 91 821 43Q858 85 929 69Q985 111 1024 111V230H0Z" fill="#dbeaf6"/>
-	<path d="M0 137Q39 128 58 141Q98 99 161 123Q192 106 258 145Q314 104 351 132Q394 83 464 115Q522 84 571 126Q623 112 657 157Q683 127 740 144Q773 98 844 121Q915 90 960 135Q978 127 1024 137V230H0Z" fill="#f6fbfe"/>
+	<path d="M0 77Q32 86 55 65Q61 32 114 47C135 4 204 4 211 55Q257 47 263 76Q302 47 333 74Q335 37 390 54Q457 10 501 48Q534 29 557 66Q609 55 642 90Q662 60 704 67Q732 20 790 42Q822 4 872 15Q920 25 927 62Q969 38 994 66Q1000 74 1024 77V230H0Z" fill="url(#cotton)"/>
+	<path d="M0 111Q56 123 103 83Q176 93 204 56Q214 109 268 88Q337 123 381 66Q437 72 493 48Q541 110 610 92Q691 125 725 81Q790 91 821 43Q858 85 929 69Q985 111 1024 111V230H0Z" fill="#c7e1fa"/>
+	<path d="M0 137Q39 128 58 141Q98 99 161 123Q192 106 258 145Q314 104 351 132Q394 83 464 115Q522 84 571 126Q623 112 657 157Q683 127 740 144Q773 98 844 121Q915 90 960 135Q978 127 1024 137V230H0Z" fill="#fffbec"/>
 	<path d="M0 199Q46 203 89 163Q125 179 170 142Q234 181 275 166Q313 183 369 149Q420 164 464 130Q490 149 515 139Q581 184 624 159Q669 198 752 170Q812 183 847 140Q888 159 927 141Q961 193 1024 199V230H0Z" fill="#c1d9ec"/>
+	<path d="M74 76Q93 46 109 81Q116 40 158 52Q134 41 112 57Q94 45 74 76ZM390 68Q430 22 482 47Q451 31 411 74Q406 61 390 68ZM809 65Q848 8 899 35Q874 34 849 55Q834 42 809 65ZM260 172L381 166L347 172ZM604 181L664 172L819 172L721 182Z" fill="#fffdf5"/>
+	<path d="M30 108L103 96L224 105L171 109L177 111ZM361 93L430 82L534 91L499 96ZM817 113L936 99L993 103L958 109Z" fill="#9bbce5" opacity=".56"/>
 	</g>""",1.0)
 	v._svg("airship",297,133,"""
 	<path d="M18 53L3 6L53 11L81 48L42 106L5 110Z" fill="#b75843" stroke="#674338"/>
@@ -562,40 +606,59 @@ func prepare(v):
 	<path d="M8 78Q61 105 109 73Q101 103 68 135H46Q16 108 8 78Z" fill="#96413c" opacity=".29" stroke="none"/>
 	<path d="M44 152H71L68 171H47Z" fill="#c29151" stroke="#694039" stroke-width="3"/>
 	""")
-	v._svg("crescent",88,88,'<path d="M56 3A43 43 0 1 0 85 57A39 39 0 0 1 56 3Z" fill="white" stroke="none"/>')
+	v._svg("crescent",88,88,"""
+	<g stroke="none"><circle cx="44" cy="44" r="41" fill="#4a80a8" fill-opacity=".29"/>
+	<path d="M56 3A43 43 0 1 0 85 57A39 39 0 0 1 56 3Z" fill="#fffdee"/>
+	<g fill="#bee1ea"><circle cx="19" cy="39" r="6"/><circle cx="26" cy="60" r="9"/><circle cx="49" cy="73" r="5"/><circle cx="62" cy="64" r="3"/></g>
+	</g>""")
 	# Cumulus, jego podświetlone krawędzie i zimne podbrzusze są
 	# jedną teksturą. W trakcie ruchu nie trzeba przeliczać geometrii.
-	v._svg("cloud",342,156,"""
+	var sunlight="""
+	<defs><linearGradient id="edge" x1="0%" y1="100%" x2="75%" y2="0%">
+	<stop offset="0" stop-color="#d5f1fb"/><stop offset=".46" stop-color="#fff7db"/>
+	<stop offset=".78" stop-color="#fffff8"/><stop offset="1" stop-color="#ffecbc"/></linearGradient>
+	<linearGradient id="puff" x1="20%" y1="96%" x2="74%" y2="5%">
+	<stop offset="0" stop-color="#aed0e3"/><stop offset=".42" stop-color="#dfecfa"/>
+	<stop offset="1" stop-color="#fff5df"/></linearGradient>
+	<linearGradient id="shade" x1="0%" y1="0%" x2="0%" y2="100%">
+	<stop offset="0" stop-color="#95badd"/><stop offset="1" stop-color="#c6dcec"/></linearGradient></defs>"""
+	v._svg("cloud",342,156,sunlight+"""
 	<g stroke="none">
-	<path d="M8 116Q22 103 51 108Q51 76 81 85Q84 47 127 61Q130 24 164 30C189 -6 241 10 238 50Q270 42 277 83Q297 80 302 101L337 113L286 118Q245 144 202 128Q129 144 104 127L40 125L78 119Z" fill="#fffdf2"/>
-	<path d="M13 115L53 110Q54 93 76 91Q78 110 107 93Q128 95 120 77C113 50 177 24 174 75Q191 59 210 81Q206 61 227 57Q215 90 256 84Q255 68 272 68L277 87Q301 85 302 103L329 113L279 118Q254 139 201 127Q130 142 104 127L40 125L78 119Z" fill="#daedf4"/>
-	<path d="M58 120L97 113Q119 90 144 113Q161 97 172 110Q210 91 227 112Q256 93 267 113L308 114L271 120Q253 135 205 125Q148 139 122 124Z" fill="#bddbe9"/>
+	<path d="M8 116Q22 103 51 108Q51 76 81 85Q84 47 127 61Q130 24 164 30C189 -6 241 10 238 50Q270 42 277 83Q297 80 302 101L337 113L286 118Q245 144 202 128Q129 144 104 127L40 125L78 119Z" fill="url(#edge)"/>
+	<path d="M13 115L53 110Q54 93 76 91Q78 110 107 93Q128 95 120 77C113 50 177 24 174 75Q191 59 210 81Q206 61 227 57Q215 90 256 84Q255 68 272 68L277 87Q301 85 302 103L329 113L279 118Q254 139 201 127Q130 142 104 127L40 125L78 119Z" fill="url(#puff)"/>
+	<path d="M58 120L97 113Q119 90 144 113Q161 97 172 110Q210 91 227 112Q256 93 267 113L308 114L271 120Q253 135 205 125Q148 139 122 124Z" fill="url(#shade)"/>
 	<path d="M158 38Q188 3 216 27Q204 21 191 31Q174 25 158 38ZM251 58Q266 56 269 77Q262 64 251 69ZM62 86Q82 83 90 105Q81 96 62 100Z" fill="#fff4d8"/>
 	<path d="M25 135L92 130L130 135ZM213 139L267 132L306 134L229 138ZM249 31Q263 16 269 35Z" fill="#e1f2f8"/>
-	</g>""",1.48)
-	v._svg("tuft",342,156,"""
+		<path d="M77 98Q90 62 114 68Q97 73 97 88Q88 83 77 98ZM125 73Q138 36 168 41Q149 43 146 59Q140 54 125 73ZM180 58Q218 41 231 80Q217 64 207 72Q210 54 180 58Z" fill="#fff9ee"/>
+	<path d="M90 122Q136 106 174 124Q142 120 135 126L113 121ZM186 95Q198 78 216 85Q189 85 194 99ZM212 116L316 111L279 116Z" fill="#f3fbff"/>
+</g>""",1.48)
+	v._svg("tuft",342,156,sunlight+"""
 	<g stroke="none">
-	<path d="M5 110L29 98Q31 75 54 74Q57 42 93 44C98 11 141 21 146 41Q177 35 191 71Q212 60 226 80Q243 55 268 88Q290 78 298 100L334 113L284 121L314 126L216 128Q188 138 150 134L84 127L12 122L60 114Z" fill="#fffdf0"/>
-	<path d="M10 109L38 100Q38 77 63 81Q64 51 94 54Q107 38 116 49Q86 85 132 94Q152 74 168 86Q178 79 174 54Q201 101 214 86Q238 80 248 101Q264 84 289 99L263 105L325 113L271 119L314 125L216 128Q188 138 150 134L84 127L12 122L60 114Z" fill="#deedf2"/>
-	<path d="M38 113Q72 81 98 105Q131 85 151 107Q166 98 178 114Q200 103 225 116L291 120L224 125Q171 137 149 130L84 124L52 123L105 119Z" fill="#c1dfec"/>
+	<path d="M5 110L29 98Q31 75 54 74Q57 42 93 44C98 11 141 21 146 41Q177 35 191 71Q212 60 226 80Q243 55 268 88Q290 78 298 100L334 113L284 121L314 126L216 128Q188 138 150 134L84 127L12 122L60 114Z" fill="url(#edge)"/>
+	<path d="M10 109L38 100Q38 77 63 81Q64 51 94 54Q107 38 116 49Q86 85 132 94Q152 74 168 86Q178 79 174 54Q201 101 214 86Q238 80 248 101Q264 84 289 99L263 105L325 113L271 119L314 125L216 128Q188 138 150 134L84 127L12 122L60 114Z" fill="url(#puff)"/>
+	<path d="M38 113Q72 81 98 105Q131 85 151 107Q166 98 178 114Q200 103 225 116L291 120L224 125Q171 137 149 130L84 124L52 123L105 119Z" fill="url(#shade)"/>
 	<path d="M29 66Q32 47 51 64ZM71 65Q77 39 115 56Q99 49 93 67ZM155 80Q164 101 194 104Q163 111 155 80Z" fill="#fff8e4"/>
 	<path d="M38 132L135 130L101 135ZM221 135L273 130L301 135Z" fill="#dbeef6"/>
-	</g>""",1.48)
-	v._svg("tower",560,270,"""
+		<path d="M76 84Q80 66 103 60Q88 69 92 76Q87 71 76 84ZM110 65Q148 66 154 94Q140 69 122 90Q127 74 110 65ZM195 94Q213 64 230 90Q212 80 207 96Q203 91 195 94ZM212 121L286 115L252 122Z" fill="#fff7e2"/>
+</g>""",1.48)
+	v._svg("tower",560,270,sunlight+"""
 	<g stroke="none">
-	<path d="M3 215Q27 187 97 186Q82 139 146 152Q149 113 190 117Q158 65 212 56C201 6 288 1 286 32Q307 19 317 54Q353 53 341 94Q375 109 349 130Q388 91 424 141Q455 136 456 170Q489 162 498 196L559 210L475 218Q436 243 353 225Q265 270 150 231L27 233L101 222Z" fill="#fffdf1"/>
-	<path d="M8 215L109 198Q90 165 156 168Q153 118 201 134Q226 112 202 90Q250 58 223 42C272 23 292 57 272 91Q329 50 329 116Q324 160 374 136Q375 164 400 153Q428 143 438 180Q455 174 475 206L542 209L460 219L326 227Q249 244 151 229L34 232L96 220Z" fill="#e1f0f3"/>
-	<path d="M74 221Q176 162 202 201Q228 131 293 165Q310 128 348 197Q387 171 411 205L487 216L319 226L174 232Z" fill="#c3dfeb"/>
+	<path d="M3 215Q27 187 97 186Q82 139 146 152Q149 113 190 117Q158 65 212 56C201 6 288 1 286 32Q307 19 317 54Q353 53 341 94Q375 109 349 130Q388 91 424 141Q455 136 456 170Q489 162 498 196L559 210L475 218Q436 243 353 225Q265 270 150 231L27 233L101 222Z" fill="url(#edge)"/>
+	<path d="M8 215L109 198Q90 165 156 168Q153 118 201 134Q226 112 202 90Q250 58 223 42C272 23 292 57 272 91Q329 50 329 116Q324 160 374 136Q375 164 400 153Q428 143 438 180Q455 174 475 206L542 209L460 219L326 227Q249 244 151 229L34 232L96 220Z" fill="url(#puff)"/>
+	<path d="M74 221Q176 162 202 201Q228 131 293 165Q310 128 348 197Q387 171 411 205L487 216L319 226L174 232Z" fill="url(#shade)"/>
 	<path d="M197 110Q229 97 211 72Q227 82 245 75C278 77 304 123 278 144Q290 109 259 108Q230 96 229 133Q219 113 197 110ZM280 140Q321 146 311 116Q325 145 336 145C387 114 410 156 394 170Q386 151 362 170Q336 147 310 167Q305 150 280 140ZM115 216L188 191Q188 177 216 180Q219 160 266 179L221 189L151 217Z" fill="#f3f8f2"/>
 	<path d="M33 224L257 219L99 229ZM288 203L498 195L436 202ZM149 242L231 239L295 242ZM364 243L486 235L527 241Z" fill="#fffde7"/>
-	</g>""",1.12)
-	v._svg("bank",560,270,"""
+		<path d="M189 88Q184 64 216 60Q201 64 200 78ZM222 49Q212 9 271 28Q264 23 244 34Q227 27 222 49ZM319 91Q336 80 314 64Q322 78 309 89ZM267 179Q301 111 335 190Q311 146 287 169Q288 158 267 179Z" fill="#fff7df"/>
+	<path d="M44 210Q122 206 136 208L104 214ZM254 191L360 188L291 194ZM302 230L416 227L398 233Z" fill="#ecf8ff"/>
+</g>""",1.12)
+	v._svg("bank",560,270,sunlight+"""
 	<g stroke="none">
-	<path d="M8 222L84 188Q53 157 118 137Q113 111 154 118Q145 74 192 82Q202 35 238 62Q275 47 276 98Q342 83 333 153Q359 109 398 140Q389 93 437 103Q488 87 479 145Q498 127 509 178L548 199L483 211L545 218Q414 245 362 224Q258 248 142 231Z" fill="#fffbee"/>
-	<path d="M67 214Q122 145 172 164Q138 106 198 127C182 86 230 57 254 110Q224 114 250 140Q281 121 306 160Q327 184 338 169Q359 124 401 145Q404 99 448 121Q423 163 472 161Q491 155 505 186L546 199L470 206L494 220Q433 237 351 220L201 231Z" fill="#d9edf3"/>
-	<path d="M38 221L148 194Q174 140 237 193Q249 169 288 202Q389 153 402 203L475 220L315 224L219 238Z" fill="#c1dfec"/>
+	<path d="M8 222L84 188Q53 157 118 137Q113 111 154 118Q145 74 192 82Q202 35 238 62Q275 47 276 98Q342 83 333 153Q359 109 398 140Q389 93 437 103Q488 87 479 145Q498 127 509 178L548 199L483 211L545 218Q414 245 362 224Q258 248 142 231Z" fill="url(#edge)"/>
+	<path d="M67 214Q122 145 172 164Q138 106 198 127C182 86 230 57 254 110Q224 114 250 140Q281 121 306 160Q327 184 338 169Q359 124 401 145Q404 99 448 121Q423 163 472 161Q491 155 505 186L546 199L470 206L494 220Q433 237 351 220L201 231Z" fill="url(#puff)"/>
+	<path d="M38 221L148 194Q174 140 237 193Q249 169 288 202Q389 153 402 203L475 220L315 224L219 238Z" fill="url(#shade)"/>
 	<path d="M15 228L283 218L162 231ZM167 191L288 177L316 182L195 190ZM273 239L426 226L555 232Z" fill="#fffef0"/>
-	</g>""",1.12)
+		<path d="M88 183Q79 146 126 145Q107 150 106 164Q90 157 88 183ZM146 127Q152 83 195 90Q170 96 167 111Q149 108 146 127ZM181 114Q212 71 238 98Q201 83 198 108Q191 103 181 114ZM273 134Q310 102 329 156Q305 124 290 145Q293 131 273 134ZM390 148Q417 102 460 133Q421 113 414 146Q416 132 390 148Z" fill="#fffae4"/>
+</g>""",1.12)
 	v._svg("star_dot",10,10,'<circle cx="5" cy="5" r="4" fill="white" stroke="none"/>')
 	v._svg("spark",18,22,'<path d="M9 0L11 9L18 11L11 13L9 22L7 13L0 11L7 9Z" fill="#fffade" stroke="none"/>')
 	v._svg("cirrus",306,41,"""
@@ -610,18 +673,22 @@ func prepare(v):
 	<path d="M84 33Q147 24 247 26L149 33L175 29ZM10 27L69 25L102 27ZM117 12L190 3L205 7Z" fill="#d4ecfa"/>
 	</g>""",1.3)
 	v._svg("coast",1660,465,"""
-	<g stroke="#bce9bf" stroke-width="9" fill="#6dbf9a">
+	<defs><linearGradient id="isles" x1="0%" y1="0%" x2="0%" y2="100%">
+	<stop offset="0" stop-color="#95e5c7"/><stop offset=".35" stop-color="#66cead"/><stop offset="1" stop-color="#35759c"/></linearGradient></defs>
+	<g stroke="#bfefd2" stroke-width="7" fill="url(#isles)">
 	<path d="M92 37L126 16L279 4L367 15L384 32L482 23L605 47L692 82L669 98L594 92L564 135L482 140L470 161L396 167L354 209L275 195L296 229L336 225L361 291L423 325L458 440L296 457L250 376L181 348L200 272L155 258L187 209L127 159L160 114L103 116L121 102L70 85Z"/>
 	<path d="M701 132L760 111L846 146L909 144L932 181L1027 246L982 308L918 327L870 387L757 429L722 322L743 294L702 244L641 233L634 196L678 163Z"/>
 	<path d="M1035 31L1212 12L1283 28L1392 21L1544 56L1581 85L1497 93L1458 151L1402 138L1351 170L1293 145L1242 185L1228 130L1158 124L1118 93L1021 91L969 61Z"/>
 	<path d="M1202 341L1300 281L1396 295L1430 334L1415 425L1304 396L1251 411Z"/>
 	<path d="M617 109L652 112L627 132L605 131ZM1357 206L1449 179L1397 214L1320 229ZM541 272L564 285L530 311L520 282Z"/>
 	</g>
-	<g fill="#4a9c8b" stroke="none">
+	<g fill="#328a91" stroke="none">
 	<path d="M122 59L318 37L299 56L380 64L426 41L489 73L562 85L465 101L384 141L294 125L234 151L190 161L221 104L149 91L193 78Z"/>
 	<path d="M781 223L843 184L893 210L875 229L952 253L842 315L806 386L753 318Z"/>
 	<path d="M1066 48L1255 31L1310 77L1368 39L1488 63L1388 82L1309 119L1281 93L1162 100Z"/>
 	</g>
+	<path d="M22 56L75 42L24 72L43 72ZM354 251L397 207L417 201L384 226ZM584 190L600 181L588 222L565 230ZM990 212L1032 244L1067 240L1044 265ZM1191 156L1216 153L1250 202ZM1502 142L1529 103L1572 111L1558 125ZM1467 239L1511 216L1550 223L1522 245Z" fill="#57d2ce" stroke="none"/>
+	<path d="M177 92L220 61L256 70L288 63L317 79L278 74L237 79ZM320 128L346 96L364 107L415 90L378 122L357 114L345 119L360 145ZM733 188L752 151L767 147L787 170L794 172L775 209L790 228L759 210ZM807 209L846 180L880 210L892 208L911 257L860 215L839 228ZM1097 82L1145 55L1175 95L1155 73ZM1378 74L1402 59L1467 74L1388 82Z" fill="#acd2a9" stroke="none"/>
 	<path d="M236 97L302 76L358 99L305 95L283 124ZM749 182L825 162L889 191L829 182L768 218ZM1213 50L1247 60L1321 45L1277 81Z" stroke="none" fill="#e1cf8a"/>
 	""",1.0)
 	v._svg("weather",1660,465,"""
@@ -635,11 +702,15 @@ func prepare(v):
 	<path d="M1542 255Q1447 234 1388 267Q1241 268 1164 308Q1337 285 1463 301L1414 286Z"/>
 	<path d="M26 364Q96 286 230 303L272 264Q382 260 555 298L461 302Q299 278 194 346Z"/>
 	<path d="M74 382L293 355L201 387ZM392 203L575 180L500 207ZM580 380Q717 327 968 371L767 364L852 397Z"/>
+	<path d="M21 39L131 21L290 23L185 31ZM89 102L148 85L258 89L193 95ZM311 94L492 61L419 83L342 96ZM1129 161Q1333 120 1556 149Q1262 136 1129 161ZM625 139Q746 67 931 84Q773 87 625 139ZM1247 230L1390 211L1317 224L1347 227ZM837 365Q953 324 1117 349Q979 338 837 365Z" opacity=".6"/>
 	</g>""",1.0)
 	v._svg("moon",180,180,"""
-	<circle cx="90" cy="90" r="87" fill="#eae6d1" stroke="#fff5c7" stroke-width="3"/>
-	<path d="M113 6A87 87 0 1 1 20 142Q105 180 139 101Q162 39 113 6Z" fill="#a5abc6" stroke="none"/>
-	<g stroke="none" fill="#c6c6c2">
+	<defs><linearGradient id="ivory" x1="0%" y1="0%" x2="76%" y2="100%">
+	<stop offset="0" stop-color="#fcfaf0"/><stop offset=".51" stop-color="#ffe8be"/>
+	<stop offset="1" stop-color="#c1c6e0"/></linearGradient></defs>
+	<circle cx="90" cy="90" r="87" fill="url(#ivory)" stroke="#fff5d5" stroke-width="3"/>
+	<path d="M113 6A87 87 0 1 1 20 142Q105 180 139 101Q162 39 113 6Z" fill="#8888b2" stroke="none"/>
+	<g stroke="none" fill="#c6bbc1">
 	<ellipse cx="46" cy="68" rx="21" ry="24"/><circle cx="93" cy="45" r="9"/>
 	<circle cx="92" cy="115" r="26"/><circle cx="53" cy="111" r="6"/>
 	<circle cx="129" cy="88" r="7"/><circle cx="64" cy="35" r="7"/>

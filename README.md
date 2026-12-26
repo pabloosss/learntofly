@@ -8,6 +8,24 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 12 • warsztat, trasa i przeciwnicy
+
+Zajrzyj do szkicownika na drewnianym blacie. W katalogu części leżą na papierze technicznym, a plan lotu pokazuje portret odkrytego celu. Kurczak dostał cztery nowe ilustracje, od pierwszej próby na farmie po finał na biegunie.
+
+W locie spójrz na dwa zegary w prawym dolnym rogu. Na małej tarczy **czerwona strzałka** wskazuje dziób, a **niebieski trójkąt** pokazuje, dokąd naprawdę lecisz. Na dużej tarczy czerwony zakres zaczyna się przy limicie prędkości skrzydła. Z lewej odczytasz dystans i wysokość, a po zanurzeniu głębokość.
+
+Każdy z dziesięciu przeciwników ma własną sylwetkę. Na lodzie rozpoznasz Pana Wąsa po czerwonej czapce, Barona Kła po cylindrze i monoklu, a Króla Lodowca po koronie. Portret przy dolnej krawędzi nadal śledzi cel niezależnie od pułapu.
+
+| Co chcesz zmienić | Gdzie szukać |
+| --- | --- |
+| Blat, papier, przyciski i strony warsztatu | [Drafting.gd](game/Drafting.gd), [Desk.gd](game/Desk.gd), [Workshop.gd](game/Workshop.gd) |
+| Widok lotu, rampa, zegary i podpowiedzi | [FlightView.gd](game/FlightView.gd) i [FlightPanel.gd](game/FlightPanel.gd) |
+| Pola, las, porty, fale i odbicia | [FlightLandscape.gd](game/FlightLandscape.gd) |
+| Światło, odległe szczyty, chmury, zorza i orbita | [FlightSky.gd](game/FlightSky.gd) |
+| Pocztówki i rysunki przeciwników | [game/art](game/art/) zawiera cztery pocztówki PNG oraz pliki od `foe0.webp` do `foe9.webp`. Kadry portretów określa tablica `FACES` w [FlightView.gd](game/FlightView.gd). |
+
+Zmiany dotyczą oprawy. Zachowano model lotu, sterowanie, parametry wyposażenia, progi trafienia i format zapisu z v11. [Test spotkań](game/tests/encounters.gd) sprawdza też, czy każdy przeciwnik ma osobną ilustrację.
+
 ## Wersja 11 • stabilny lot
 
 Kurczak i sprzęt są teraz rysowane razem, raz na klatkę. Poprzednio kamera potrafiła podczas wznoszenia przeskakiwać między dwiema wysokościami. Przy mrugnięciu poruszają się tylko powieki. Podczas przeciągnięcia pozostają widoczne czerwone obramowanie wskaźnika i podpowiedź o wyrównaniu.

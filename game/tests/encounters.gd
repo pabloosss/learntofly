@@ -31,8 +31,14 @@ func verify():
 	root.add_child(view)
 	view.size=Vector2(1280,800)
 	var actors=Data.FOES+Meta.BOSSES
+	var seen={}
 	for i in actors.size():
 		var foe=actors[i]
+		var idx=foe.get("art_id",foe.index)
+		var texture=view.art.get("enemy"+str(idx))
+		check(texture!=null and texture.get_width()>=450 and texture.get_height()>=560,"Brak ilustracji "+foe.name)
+		check(not seen.has(texture),"Wspólna ilustracja "+foe.name)
+		seen[texture]=true
 		var second=i>=7
 		var state={"act":2 if second else 1,"gear":[1,2,1,0],"levels":[0,0,0],
 			"record":0,"cleared":0 if second else i,"polar":0,"voyages":0}
