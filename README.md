@@ -4,7 +4,9 @@
 
 ## Propozycja pierwszego prototypu
 
-Godot 4, GDScript, widok 2D z boku. Jeden przycisk, jeden wynik w metrach, jedna waluta. Bohater i tytuł pozostają otwarte.
+Godot 4, GDScript, widok 2D z boku. Jeden przycisk, jeden wynik w metrach, jedna waluta. Faworytem na bohatera jest kurczak. Tytuł pozostaje otwarty.
+
+**Pomysł na cel gry** — kurczak chce dogonić klucz dzikich gęsi odlatujących na zimę. W krótkim intro rozbiega się, macha skrzydłami i ląduje dziobem w sianie. Po chwili wyciąga z siana deskę na pierwszą rampę. Przy ostatnim progu dystansu dogania gęsi i zajmuje miejsce w kluczu. Gęsi wyznaczają stały cel, więc gracz może próbować bez limitu czasu.
 
 1. Naciśnij spację, żeby wystartować z rampy.
 2. W powietrzu przytrzymaj spację, żeby włączyć dopalacz. Puść, żeby oszczędzić paliwo. Cała sztuka polega na wyborze momentu.
