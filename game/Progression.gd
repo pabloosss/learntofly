@@ -35,7 +35,7 @@ const MEDALS = [
 	["Bilet w jedną stronę","oasis",1,50,"Dotrzyj do oazy.","flag"],
 	["Łowca serc","boss",1,50,"Wygraj z polarnym bossem.","cup"],
 	["Zimny rekord","polar",10000,75,"Przeleć 10 km w Akcie II.","glider"],
-	["Kogut w kosmosie","altitude",DATA.SPACE_HEIGHT,50,"Dotrzyj do granicy kosmosu na wysokości 1 000 m.","rocket"],
+	["Kogut w kosmosie","altitude",DATA.SPACE_HEIGHT,50,"Dotrzyj do granicy kosmosu na wysokości 4 000 m.","rocket"],
 	["Stały bywalec","days",10,10,"Ukończ 10 lotów.","board"],
 	["Dyżurny pilot","days",25,20,"Ukończ 25 lotów.","board"],
 	["Weteran farmy","days",75,35,"Ukończ 75 lotów.","car"],

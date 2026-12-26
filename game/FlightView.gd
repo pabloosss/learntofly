@@ -34,7 +34,7 @@ var camera_zoom=0.0
 var scale_x=28.0
 var card_id=-1
 var card_time=-1.0
-var warning_range=110.0
+var warning_range=400.0
 var passed_time=-1.0
 var target_side=0.0
 var marker_x=-1.0
@@ -45,9 +45,14 @@ var throttle=0.0
 const DATA = preload("res://Data.gd")
 var landscape=preload("res://FlightLandscape.gd").new()
 var sky=preload("res://FlightSky.gd").new()
-const RAMP_LENGTH=410.0
+const RAMP_LENGTH=1210.0
+const BOTTOM=.71
+var ramp_length=RAMP_LENGTH
+var ramp_drop=534.0
+var rail_pitch=.55
+var rail_dip=115.0
 const CRUISE_X=500.0
-const START_X=469.0
+const START_X=302.0
 const FLOOR_Y=671.0
 const DARK=Color("#2b343a")
 const WHITE=Color("#fffdf0")
@@ -213,22 +218,31 @@ func _draw():
 	# Oddalenie kamery nie może niwelować zysku prędkości.
 	var lookahead=clampf((camera_speed-13.0)/94.0,0.0,1.0)
 	camera_zoom=lerpf(camera_zoom,lookahead,ease)
-	scale_x=28.0-4.0*camera_zoom
+	scale_x=landscape.DENSITY
 	zoom=.585-.075*camera_zoom
 	var elevation=_elevation(height)
 	# Podczas wznoszenia kurczak najpierw podnosi się w kadrze.
 	# Przy opadaniu widać tę samą zmianę w przeciwnym kierunku.
 	var drift=54.0*tanh(camera_vy/23.0)
 	rise=_lift_camera(elevation)-smoothstep(6,21,height)*drift
+	# Tor jest dłuższy od kadru. Na zjeździe śledzimy deskę, a na
+	# wylocie tempo przewijania odpowiada prędkości startowej.
+	ramp_length=RAMP_LENGTH+82.0*f.get("run_level",0)
+	ramp_drop=534.0+2.7*(f.start_h-9.0)
+	var runway_speed=f.get("run_speed",16.0)
+	rail_pitch=clampf(f.get("takeoff_slope",.55),-.08,1.05)
+	rail_dip=clampf(.50*(1.0-BOTTOM)*ramp_length*rail_pitch,64,158)
+	var roll=_ramp_progress(u,runway_speed)
+	if running:
+		rise+=(ramp_drop+212.0-(FLOOR_Y+rise-elevation))*pow(1.0-roll,2)
 	ground=FLOOR_Y+rise
 	ppm=elevation/height if height>.001 else 34.0
-	var roll=.35*u+.65*u*u
 	var ahead=CRUISE_X-79.0*camera_zoom
 	var px=lerpf(START_X,lerpf(ahead,782.0,reverse_look),smoothstep(.04,1,u))
-	origin=px+(1-roll)*RAMP_LENGTH
+	origin=px+(1-roll)*ramp_length
 	var py=ground-height*ppm-32
 	if !running:
-		py-=9*(1-smoothstep(1.45,1.7,f.t))
+		py-=9*(1-smoothstep(DATA.RAMP_TIME,DATA.RAMP_TIME+.25,f.t))
 		if f.vy<0 or f.get("soft",false):
 			py+=12*(1-smoothstep(0,1.8,height))
 		if f.y<0:
@@ -239,7 +253,7 @@ func _draw():
 		# Na mecie można wciąż być w powietrzu.
 		if height<.15:py=ground
 	if running:py=_rail(roll)
-	travel=START_X+RAMP_LENGTH-origin+x0*landscape.DENSITY
+	travel=START_X+ramp_length-origin+x0*landscape.DENSITY
 	if cut or running:
 		card_id=-1
 		sky.clear_trail()
@@ -250,7 +264,7 @@ func _draw():
 	sky_ink=WHITE if polar>.27 or height>=61 else Color("#1a3b46")
 	sky.paint(self,height)
 	landscape.paint(self)
-	_track(RAMP_LENGTH)
+	_track(ramp_length)
 	_course()
 	if not running and not f.over and not f.soft and not f.get("submerged",false):sky.rush(self)
 	_others()
@@ -273,47 +287,96 @@ func _draw():
 		draw_arc(end,9.0,0,TAU,32,WHITE,1.9,true)
 	_hud()
 
+func _ramp_progress(u,speed):
+	var end_speed=clampf(speed*scale_x*DATA.RAMP_TIME/ramp_length,.42,2.1)
+	return u*(.14+u*((2.72-end_speed)+u*(end_speed-1.86)))
+
 func _rail(u):
-	return ground-_elevation(f.start_h)-(216-451*u)*(1-u)
+	var lip=ground-_elevation(f.start_h)
+	if u<BOTTOM:
+		return lip+rail_dip-(ramp_drop+rail_dip)*pow(1-u/BOTTOM,2)
+	# Pozioma styczna w dolinie, prawdziwy kąt wybicia na ostatniej desce.
+	var t=(u-BOTTOM)/(1-BOTTOM)
+	return lip+rail_dip*(1-t*t*(3-2*t))+rail_pitch*ramp_length*(1-BOTTOM)*t*t*(1-t)
+
+func _slope(u):
+	return atan2(_rail(u+.0001)-_rail(u-.0001),.0002*ramp_length)
+
+func _timber(a,b,size,wood):
+	draw_line(a,b,Color("#54372a"),size+4,true)
+	draw_line(a,b,wood,size,true)
+	var edge=(b-a).orthogonal().normalized()*size*.32
+	draw_line(a+edge,b+edge,wood.lightened(.23),maxf(2,size*.19),true)
 
 func _track(length):
 	var lip=_target_x(0)
-	if lip< -130 or lip>1830:return
-	var planks=Color("#b8885e")
-	var beam=Color("#694f40")
-	var top=Color("#f9d29a")
+	if lip< -130 or lip>length+1480 or _rail(0)>960:return
+	var beam=Color("#69452f")
+	var wood=Color("#c98548")
 	var l=lip-length
 	var y0=_rail(0)
-	for j in range(6):
-		var x=l+j*length*.2
-		var y=_rail(j*.2)
-		if j<5:
-			var dest=x+length*.2
-			var dest_y=_rail((j+1)*.2)
-			_line(x,y+18,dest,ground,beam,18)
-			_line(x,y+18,dest,ground,planks,14)
-			_line(x,ground,dest,dest_y+15,beam,18)
-			_line(x,ground,dest,dest_y+15,Color("#d7a671"),14)
-		_line(x,y+8,x,ground,Color("#5d4434"),26)
-		_line(x,y+8,x,ground,Color("#dca571"),21)
-		_line(x+6,y+10,x+6,ground,Color("#b27b51"),7)
-		_dot(x,ground-6,4,Color("#a89482"),Color("#54392a"))
-	_move_canvas(l,y0,atan(667/length))
-	_box(-116,1,118,22,planks,beam,2)
-	_line(-116,4,0,4,top,5)
-	_reset()
-	for i in range(29):
-		var u=i/29.0
-		var u2=(i+1)/29.0
-		var a=l+u*length
-		var b=l+u2*length
-		var y=_rail(u)
-		var y2=_rail(u2)
-		_poly([a,y,b,y2,b,y2+25,a,y+25],Color("#bf8148"),Color("#8b5834"),1.8)
-		_line(a,y+4,b,y2+4,top,5)
-		_line(a,y,b,y2,beam,2.4)
-		_line(a,y+24,b,y2+24,beam,2.4)
-	for j in 6:_dot(l+j*length*.2,_rail(j*.2)+15,4,Color("#b8997d"),Color("#664433"))
+	var spans=ceili(length/138.0)
+	# Podwójne belki i stężenia. Nie rysuj odległych przęseł poza kadrem.
+	for j in spans+1:
+		var t=float(j)/spans
+		var x=l+length*t
+		if x< -165 or x>1360:continue
+		var y=_rail(t)
+		var lower=ground-7
+		if y>lower:continue
+		if j<spans:
+			var dest=x+length/spans
+			var right=_rail(float(j+1)/spans)
+			var rows=clampi(ceili((lower-minf(y,right))/202.0),1,16)
+			for k in rows:
+				var top=lerpf(y+30,lower,float(k)/rows)
+				var bot=lerpf(y+30,lower,float(k+1)/rows)
+				var rt=lerpf(right+30,lower,float(k)/rows)
+				var rb=lerpf(right+30,lower,float(k+1)/rows)
+				if minf(top,rt)>810:break
+				_timber(Vector2(x,top),Vector2(dest,rb),12,Color("#9a5d35"))
+				_timber(Vector2(x,bot),Vector2(dest,rt),11,Color("#d49c60"))
+				if k>0:_timber(Vector2(x,top),Vector2(dest,rt),13,wood)
+		_timber(Vector2(x,y+21),Vector2(x,lower),23,wood)
+		_box(x-15,y+39,30,17,Color("#727578"),DARK,2)
+		_dot(x,y+47,4,Color("#dfce98"),DARK)
+		_box(x-23,lower-12,46,16,Color("#8b8072"),DARK,2)
+	# Chorągiewka w miejscu startu i obrotowy rękaw na progu.
+	if l> -130:
+		_move_canvas(l,y0,_slope(0))
+		_box(-118,0,120,31,wood,beam,3)
+		_line(-118,4,0,4,Color("#ffe3a2"),6)
+		_reset()
+		var tx=l-80
+		_timber(Vector2(tx,y0-54),Vector2(tx,y0+51),14,wood)
+		_timber(Vector2(tx,y0+43),Vector2(l,y0+109),11,wood)
+		_line(tx,y0-92,tx,y0+17,beam,6)
+		_poly([tx,y0-89,tx-68,y0-86,tx-51,y0-67,tx-71,y0-48,tx,y0-50],RED,DARK)
+		_dot(tx,y0-94,5,Color("#ffd065"),DARK)
+	var end=_rail(1)
+	if lip<1490 and end<1050:
+		_line(lip-14,end-175,lip-14,end+16,beam,6)
+		_dot(lip-14,end-174,6,Color("#ffd156"),DARK)
+		_move_canvas(lip-14,end-165,-.095+.074*sin(clock*6))
+		_poly([0,-20,91,-8,91,9,0,20],Color("#c64636"),DARK,2)
+		for j in [17,53]:
+			var r=19-j*.119
+			_poly([j,-r,j+17,2-r,j+17,r-2,j,r],WHITE)
+		_reset()
+	var n=ceili(length/37.0)
+	for i in n:
+		var a=l+length*i/n
+		if a< -51 or a>1286:continue
+		var b=l+length*(i+1)/n
+		var y=_rail(float(i)/n)
+		var y2=_rail(float(i+1)/n)
+		var paint=Color("#d79555") if i%2 else Color("#c37b40")
+		if i>=n-5:paint=Color("#bd4832") if i%2 else Color("#fff1c8")
+		_poly([a,y,b,y2,b,y2+33,a,y+33],paint,beam,1.8)
+		_line(a,y+5,b,y2+5,Color("#ffe5aa"),7)
+		_line(a,y,b,y2,beam,3)
+		_line(a,y+32,b,y2+32,beam,3)
+		_dot((a+b)*.5,(y+y2)*.5+19,3.8,Color("#c8b698"),beam,1.4)
 
 func _flag(x:float,s:String,col:Color):
 	if x< -208 or x>1335 or ground>975:return
@@ -347,34 +410,58 @@ func _course():
 			for x in range(10):
 				_box(goal_x+x*19,ground-425+y*19,19,19,DARK if (y+x)%2==0 else WHITE)
 		_flag(goal_x,"META",Color("#327765"))
-	for i in range(maxi(0,f.next),mini(f.next+1,f.foes.size())):
-		var foe=f.foes[i]
-		var where=_target_x(foe.x)
-		if where< -378 or where>1590:continue
-		_enemy(foe,where)
+	if f.impact>f.crash and f.next>0 and f.next<=f.foes.size():
+		var fallen=f.foes[f.next-1]
+		_enemy(fallen,_boss_x(fallen.x),1.0-(f.impact-f.crash)*2.0)
+	if not enemy.is_empty():
+		var where=_boss_x(enemy.x)
+		if where>=-610 and where<=1890:_enemy(enemy,where)
 
-func _enemy(foe,where):
-	var idx=int(foe.get("index",f.next))
-	var full_height=maxf(83.0,foe.h*ppm+32)
-	var visual=minf(454,full_height)
-	var top=ground-full_height
-	if top>835:return
-	var base=maxf(150,top)+visual
-	# A high gate uses a growing plinth to maintain the actual clearance line.
-	if top<66 and absf(where-640)>265:
-		draw_dashed_line(Vector2(where,base-visual),Vector2(where,47),Color("#914f4c"),3,10)
-		_poly([where-9,59,where,42,where+9,59],CLEAR,RED,4)
+# Olbrzym stoi dalej od kamery niż chorągiewka. Gdy gracz do niego
+# dolatuje, ostatnie metry są rzutowane bez skrótu perspektywicznego.
+func _boss_x(meters):
+	var d=_target_x(meters)-origin
+	var beyond=maxf(0,absf(d)-136.0)
+	var shift=.245*beyond+.755*65.0*(1.0-exp(-beyond/65.0))
+	return origin+signf(d)*(minf(absf(d),136.0)+shift)
+
+func _boss_size(foe):
+	# Z poziomu gruntu widać twarz nawet największych przeciwników.
+	# Powyżej otoczenia znika skrót perspektywiczny.
+	var size=810.0+49.0*foe.index
+	if foe.index==7:size=960.0+clampf((foe.power-220.0)*.62,0,145)
+	return lerpf(minf(867.0,size),size,smoothstep(4,22,maxf(0.0,f.y)))
+
+func _boss_top(foe,visual):
+	# W pobliżu dolnej krawędzi stopy pozostają na ziemi, przy czubku
+	# trafienie wypada dokładnie na pułapie podanym na karcie. Pomiędzy
+	# tymi punktami widać twarz, również kilkaset metrów nad ziemią.
+	var limit=ground-_elevation(foe.h)-32.0
+	var foot=ground-visual
+	var height=smoothstep(.15,.98,maxf(0.0,f.y)/foe.h)
+	var focus=lerpf(350-.41*visual,actor.y-.20*visual,height)
+	return clampf(focus,limit,maxf(limit,foot))
+
+func _enemy(foe,where,breakage=-1.0):
+	var idx=foe.index
+	var visual=_boss_size(foe)
+	var top=_boss_top(foe,visual)
+	if top>832:return
+	var base=top+visual
 	var sy=visual/320.0
-	var sx=maxf(sy,.283)
-	var w=sx*260
-	_oval(where,ground-2,w*.47,12,Color(.18,.15,.13,.26))
-	if base<ground-12:
-		var bw=w*.38
-		var c=Color("#a18765").lerp(Color("#538caa"),sea).lerp(Color("#c6e8fa"),polar)
-		_poly([where-bw,ground,where-.8*bw,base-30,where+.79*bw,base-30,where+bw,ground],c,c.darkened(.4),2)
-		for j in range(3):_line(where-bw*.77,base+16+j*22,where+bw*.76,base+14+j*22,c.darkened(.18),3)
-	_move_canvas(where,base,.027*sin(clock*3.2+idx))
+	var w=sy*260
 	var tint=_enemy_tint(foe)
+	if breakage>=0:
+		_shatter(idx,where,top,w,visual,breakage,tint)
+		return
+	if ground<825:_oval(where,ground-2,w*.43,18,Color(.18,.15,.13,.26))
+	# Podstawy widać przy locie tuż nad ziemią.
+	if base<minf(826,ground-10):
+		var c=[Color("#b17645"),Color("#bd8954"),Color("#77513c"),Color("#849299"),Color("#3689a0"),Color("#827665"),Color("#c48241"),Color("#94bdd4")][idx]
+		var bw=w*(.12 if idx==0 else .35)
+		var lower=minf(850,ground)
+		_poly([where-bw,lower,where-.8*bw,base-64,where+.79*bw,base-64,where+bw,lower],c,c.darkened(.4),3)
+	_move_canvas(where,base,.009*sin(clock*3.2+idx))
 	_blit("enemy"+str(idx),-w*.5,-visual,w,visual,tint)
 	_reset()
 	if idx==1:
@@ -384,6 +471,24 @@ func _enemy(foe,where):
 			_blit("sail",-23,-171,46,177)
 		_reset()
 		_dot(where,pivot,16*sy,Color("#e1a553"),DARK,3)
+
+func _shatter(idx,x,top,w,h,t,tint):
+	# Rozerwanie tekturowego celu po trafieniu. Odłamki są fragmentami
+	# tej samej ilustracji. Każdy obraca się wokół swojego środka.
+	var im=art["enemy"+str(idx)]
+	var cell=Vector2(w/4,h/5)
+	var tex=Vector2(im.get_size())/Vector2(4,5)
+	var fade=1-smoothstep(.22,1,t)
+	for row in 5:
+		for col in 4:
+			var id=idx*41+row*4+col
+			var spin=(2*_rand(id+58)-1)*2.1*t
+			var dir=Vector2((col-1.5)*93+(_rand(id)*146-73),-115+84*(row-2)-_rand(id+8)*140)
+			var pos=Vector2(x+(col-1.5)*cell.x,top+(row+.5)*cell.y)+dir*t+Vector2(0,285*t*t)
+			if pos.x< -230 or pos.x>1510 or pos.y< -230 or pos.y>1030:continue
+			_move_canvas(pos.x,pos.y,spin,1-.34*t)
+			draw_texture_rect_region(im,Rect2(-cell*.5,cell),Rect2(Vector2(col,row)*tex,tex),Color(tint,fade))
+	_reset()
 
 func _vehicle(which):
 	var teal=Color("#4a9297")
@@ -621,8 +726,7 @@ func _hero(u):
 		_reset()
 		return
 	if u<1:
-		var length=RAMP_LENGTH
-		var angle=atan((667-902*u)/length)
+		var angle=_slope(u)
 		var p=actor+Vector2(0,-14*zoom).rotated(angle)
 		_move_canvas(p.x,p.y,angle,zoom)
 		_vehicle(f.gear[0])
@@ -646,7 +750,7 @@ func _hero(u):
 	var idx=7
 	if f.get("stall",false) or f.vy< -9 and f.y<9:
 		idx=8+floori(clock*9)%2
-	elif clock<1.68 and f.angle>.34:
+	elif clock<DATA.RAMP_TIME+.23 and f.angle>.34:
 		idx=5
 	elif fmod(clock,3.8)>.35 and fmod(clock,3.8)<.54:
 		idx=6
@@ -733,7 +837,34 @@ func _spin_stamp():
 			_blit("spark",p.x-8,p.y-10,15,20,Color(1,.92,.53,sparkle))
 	_reset()
 
+# Podziałka co 10 m porusza się razem z wysokością. Kreski nikną na
+# końcach, pozostawiając miejsce na przycisk pauzy i znacznik celu.
+func _altimeter():
+	var h=f.y
+	if f.over or f.ramp<1 or h<=46:return
+	var alpha=smoothstep(46,100,h)*smoothstep(DATA.RAMP_TIME,DATA.RAMP_TIME+.42,clock)
+	var center=309.0
+	for n in range(floori(h/10.0)-6,floori(h/10.0)+7):
+		if n<0:continue
+		var m=n*10
+		var d=(h-m)*3.35
+		var opacity=alpha*(1.0-smoothstep(117,182,absf(d)))
+		if opacity<.01:continue
+		var line=Vector2(1256,center+d)
+		var whole=n%5==0
+		var a=line-Vector2(25 if whole else 12,0)
+		var tone=Color("#ffdd6c") if m==DATA.SPACE_HEIGHT else WHITE
+		draw_line(a,line,Color(DARK,.63*opacity),5.0,true)
+		draw_line(a,line,Color(tone,opacity),2.6 if whole else 1.8,true)
+		if whole:
+			var txt=str(m)
+			var pos=a+Vector2(-body.get_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x-8,7)
+			draw_string_outline(body,pos,txt,HORIZONTAL_ALIGNMENT_LEFT,-1,22,4,Color(DARK,.77*opacity))
+			draw_string(body,pos,txt,HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color(tone,opacity))
+	_poly([1269,center-10,1251,center,1269,center+10],Color("#ffd35d",alpha),Color(DARK,alpha),2.2)
+
 func _hud():
+	_altimeter()
 	var v=f.get("speed",Vector2(f.vx,f.vy).length())*3.6 if !f.over else 0
 	var text=sky_ink
 	_move_canvas(34,30,-.036)
@@ -855,7 +986,7 @@ func _hud():
 		_reset()
 	elif !f.over and !attached and (marker_x<0 or marker_x>315):
 		_move_canvas(36,770,-.032)
-		_hud_text(zone,0,0,33,DARK if f.y<45 else WHITE,hand)
+		_hud_text(zone,0,0,33,DARK if f.y<1450 and polar<.35 else WHITE,hand)
 		_reset()
 
 func _enemy_tint(foe):
@@ -878,24 +1009,27 @@ func _portrait(foe):
 		uvs.append((Vector2(130,face_y)+dir*minf(r,face_y))/Vector2(260,320))
 	draw_polygon(points,PackedColorArray([_enemy_tint(foe)]),uvs,art["enemy"+str(idx)])
 
-# Rzut przeciwnika na dolną krawędź. Do pozycji w świecie używamy
-# dokładnie tej samej kamery, skali trasy i powiększenia co w _course().
+# Karta z siłą i pułapem wyprzedza spotkanie. Na wysokości dodajemy zapas na
+# nurkowanie. Raz znalezionego celu nie tracimy po zwolnieniu ani minięciu.
+func _warning_distance(foe):
+	var base=DATA.radar_distance(foe)
+	var extra=maxf(0.0,f.y-foe.h)
+	return maxf(base,maxf(absf(f.vx)*dist_scale*11.0,extra*1.65))
+
 func _pin_position(world_x:float) -> Vector2:
-	var x=_target_x(world_x)
-	# Z daleka ściśnij skalę, żeby przez kilka sekund przed spotkaniem
-	# portret jechał w stronę gracza, zamiast stać nieruchomo przy ramce.
-	# Na ostatnich metrach współrzędna pokrywa się z osią przeciwnika.
-	var side=signf(x-origin)
-	var room=1207.0-origin if side>0 else origin-73.0
-	var near=minf(room*.56,250.0)
-	var delta=absf(x-origin)-near
-	if delta>0.0:
-		var span=maxf(room-near,warning_range*scale_x/dist_scale-near)
-		var arc=clampf(delta/span,0,1)
-		var bend=minf(53.0,(room-near)*.25)
-		var offset=bend*(1.0-exp(-delta/bend))+(room-near-bend)*arc
-		x=origin+side*(near+offset)
-	# Zostaw miejsce na zegary i komunikat dla drugiego gracza.
+	var d=_boss_x(world_x)-origin
+	var room=1207.0-origin if d>0 else origin-73.0
+	var near=minf(room*.62,402.0)
+	var offset=absf(d)
+	if offset>near:
+		var sweep=room-near
+		var beyond=offset-near
+		var bend=minf(78.0,sweep*.42)
+		var span=maxf(1,absf(_boss_x(f.x+warning_range)-origin)-near)
+		var u=clampf(beyond/span,0,1)
+		# Przy dalekich celach zostawiamy dużo miejsca na ruch portretu.
+		offset=near+bend*(1-exp(-beyond/bend))+(sweep-bend)*sqrt(u)*smoothstep(0,.15,u)
+	var x=origin+signf(d)*offset
 	var y=729.0-137.0*smoothstep(730,875,x)-38.0*smoothstep(958,1120,x)
 	if attached:y=minf(y,650.0)
 	return Vector2(x,y)
@@ -908,9 +1042,6 @@ func _encounter(dx,reveal):
 	if side!=0:target_side=side
 	if dx*f.vx>0:passed_time=-1.0
 	var missed=passed_time>=0
-	if missed:
-		reveal*=1.0-smoothstep(1.0,1.35,clock-passed_time)
-	if reveal<=.001:return
 	var green=Color("#18745d")
 	var danger=Color("#af392e")
 	var rim=green if low and strong and not missed else danger
@@ -927,23 +1058,25 @@ func _encounter(dx,reveal):
 	_text(enemy.name,0,-6,32,DARK,hand,1)
 	_line(-159,2,159,0,Color("#cfbba0"),1.4)
 	if missed:
-		_text("Za wysoko!",0,29,28,danger,hand,1)
+		_text("Cel za tobą!  Zawróć",0,28,25,danger,hand,1)
 	else:
 		_text("Siła  %d / %d"%[int(f.power),int(enemy.power)],-83,27,23,green if strong else danger,body,1)
 		_line(-4,7,-4,30,Color("#cfbba0"),1.5)
-		_text("Wys.  do "+_m(enemy.h),78,27,23,green if low else danger,body,1)
+		var aim="Do "+_m(enemy.h) if low else "Zniż o "+_m(ceili(f.y-enemy.h))
+		_text(aim,74,27,22,green if low else danger,body,1)
 		if !low:_poly([149,10,156,10,156,18,162,18,152,29,142,18,149,18],danger)
 	_reset()
-	# Wskazówka celuje w środek strefy trafienia, także po jej minięciu
+	# Wskazówka celuje w najbliższy punkt strefy trafienia, także po jej minięciu
 	# i podczas lotu wysoko nad ziemią.
-	var angle=atan2((f.y-enemy.h*.5)*ppm,dx*scale_x/dist_scale)
+	var angle=atan2((f.y-clampf(f.y,0.0,enemy.h))*ppm,dx*scale_x/dist_scale)
+	if dx==0.0 and low:angle=-PI*.5
 	var pulse=1.0+.026*sin(clock*12)*smoothstep(.72,1.0,incoming)
 	var close=1.0-smoothstep(65.0,138.0,pin.distance_to(actor))
 	if attached:
 		pin.y-=112.0*close
 	else:
 		pin.y+=15.0*close
-	var size=.79*pulse*reveal*(1.0-.27*close)
+	var size=lerpf(.73,.86,reveal)*pulse*(1.0-.24*close)
 	_move_canvas(pin.x,pin.y,0,size)
 	_dot(2,4,58,Color("#253a4855"))
 	_dot(0,0,58,WHITE,DARK,2.7)
@@ -975,24 +1108,21 @@ func _goal_card():
 		passed_time=-1.0
 		target_side=0.0
 	if not indefinite and (f.ramp<1 or f.over):return
-	if f.get("submerged",false):return
 	if has_enemy:
-		# Przy szybkiej rakiecie albo wysokim przeciwniku pilot potrzebuje
-		# więcej czasu na decyzję o nurkowaniu.
-		var radius=clampf(absf(f.vx)*dist_scale*5.0,110.0,540.0)
-		var reach=maxf(radius,minf(700.0,enemy.h*2.0))
+		# Portret jest aktywny od samego wybicia. Próg odległości dotyczy
+		# wyłącznie rozwinięcia karty u góry. Skala śledzenia jest stała,
+		# aby ani hamowanie, ani wejście w zasięg nie przestawiały kółka.
 		if card_time<0:
-			if absf(distance)>reach or (distance<0 and f.vx>=0):return
-			card_time=clock
-			warning_range=reach
-			target_side=signf(distance)
-			passed_time=-1.0
-		if absf(distance)>warning_range+30:
-			card_time=-1.0
-			return
-		var fade=1.0-smoothstep(warning_range,warning_range+30,absf(distance))
-		_encounter(distance,fade*smoothstep(.0,.21,clock-card_time))
+			var reach=_warning_distance(enemy)
+			if target_side==0:
+				warning_range=maxf(reach,absf(distance))
+				target_side=signf(distance)
+				passed_time=clock if distance<0 and f.vx>=0 else -1.0
+			if distance<=reach:card_time=clock
+		var reveal=0.0 if card_time<0 else smoothstep(0,.21,clock-card_time)
+		_encounter(distance,reveal)
 		return
+	if f.get("submerged",false):return
 	if card_time<0:
 		if not indefinite and distance>clampf(absf(f.vx)*dist_scale*5.0,110.0,350.0):return
 		card_time=clock
@@ -1049,6 +1179,7 @@ func _attitude():
 func _svg(key:String,w:int,h:int,paths:String,sz:float=1.6):
 	var src='<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><g stroke="#31343b" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">%s</g></svg>'%[w,h,w,h,paths]
 	var im=Image.new()
+	if key.begins_with("enemy"):sz=3.0
 	if im.load_svg_from_string(src,sz)!=OK:
 		push_warning("Brak rysunku "+key)
 		return

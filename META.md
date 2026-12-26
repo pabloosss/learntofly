@@ -63,9 +63,9 @@ Jednocześnie można przyjąć jeden kontrakt. Zmiana lub wstrzymanie zlecenia z
 
 | Boss | Dystans | Wysokość | Próg siły | Premia | EXP |
 | --- | --- | --- | --- | --- | --- |
-| Pan Wąs | 1 250 m | 155 m | 220 | 600 $ | 60 |
-| Baron Kieł | 2 650 m | 150 m | 320 | 1 150 $ | 115 |
-| Król Lodowca | 4 100 m | 140 m | 450 | 2 000 $ | 200 |
+| Pan Wąs | 1 250 m | 620 m | 220 | 600 $ | 60 |
+| Baron Kieł | 2 650 m | 600 m | 320 | 1 150 $ | 115 |
+| Król Lodowca | 4 100 m | 560 m | 450 | 2 000 $ | 200 |
 
 ### Ulepszanie wyposażenia
 

@@ -8,6 +8,13 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Co zmienia wersja 6
+
+- Kamera prowadzi kurczaka po długim drewnianym torze. Rozbieg trwa 2,15 s. Wysokość wybicia rośnie z 9 do 64 m wraz z rozbudową rampy.
+- W zwykłym zakręcie maszyna szybciej podąża za dziobem. Po nurkowaniu zachowuje rozpęd. Dłuższe przytrzymanie klawisza pozwala przejść do pełnej pętli.
+- Bossowie mają czterokrotnie większy zasięg w pionie. [Tabela celów](BALANS.md#cele-aktu-i) podaje pułap trafienia, dystans i wytrzymałość.
+- Na wybrzeżu spójrz na latarnie, na klifach wypatruj łuków skalnych. Powyżej chmur wysokość pomagają ocenić balon, sterowiec, samolot i sonda. Kreski skali po prawej przesuwają się co 10 m, liczby co 50 m.
+
 ## Pierwszy lot
 
 Wybierz **Lecimy!** i **Start!**. Na pierwszych skrzydłach spróbuj tylko musnąć **A**. Przy kącie około 3° kurczak leci dalej niż w poziomie. Żeby zrobić **pełny obrót**, po wybiciu trzymaj **A** albo **D** przez około dwie sekundy, puść klawisz i naciśnij **S**. Możesz też kontynuować obrót. Na papierowym skrzydle da się zrobić dwa pod rząd.
@@ -36,9 +43,9 @@ Włącz rakietę na sekundę, puść spację i obserwuj wskaźnik paliwa. Płomi
 
 ## Jak trafić w cel
 
-Po pierwszym swobodnym locie stać cię na dłuższą rampę i gazowaną oranżadę. Kiedy pobijesz 290 m, na planie odkryjesz Pana Słomę. Stoi na 400. metrze. Przeleć na wysokości do 10 m. Wystarczy jeden cios z siłą 80 albo kilka słabszych uderzeń w kolejnych lotach kampanii.
+Po pierwszym locie kup dłuższą rampę. Po drugim wystarczy na Gazowaną oranżadę. Już na starcie po wybiciu zobaczysz portret Pana Słomy. Stoi na 400. metrze. Przeleć na wysokości do 40 m. Wystarczy jeden cios z siłą 80 albo kilka słabszych uderzeń w kolejnych lotach kampanii.
 
-U dołu ekranu przesuwa się **portret przeciwnika**. Gdy przeciwnik jest daleko, kółko pokazuje kierunek i odległość. Tuż przed trafieniem ustawia się dokładnie pod celem. Zielona obwódka oznacza, że masz odpowiednią siłę i wysokość. Jeśli przelecisz za wysoko, możesz zawrócić. Asystę podejścia można wyłączyć w ustawieniach.
+**Portret aktualnego przeciwnika** jest widoczny od wybicia z każdej odległości i wysokości, także w kosmosie. Górna karta z wymaganiami Faraona pojawia się co najmniej 3 km przed nim. Przy szybkim locie lub dużej wysokości możesz ją zobaczyć jeszcze wcześniej. Na ostatnich metrach portret ustawia się pod celem. Zielona obwódka oznacza, że masz odpowiednią siłę i wysokość. Jeśli lecisz za wysoko, górna karta podaje, o ile metrów trzeba zejść. Po minięciu celu kółko zostaje za tobą i prowadzi cię przy nawrocie. Asystę podejścia można wyłączyć w ustawieniach.
 
 W Akcie I morze rozciąga się od 2 120 do 3 890 m. Latarnie na obu brzegach pomagają ocenić odległość. Wyrównaj tuż nad falami. Do odbicia potrzebujesz co najmniej 65 km/h i kąta podejścia do 17°. Stromsze wejście w wodę pozwoli zdobyć wyzwania za głębokość.
 
@@ -47,7 +54,7 @@ W Akcie I morze rozciąga się od 2 120 do 3 890 m. Latarnie na obu brzegach pom
 - Warsztat ma **13 pojazdów, 19 skrzydeł i wirników, 19 opcji napędu oraz 13 gadżetów i ładunków** wraz z wyposażeniem początkowym i katalogiem Omega. Długość rozbiegu, wysokość rampy oraz bak mają po 10 poziomów.
 - **35 wyzwań** daje gotówkę. Każdy próg można zaliczyć raz. **50 medali** daje punkty bonusowe (PB). Kliknij medal, by zobaczyć jego warunek. Pasek na ekranie wyników otwiera listę nowych nagród.
 - W **sklepie bonusowym** znajdziesz 12 pozycji. Osiem ma po trzy poziomy. Pozostałe odblokowują regulację rampy, katalog Omega, powtórki scen i wariometr. W Arcade ulepszenia parametrów za PB są wyłączone.
-- Za pierwszy lot w kosmos na wysokość 1 000 m dostaniesz 50 PB. W teście sprawdziły się taczka, Płaszczka, Rakieta na miód i Fragment meteorytu z rozbiegiem 3, rampą 4 i bakiem 8. Trzymaj spację i ustaw dziób na 52°. Po przekroczeniu 1 020 m zanurkuj pod kątem 55° i wyrównaj na wysokości około 160 m.
+- Za pierwszy lot w kosmos na wysokość **4 000 m** dostaniesz 50 PB. W teście powrotu do oazy sprawdził się zestaw Bocian Express, skrzydła Omega • Orzeł, napęd Omega • Plazma i Fragment meteorytu z trzema ulepszeniami na poziomie 10. Przytrzymaj spację i skieruj dziób **72° w górę**. Po osiągnięciu 4 020 m zanurkuj pod kątem 57° i naciśnij **S**, gdy wrócisz na wysokość 1 200 m.
 
 ## Tryby lotu
 
@@ -98,9 +105,11 @@ godot --headless --path game --script res://tests/modes.gd
 godot --headless --path game --script res://tests/handling.gd
 godot --headless --path game --script res://tests/controls.gd
 godot --headless --path game --script res://tests/landscape.gd
+godot --headless --path game --script res://tests/encounters.gd
+godot --headless --path game --script res://tests/sky.gd
 ```
 
-Trzy próby Aktu I bez wydawania PB zajęły 28, 26 i 30 lotów. Testy obejmują też oba zakończenia, obrót w obu kierunkach, 108 010 położeń znacznika, lot wstecz, odbicia, nurkowanie, lot w kosmos z powrotem do oazy, naliczanie nagród oraz migrację starszego profilu. Ostatnie trzy skrypty sprawdzają sterowanie na wszystkich skrzydłach, odcinanie ciągu i paliwa, dźwięk podczas pauzy oraz zgodność położenia brzegów z fizyką. Test finału Aktu II korzysta z przygotowanego zapisu.
+Trzy próby Aktu I bez wydawania PB zajęły 28, 27 i 30 lotów. Testy obejmują oba zakończenia, obroty w obu kierunkach, 19 modeli skrzydeł, 19 napędów, wszystkie poziomy rampy, lot wstecz, odbicia i powrót z kosmosu. Ostatnie trzy skrypty sprawdzają przejścia między krainami, znaczniki wszystkich dziesięciu bossów, granice trafień i piętra nieba do 8 100 m. Test finału Aktu II korzysta z przygotowanego zapisu.
 
 ## Eksport
 

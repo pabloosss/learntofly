@@ -35,7 +35,7 @@ Od pierwszego lotu gracz zdobywa EXP, rozwija poziom i stałe statystyki. Już w
 | --- | --- | --- |
 | Warsztat | Zmienić sprzęt czy lecieć? | Dzień, saldo, rekord, cztery pola sprzętu i paski długości rampy, wysokości rampy oraz paliwa. Obok każdego paska koszt kolejnego poziomu. |
 | Katalog | Co założyć? | Po lewej obecny sprzęt. Po prawej warianty, parametry, cena i informacja o brakującej kwocie. Zakupiony sprzęt można założyć ponownie. |
-| Plan lotu | W co celować? | Dzień, rekord, trasa z siedmioma celami i przekreślone przeszkody. Początkowo widać same odległości. Gdy do najbliższego celu brakuje najwyżej 110 m w rekordowym locie, w planie pojawiają się nazwa, wysokość i próg uderzenia. |
+| Plan lotu | W co celować? | Na początku widać odległości do siedmiu celów. Po pierwszym locie plan ujawnia Pana Słomę. Następne cele odkrywasz w kolejności trasy, gdy twój rekord mieści się w podstawowym zasięgu ich kart. |
 | Start | Czy zestaw pasuje do celu? | Na tej samej planszy widać założony sprzęt, krótką wskazówkę i sterowanie. „Warsztat” wraca do zakupów, „Start!” rozpoczyna lot. |
 | Lot | Kiedy nurkować i kiedy zużyć paliwo? | Postać i tor lotu pozostają widoczne. Przyrządy w prawym dolnym rogu zmieniają wygląd wraz z ulepszeniami. Flaga oznacza poprzedni rekord. |
 | Wynik | Co poprawić w kolejnej próbie? | Dystans, wysokość, czas, maksymalna prędkość i rozliczenie nagród. Po trafieniu pokazujemy siłę uderzenia obok wymaganego progu. Dostępne są „Jeszcze raz!” i „Warsztat”. |
@@ -62,9 +62,9 @@ Kurczak mruga i ugina nogi przed startem. W rozbiegu grzebień zostaje w tyle. T
 
 W [FlightLandscape.gd](game/FlightLandscape.gd) domy, drzewa i latarnie mają stałe położenie na trasie. Podczas powrotu mijasz te same obiekty w odwrotnej kolejności. Bliższe plany przesuwają się szybciej niż dalekie. Granice wody przy 2 120 m i 3 890 m wyznaczają zarówno obraz brzegu, jak i miejsce odbicia lub nurkowania. Smugi reagują na prędkość poziomą i pionową. Ślad za skrzydłami pokazuje przebytą drogę, również po zmianie kąta. Na dużej wysokości kamera nadal przesuwa się w pionie. Ziemia znika z kadru, a podczas nurkowania wraca w odwrotnej kolejności.
 
-Na podejściu okrągły portret przeciwnika z odliczaniem metrów przesuwa się u dołu ekranu. Na ostatnich metrach znajduje się dokładnie pod celem. Gracz widzi swoją siłę, próg przeciwnika i maksymalną wysokość uderzenia. Zielona obwódka oznacza gotowość do trafienia. Jeśli gracz przeleci za wysoko, ostrzeżenie znika po krótkim komunikacie.
+Każdy z dziesięciu przeciwników ma własny próg trafienia. Portret u dołu od chwili wybicia pokazuje odległość poziomą, nawet w kosmosie. Gdy gracz znajduje się powyżej celu, u góry widzi potrzebną zmianę wysokości. Kółko pozostaje na ekranie po minięciu celu, a strzałka wskazuje drogę powrotną. Po udanym uderzeniu sylwetka rozpada się na fragmenty i gra zaczyna śledzić kolejnego przeciwnika.
 
-W obu aktach można wzlecieć na wysokość 1 000 m. W tej skali zaczyna się kosmos. Pierwszy taki lot daje 50 PB. Dalsza trasa i cele kampanii pozostają aktywne. Do oazy i na Antarktydę można lecieć również po powrocie z kosmosu.
+W obu aktach kosmos zaczyna się na wysokości 4 000 m. Podczas wznoszenia gracz przebija się przez chmury, obserwuje coraz niższy horyzont i w końcu widzi krzywiznę Ziemi. Po zawróceniu mija te same warstwy w odwrotnej kolejności. Pierwsze osiągnięcie tego pułapu daje 50 PB. Cele kampanii pozostają aktywne.
 
 ## Akt II – wyprawa na Antarktydę
 

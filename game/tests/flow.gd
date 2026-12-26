@@ -48,12 +48,12 @@ func run():
 	u.start()
 	check(u.page=="ready","Brak planu")
 	fly()
-	check(u.page=="results" and u.s.day==2 and u.s.cash==91 and u.result.challenge_cash==30 and u.s.bp==10,"Pierwsza wypłata")
+	check(u.page=="results" and u.s.day==2 and u.s.cash==81 and u.result.challenge_cash==20 and u.s.bp==10,"Pierwsza wypłata")
 	u.after_results()
 	u.equip(0,1)
 	u.equip(0,0)
 	u.equip(0,1)
-	check(u.s.cash==56 and u.gear(0).id=="box","Ponowna zapłata za własny pojazd")
+	check(u.s.cash==46 and u.gear(0).id=="box","Ponowna zapłata za własny pojazd")
 	u.go("work")
 	var before=u.s.duplicate(true)
 	u.duo=1
@@ -92,10 +92,10 @@ func run():
 	await process_frame
 	u._story_next()
 	check(u.s.finished and u.page=="work","Brak powrotu do rekordów")
-	var before_space={"distance":0,"altitude":999,"speed":0,"duration":0,"won":false,"boss":false,"bp":0}
+	var before_space={"distance":0,"altitude":u.Data.SPACE_HEIGHT-1,"speed":0,"duration":0,"won":false,"boss":false,"bp":0}
 	u._award(before_space)
 	check(12 not in u.s.badges,"Odznaka przed osiągnięciem kosmosu")
-	before_space.altitude=1000
+	before_space.altitude=u.Data.SPACE_HEIGHT
 	before_space.bp=0
 	u._award(before_space)
 	u._award(before_space)

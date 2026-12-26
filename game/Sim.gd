@@ -85,7 +85,7 @@ func _init(state, effects=BASE, active={}, duel=false, series=false):
 		foe.full_power = foe.power
 		foe.power = maxi(1,foe.power-state.get("damage",0))
 	var rate = 1.0 if act == 1 or duel or not active.is_empty() else 1.0 + state.voyages * 0.1
-	var height = 3.0 + 2.1 * state.levels[1]
+	var height = 9.0 + 5.5 * state.levels[1]
 	var mass_time = 1.0 - loadout.loss / 100.0
 	launch = (56.0 + state.levels[0]*7 + car.launch) * buffs.speed / 3.6
 	length = (7.8 + 1.24 * wing.glide + 0.95 * state.levels[1]) * buffs.lift * mass_time
@@ -96,26 +96,30 @@ func _init(state, effects=BASE, active={}, duel=false, series=false):
 	rotor = wing.art == "fan"
 	wing_grade = clampf(wing.glide/55.0,0.0,1.0)
 	var incline = deg_to_rad(buffs.get("ramp",0.0))
-	var base_rise = 8.5 + 0.11 * wing.glide + 0.14 * state.levels[1]
+	var base_rise = 3.18 + 0.052 * wing.glide + 0.06 * state.levels[1]
 	vertical = base_rise + launch*sin(incline)
 	launch *= cos(incline)
 	max_speed = wing.cap * buffs.speed / 3.6
 	stall_speed = 5.3 + wing_grade*7.0
 	full_lift = 14.0 + wing_grade*15.0
-	control = 2.45 + 6.5*sqrt(wing_grade)
-	if wing.art == "kite":control *= 0.88
-	if rotor:control = 1.65 + wing_grade*1.1
+	# 10% różnicy między nosem a wektorem szybowania na klatkę
+	# przy 33 Hz to stała -33*ln(0,9) ≈ 3,48 na sekundę.
+	control = 3.48 + 11.5*sqrt(wing_grade)
+	if wing.art == "kite":control = 3.48 + 7.0*sqrt(wing_grade)
+	if rotor:control = 2.65 + wing_grade*1.3
 	rotor_duration = length*0.72*buffs.fuel
 	var decay = 0.58
 	var integral = (1.0-exp(-length*decay))/decay
-	sink = (height+base_rise*integral)/maxf(0.1,length-integral)
-	drag = (0.0045 + 0.031/(1.0 + 0.75*wing.glide))*buffs.get("drag",1.0)
+	sink = (height+base_rise*integral)/maxf(0.1,length-integral)*(1.0-0.26*pow(wing_grade,1.3))
+	drag = (0.00455 + 0.031/(1.0 + 0.75*wing.glide))*buffs.get("drag",1.0)
 	volume = engine.capacity * (1.0 + state.levels[2]*0.15) * buffs.fuel
 	if loadout.id == "can":
 		volume *= 1.35
 	if engine.mode == 3:
 		volume = roundf(volume)
 	f = {"t":0.0, "ramp":0.0, "x":0.0, "y":height, "vx":0.0, "vy":0.0, "angle":0.0,
+		"run_level":state.levels[0],"ramp_duration":DATA.RAMP_TIME,
+		"run_speed":launch,"takeoff_slope":vertical/maxf(0.1,launch),
 		"start_h":height, "boost":false, "fuel":1.0 if volume>0 else 0.0,
 		"gear":[car.art, wing.art, engine.art, loadout.art], "record":state.record if act==1 else state.polar,
 		"act":act, "impact":0.0, "over":false, "crash":0.0, "foes":goals, "next":target_idx,
@@ -231,15 +235,22 @@ func _pitch(dt,steer,level):
 	elif steer != 0.0:
 		if signf(steer)!=signf(last_turn):turn_time = 0.0
 		turn_time += dt
-		var rate = lerpf(deg_to_rad(49.0),rate_limit,smoothstep(0.06,0.39,turn_time))
+		# Krótkie stuknięcie, zwykły skręt i dopiero potem akrobacja.
+		var normal = clampf(rate_limit*0.49,deg_to_rad(62.0),deg_to_rad(104.0))
+		var rate = lerpf(deg_to_rad(49.0),normal,smoothstep(0.05,0.18,turn_time))
+		rate = lerpf(rate,rate_limit,smoothstep(0.24,0.46,turn_time))
 		f.trim += rate*dt*steer
 	else:
 		turn_time = 0.0
 	f.trim = wrapf(f.trim,-PI,PI)
 	var change = angle_difference(before,f.trim)
 	# Po puszczeniu klawisza dziób trzyma zadany kąt, ale skrzydło
-	# stopniowo odzyskuje sterowność. Mysz ma identyczną charakterystykę.
-	var spin = smoothstep(0.38,0.86,absf(change)/(rate_limit*dt)) if not leveling else 0.0
+	# stopniowo odzyskuje sterowność. Małą korektę myszą odróżniamy
+	# od akrobacji po kącie między celem a bieżącym wektorem szybowania.
+	var spin = smoothstep(0.50,0.90,absf(change)/(rate_limit*dt)) if not leveling else 0.0
+	if mouse_pitch!=null and steer==0.0:
+		var offset = absf(angle_difference(Vector2(f.vx,air_y).angle(),mouse_pitch))
+		spin *= smoothstep(deg_to_rad(27.0),deg_to_rad(70.0),offset)
 	rapid_roll = lerpf(rapid_roll,spin,1.0-exp(-dt/(0.048 if spin>rapid_roll else 0.16)))
 	if not leveling and not sliding and not submerged:
 		# Liczymy pełny obrót od ostatniej zmiany kierunku. S nie nabija wyniku.
@@ -276,31 +287,35 @@ func _glide(dt,enemy,held,tapped):
 	var nose = Vector2.from_angle(f.trim)
 	var velocity = Vector2(f.vx,air_y)
 	# Dopalacz dodaje pęd w osi maszyny, nawet przy locie do tyłu.
-	impulse *= buffs.get("thrust",1.0) * (1.0-0.15*maxf(0.0,nose.y))
+	impulse *= buffs.get("thrust",1.0) * (1.0-0.04*maxf(0.0,nose.y))
 	velocity += nose*impulse
 	var speed = velocity.length()
 	var heading = velocity.angle()
-	var slip = angle_difference(heading,f.trim)
+	var slip = angle_difference(heading,0.0 if leveling else f.trim)
 	var pitch = asin(clampf(nose.y,-1.0,1.0))
 	# Opór w czerwonym polu narasta z nadmiarem prędkości. Zapas ciągu
 	# pozwala na chwilę przekroczyć prędkość znamionową skrzydła.
 	var red = maxf(0.0,speed/max_speed-1.0)
 	var loss = drag + 1.62*minf(5.0,red)*buffs.get("redzone",1.0)
 	var turn_loss = 0.12*(1.0-cos(slip))
-	var climbing = maxf(0.0,pitch/1.484)
-	var diving = maxf(0.0,-pitch/1.484)
-	var climb_drag = climbing*(0.77 if rotor else 1.02)*lerpf(0.34,1.0,smoothstep(0.04,0.44,climbing))
-	# Trzymanie nosa pionowo nie odbiera całej siły rakiecie.
-	if f.boost and impulse>0:climb_drag *= 0.15
+	# Wznoszenie kosztuje prędkość. W nurkowaniu maszyna odzyskuje
+	# energię proporcjonalnie do nachylenia, prędkości i opadania.
+	var climb = maxf(0.0,nose.y)
+	var dive_angle = maxf(0.0,-nose.y)
+	var climb_drag = climb*(0.17+0.56*climb)
+	if rotor:climb_drag *= 0.72
+	if impulse>0:climb_drag *= 0.12
 	var resistance = loss + turn_loss + climb_drag
 	f.drag_pct = 100.0*(1.0-exp(-resistance))
 	speed *= exp(-dt*resistance)
-	speed += diving*(8.2 + 0.26*maxf(0.0,fall))*dt
-	# Ograniczony skręt wektora lotu zamiast nagłej zmiany kierunku
-	# przy dużym kącie między dziobem i torem lotu.
-	var max_turn = deg_to_rad(142.0+68.0*wing_grade)
+	speed += dive_angle*(9.0+0.28*speed+0.40*maxf(fall,0.0))*dt*(1.0-0.85*rapid_roll)
+	# Przy dużym kącie natarcia w szybkim obrocie słabnie nośność.
+	# Pęd poziomy zostaje, także w locie wstecz.
+	var tumbling = rapid_roll*smoothstep(0.5,1.3,absf(slip))
+	heading = lerp_angle(heading,PI if velocity.x<0.0 else 0.0,1.0-exp(-dt*3.2*tumbling))
+	var max_turn = deg_to_rad(165.0+95.0*wing_grade)
 	var turn = slip*(1.0-exp(-dt*control))
-	heading += max_turn*dt*tanh(turn/(max_turn*dt))*lerpf(1.0,0.06,rapid_roll)
+	heading += max_turn*dt*tanh(turn/(max_turn*dt))*lerpf(1.0,0.035,rapid_roll)
 	velocity = Vector2.from_angle(heading)*speed
 	# Odwzorowanie krzywej nośności oryginalnego wskaźnika. Nawet przy
 	# umiarkowanym nadmiarze prędkości skrzydło odzyskuje część nośności.
@@ -427,7 +442,7 @@ func step(dt, steer=0.0, held=false, tapped=false, kick=false, level=false):
 	for key in ["splash","impact","spin_flash"]:
 		f[key] = maxf(0.0,f[key]-dt)
 	if f.ramp < 1:
-		f.ramp = minf(1.0,f.t/1.45)
+		f.ramp = 1.0 if f.t >= DATA.RAMP_TIME-0.000001 else f.t/DATA.RAMP_TIME
 		if kick and f.ramp >= 0.68 and car.kick > 0:
 			kicked = true
 			f.kicked = true

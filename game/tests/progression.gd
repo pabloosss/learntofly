@@ -71,7 +71,7 @@ func run():
 	s.cash=25000
 	for i in range(150):
 		r=_receipt()
-		r.merge({"distance":10000,"altitude":1000,"airborne":90,"speed":360,"spins":2,"kicked":true,
+		r.merge({"distance":10000,"altitude":u.Data.SPACE_HEIGHT,"airborne":90,"speed":360,"spins":2,"kicked":true,
 			"inverted":2.1,"skips":2,"depth":11,"backwards":160,"combo":5 if i<25 else 0,
 			"boosted":false,"won":i==0 or i==3,"boss":i==2},true)
 		if i==1:

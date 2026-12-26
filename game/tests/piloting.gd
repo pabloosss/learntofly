@@ -1,8 +1,8 @@
 extends SceneTree
 
 # Kontrola lotu bez renderowania, profilu gracza i zapisu na dysk.
+const Data = preload("res://Data.gd")
 const Sim = preload("res://Sim.gd")
-const Workshop = preload("res://Workshop.gd")
 const DT = 1.0 / 60.0
 var failures = 0
 
@@ -13,11 +13,12 @@ func check(ok, detail):
 
 func launch(wing=0):
 	var run = Sim.new({"act":1,"gear":[0,wing,0,0],"levels":[0,0,0],"record":0,"cleared":0})
-	for i in 100:
+	for i in ceili(Data.RAMP_TIME/DT):
 		if run.f.ramp >= 1.0:
 			break
 		run.step(DT)
 	check(run.f.ramp == 1 and run.f.x == 0.0, "Start z rampy")
+	check(is_equal_approx(run.f.t,Data.RAMP_TIME) and run.f.start_h==9.0, "Czas i wysokość na końcu rampy")
 	return run
 
 func fly(run, frames, steer=0.0):
@@ -28,7 +29,7 @@ func fly(run, frames, steer=0.0):
 
 func _height_and_approach():
 	# Różnica jednego metra względem progu trafienia. Wyłączona asysta.
-	for height in [9.0,11.0]:
+	for height in [39.0,41.0]:
 		var encounter=Sim.new({"act":1,"gear":[1,2,1,0],"levels":[1,2,0],"record":0,"cleared":0,"assist":false})
 		while encounter.f.ramp<1:encounter.step(DT)
 		encounter.f.x=399.9
@@ -36,31 +37,35 @@ func _height_and_approach():
 		encounter.f.y=height
 		encounter.step(DT)
 		check(encounter.f.power>=80 or encounter.hits>0,"Próba wysokości bez wystarczającej siły")
-		check(encounter.hits==(1 if height<10 else 0),"Wysokość Pana Słomy")
-	# Dwa pełne loty na gotowych częściach. Bez ingerencji w pozycję lub paliwo.
+		check(encounter.hits==(1 if height<40 else 0),"Wysokość Pana Słomy")
+	# Pełne loty na gotowych częściach. Bez ingerencji w pozycję lub paliwo.
 	var farm=Sim.new({"act":1,"gear":[1,2,1,0],"levels":[1,2,0],"record":386,"cleared":0})
 	for frame in 2000:
 		farm.step(DT,0.0,true)
 		if farm.f.over:break
 	check(farm.hits==1 and farm.last_force==96,"Piąty lot i uderzenie w Pana Słomę")
-	var space=Sim.new({"act":1,"gear":[3,14,12,11],"levels":[3,4,8],"record":5800,"cleared":6})
-	var dive=false
-	var level=false
-	for frame in 11000:
-		if space.f.y>=1020.0:dive=true
-		if dive and space.f.y<=160:level=true
-		space.mouse_pitch=null if level else deg_to_rad(-55 if dive else 52)
-		space.step(DT,0.0,true,false,false,level)
-		if space.f.over:break
-	var results=space.results()
-	check(results.altitude>=1000 and results.hits==1 and results.won,"Powrót z kosmosu, trafienie Faraona i meta")
+	_return_flight([3,14,12,11],[3,4,8],1000,52,-55,160)
+	_return_flight([11,18,18,11],[10,10,10],Data.SPACE_HEIGHT,72,-57,1200)
 	var camera=preload("res://FlightView.gd").new()
-	for h in [20,100,500,1000,2500,7500]:
+	for h in [20,100,500,1000,2500,Data.SPACE_HEIGHT,7500]:
 		var y=camera._lift_camera(camera._elevation(h))
 		var delta=camera._lift_camera(camera._elevation(h+1))-y
 		check(is_finite(y) and delta>=17.9 and delta<=34.1,"Ruch pionowy kamery przy %d m" % h)
 	camera.free()
-	print("Lot w kosmos • wysokość %d m • meta %d m • trafienia %d" % [results.altitude,results.distance,results.hits])
+
+func _return_flight(gear,levels,target,climb,descent,pull_up):
+	var space=Sim.new({"act":1,"gear":gear,"levels":levels,"record":5800,"cleared":6})
+	var dive=false
+	var level=false
+	for frame in 11000:
+		if space.f.y>=target+20:dive=true
+		if dive and space.f.y<=pull_up:level=true
+		space.mouse_pitch=null if level else deg_to_rad(descent if dive else climb)
+		space.step(DT,0.0,true,false,false,level)
+		if space.f.over:break
+	var results=space.results()
+	check(results.altitude>=target and results.hits==1 and results.won,"Powrót z %d m, trafienie Faraona i meta" % target)
+	print("Wysokość %d m • meta %d m • trafienia %d" % [results.altitude,results.distance,results.hits])
 
 func _initialize():
 	_height_and_approach()
@@ -71,7 +76,8 @@ func _initialize():
 	check(base.airborne > 7.0 and base.airborne < 9.0, "Czas szybowania na starcie")
 	check(base.duration - base.airborne > 0.8, "Osobny czas ślizgu")
 	check(base.distance >= 105 and base.distance <= 115, "Dystans pierwszego lotu")
-	check(base.distance < idle.f.foes[0].x - Workshop.DISCOVERY_RANGE, "Zbyt wczesne odkrycie przeciwnika")
+	var foe=idle.f.foes[0]
+	check(base.distance<foe.x and foe.x<=Data.radar_distance(foe), "Pierwszy lot powinien pokazać przeciwnika jeszcze przed spotkaniem")
 
 	_controls(base)
 	_sea_and_reverse()
@@ -136,7 +142,7 @@ func _controls(base):
 	check(slow.f.stall and slow.f.y>0,"Przeciągnięcie przy utracie prędkości")
 	var near=launch()
 	near.f.x=340.0
-	near.f.y=25.0
+	near.f.y=55.0
 	fly(near,20)
 	check(near.f.guided,"Asysta w pobliżu przeszkody")
 	fly(near,12,1.0)

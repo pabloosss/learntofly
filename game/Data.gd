@@ -1,6 +1,7 @@
 extends RefCounted
 
-const SPACE_HEIGHT = 1000
+const SPACE_HEIGHT = 4000
+const RAMP_TIME = 2.15
 const OASIS = 6000
 const SEA_START = 2120.0
 const SEA_END = 3890.0
@@ -12,13 +13,13 @@ static func over_water(act, x, goal, has_foes):
 	return not has_foes and x<goal*ICE_START
 
 const FOES = [
-	{"index": 0, "name": "Pan Słoma", "x": 400, "h": 10, "power": 80, "cash": 75, "xp": 25, "bp": 5, "biome": "Farma i łąki"},
-	{"index": 1, "name": "Don Śmigło", "x": 720, "h": 12, "power": 120, "cash": 150, "xp": 50, "bp": 10, "biome": "Wietrzne wzgórza"},
-	{"index": 2, "name": "Dziad Borowy", "x": 1100, "h": 22, "power": 160, "cash": 350, "xp": 100, "bp": 15, "biome": "Las"},
-	{"index": 3, "name": "Kapitan Mewa", "x": 1850, "h": 40, "power": 220, "cash": 1000, "xp": 200, "bp": 25, "biome": "Wybrzeże"},
-	{"index": 4, "name": "Kraken", "x": 2950, "h": 75, "power": 280, "cash": 2500, "xp": 400, "bp": 50, "biome": "Morze"},
-	{"index": 5, "name": "Baron Głaz", "x": 4300, "h": 120, "power": 340, "cash": 5000, "xp": 750, "bp": 75, "biome": "Skaliste klify"},
-	{"index": 6, "name": "Faraon Piachu", "x": 5800, "h": 350, "power": 400, "cash": 15000, "xp": 1500, "bp": 150, "biome": "Pustynia"}
+	{"index": 0, "name": "Pan Słoma", "x": 400, "h": 40, "power": 80, "cash": 75, "xp": 25, "bp": 5, "biome": "Farma i łąki"},
+	{"index": 1, "name": "Don Śmigło", "x": 720, "h": 48, "power": 120, "cash": 150, "xp": 50, "bp": 10, "biome": "Wietrzne wzgórza"},
+	{"index": 2, "name": "Dziad Borowy", "x": 1100, "h": 88, "power": 160, "cash": 350, "xp": 100, "bp": 15, "biome": "Las"},
+	{"index": 3, "name": "Kapitan Mewa", "x": 1850, "h": 160, "power": 220, "cash": 1000, "xp": 200, "bp": 25, "biome": "Wybrzeże"},
+	{"index": 4, "name": "Kraken", "x": 2950, "h": 300, "power": 280, "cash": 2500, "xp": 400, "bp": 50, "biome": "Morze"},
+	{"index": 5, "name": "Baron Głaz", "x": 4300, "h": 480, "power": 340, "cash": 5000, "xp": 750, "bp": 75, "biome": "Skaliste klify"},
+	{"index": 6, "name": "Faraon Piachu", "x": 5800, "h": 1400, "power": 400, "cash": 15000, "xp": 1500, "bp": 150, "biome": "Pustynia"}
 ]
 const COSTS = [
 	[25, 60, 130, 280, 560, 1000, 1750, 2800, 4700, 7600],
@@ -99,3 +100,9 @@ const KIT = [
 	{"id": "omega_load", "name": "Omega • Kometa", "art": "tank", "price": 22200, "info": "Siła ×3  ·  lot −20%", "desc": "Kawałek komety. Starczy na kilka przeszkód po drodze.", "type": "ładunek", "mass": 3, "loss": 20, "flat": 0}
 ]
 ]
+
+# Minimalny poziomy zasięg karty z siłą i pułapem. Rosnące odległości między celami
+# pozwalają przygotować nurkowanie także na późniejszych etapach.
+static func radar_distance(foe):
+	if foe.index==7:return minf(3200,foe.x*.8+300)
+	return [400,620,890,1250,1800,2300,3000][foe.index]

@@ -28,9 +28,9 @@ const SKINS = [
 	{"name":"Malinowy", "shade":"#ff8baf"}
 ]
 const BOSSES = [
-	{"name":"Pan Wąs", "x":1250, "h":155, "power":220, "index":7, "biome":"Kry lodowe", "cash":600, "xp":60, "bp":0},
-	{"name":"Baron Kieł", "x":2650, "h":150, "power":320, "index":7, "biome":"Fiordy", "cash":1150, "xp":115, "bp":0},
-	{"name":"Król Lodowca", "x":4100, "h":140, "power":450, "index":7, "biome":"Lodowiec", "cash":2000, "xp":200, "bp":0}
+	{"name":"Pan Wąs", "x":1250, "h": 620, "power":220, "index":7, "biome":"Kry lodowe", "cash":600, "xp":60, "bp":0},
+	{"name":"Baron Kieł", "x":2650, "h": 600, "power":320, "index":7, "biome":"Fiordy", "cash":1150, "xp":115, "bp":0},
+	{"name":"Król Lodowca", "x":4100, "h": 560, "power":450, "index":7, "biome":"Lodowiec", "cash":2000, "xp":200, "bp":0}
 ]
 const DAYS = [
 	{"name":"Poczta lotnicza", "text":"Ukończ trzy loty.", "goal":3, "unit":"", "cash":1800},

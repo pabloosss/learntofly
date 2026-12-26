@@ -33,7 +33,7 @@ const FLIGHT_TIPS = [
 	"Lekkie ruchy wystarczą. Puść A lub D, by utrzymać kąt lotu.",
 	"Blisko poziomu łagodnie szybujesz. W górę tracisz prędkość."
 ]
-const DISCOVERY_RANGE = 110
+const DATA = preload("res://Data.gd")
 const CATEGORIES = ["Dystans", "Wysokość", "Lot + ślizg", "Prędkość maks."]
 const UNITS = [" m", " m", " s", " km/h"]
 const STATS = ["distance", "altitude", "duration", "speed"]
@@ -340,7 +340,9 @@ func _plan(u) -> void:
 	back.rotation_degrees = -5
 
 func _known(u, i: int) -> bool:
-	return i < u.s.cleared or (i == u.s.cleared and u.s.record >= u.foes[i].x - DISCOVERY_RANGE)
+	if i<u.s.cleared:return true
+	if i!=u.s.cleared or i>=u.foes.size() or u.s.record<=0:return false
+	return u.s.record>=u.foes[i].x-DATA.radar_distance(u.foes[i])
 
 func _goals(u, plan) -> void:
 	# Kilometraż jest znany od startu. Nazwa pojawia się po zbliżeniu do celu.
@@ -367,9 +369,9 @@ func _goals(u, plan) -> void:
 	if target.is_empty():
 		_row(u, plan, "Trasa wolna!   Do oazy  %s m" % u.num(u.goal()), Rect2(28, 228, 619, 68), 36, "hand", TEAL, "center")
 	elif not _known(u, u.s.cleared):
-		var reveal_at = target.x - DISCOVERY_RANGE
+		var reveal_at = maxi(0,target.x-DATA.radar_distance(target))
 		var aim = "Wzbij się i wypróbuj skrzydła!" if u.s.record <= 0 else "Pobij swój rekord  ·  %s m" % u.num(u.s.record)
-		var tip = "Przy %s m odkryjesz pierwszy cel." % u.num(reveal_at)
+		var tip = "Po wybiciu zerknij na portret u dołu ekranu."
 		if u.s.record > 0:
 			tip = "Odkrycie przy %s m   ·   Brakuje %s m" % [u.num(reveal_at), u.num(ceili(reveal_at - u.s.record))]
 		_row(u, plan, aim, Rect2(26, 220, 622, 47), 36, "hand", TEAL, "center")

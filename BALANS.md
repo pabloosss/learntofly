@@ -1,6 +1,6 @@
 # Balans lotu i katalog sprzętu
 
-**Cel pierwszej wyprawy** to rozbicie siedmiu przeszkód i dotarcie do oazy na 6 000 m. W [trzech próbach przejścia](PROBA.md) zajęło to 26–30 lotów. Test uwzględnia wypłaty za wyzwania. Gracz nie wydaje PB ani punktów postaci i leci bez reliktów oraz pomocy partnera.
+**Cel pierwszej wyprawy** to rozbicie siedmiu przeszkód i dotarcie do oazy na 6 000 m. W [trzech próbach przejścia](PROBA.md) zajęło to 27–30 lotów. Test uwzględnia wypłaty za wyzwania. Gracz nie wydaje PB ani punktów postaci i leci bez reliktów oraz pomocy partnera.
 
 Ceny i parametry części pochodzą z [Data.gd](game/Data.gd). [Sim.gd](game/Sim.gd) oblicza lot co 1/60 s. [Progression.gd](game/Progression.gd) prowadzi wyzwania, medale i sklep bonusowy. [Modes.gd](game/Modes.gd) rozlicza dodatkowe tryby, a [Meta.gd](game/Meta.gd) odpowiada za postać i polarną część gry.
 
@@ -15,16 +15,16 @@ W kampanii Aktu I pokonany przeciwnik znika na stałe, a słabsze uderzenie obni
 - **A, W, ← lub ↑** obracają maszynę w lewo, **D, → lub ↓** w prawo. Krótkie naciśnięcie koryguje kąt. Przytrzymanie pozwala robić kolejne obroty o **360°** nawet na Papierze po maśle. Licznik pojawia się pod wysokością.
 - Po puszczeniu klawisza dziób utrzymuje ustawienie. Podczas szybkiego obrotu maszyna zachowuje rozpęd, po czym stopniowo zmienia tor lotu. **S** lub **prawy przycisk myszy** płynnie wyrównuje dziób w prawo i zeruje niedokończony obrót. Kolejna korekta przerywa wyrównanie.
 - Przytrzymaj **lewy przycisk myszy** i wskazuj kierunek wokół pilota. Gdy przestajesz poruszać myszą, kąt pozostaje stały mimo ruchów kamery. Możesz celować także za siebie. **Spacja** uruchamia dopalacz w kierunku dzioba.
-- Klawiatura zaczyna od 49°/s. Po 0,39 s szybkość obrotu zależy od skrzydeł i prędkości. Przy 90% limitu wynosi 142°/s dla latawców, 151°/s dla pozostałych szybowców i 165°/s dla wirników. Przy wolnym locie łatwiej obrócić maszynę.
+- Klawiatura zaczyna od 49°/s. Do 0,18 s przyspiesza zwykły skręt. Od 0,24 s do 0,46 s przechodzi w obrót akrobatyczny. Potem szybkość obrotu zależy od skrzydeł i prędkości. Przy 90% limitu wynosi 142°/s dla latawców, 151°/s dla pozostałych szybowców i 165°/s dla wirników. Przy wolnym locie łatwiej obrócić maszynę.
 - **Asysta** pomaga obniżyć lot tylko na neutralnym sterze, po upływie 1,35 s od ostatniej ręcznej korekty. Działa przy locie w prawo, gdy do najbliższego celu pozostało mniej niż 5 s i kurczak jest powyżej 65% wysokości celu. Kieruje go na 53% tej wysokości. Można ją wyłączyć w ustawieniach.
 
 ### Znacznik przeciwnika i pułap lotu
 
-Okrągły portret przesuwa się u dołu ekranu. Z daleka pokazuje położenie w skróconej skali, a na ostatnich metrach ustawia się dokładnie pod przeciwnikiem. Strzałka wskazuje kierunek także przy locie wstecz i wysoko nad ziemią. Liczba oznacza odległość poziomą.
+Od wybicia aż do spotkania z przeciwnikiem jego portret przesuwa się u dołu ekranu. Pozostaje tam również po przelocie nad celem. Z daleka pokazuje położenie w skróconej skali, a na ostatnich metrach ustawia się dokładnie pod przeciwnikiem. Strzałka wskazuje kierunek także przy locie wstecz i wysoko nad ziemią. Liczba oznacza odległość poziomą.
 
-Wskaźnik zwykle pojawia się około 5 s przed spotkaniem. Próg zależy od prędkości i wynosi 110–540 m. Wysokie cele mogą być widoczne na wskaźniku już z 700 m. Zielona obwódka oznacza wystarczającą siłę i odpowiednią wysokość. Wyrwa w pierścieniu odpowiada uszkodzeniom z poprzednich prób. Na górze widać siłę uderzenia, pozostałą wytrzymałość i maksymalną wysokość trafienia.
+Podstawowy zasięg rozwinięcia karty u góry ekranu w kolejności trasy to 400, 620, 890, 1 250, 1 800, 2 300 i 3 000 m. Gra wybiera największą z trzech wartości — podstawowy zasięg, drogę przewidywaną w 11 sekund i wysokość do wytracenia pomnożoną przez 1,65. W Akcie II zasięg to 80% dystansu do morsa od startu plus 300 m, maksymalnie 3 200 m przed uwzględnieniem prędkości i wysokości. Karta pozostaje widoczna po zwolnieniu i po nawrocie. Zielona obwódka oznacza wystarczającą siłę i odpowiednią wysokość. Wyrwa w pierścieniu odpowiada uszkodzeniom z poprzednich prób.
 
-Za pierwszy lot na wysokość **1 000 m** przysługuje medal „Kogut w kosmosie” i 50 PB. Liczy się najwyższy punkt lotu. Mnożnik dystansu w Akcie II nie zmienia pułapu.
+Za pierwszy lot na wysokość **4 000 m** przysługuje medal „Kogut w kosmosie” i 50 PB. Liczy się najwyższy punkt lotu. Mnożnik dystansu w Akcie II nie zmienia pułapu.
 
 ### Cele Aktu I
 
@@ -32,13 +32,13 @@ Dzień w ostatniej kolumnie pochodzi z próby z samą spacją przy włączonej a
 
 | Cel | Odcinek | Dystans (m) | Wysokość (m) | Siła | Premia ($) | EXP | PB | Dzień w teście |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Pan Słoma | Farma i łąki | 400 | 10 | 80 | 75 | 25 | 5 | 5 |
-| Don Śmigło | Wietrzne wzgórza | 720 | 12 | 120 | 150 | 50 | 10 | 9 |
-| Dziad Borowy | Las | 1 100 | 22 | 160 | 350 | 100 | 15 | 13 |
-| Kapitan Mewa | Wybrzeże | 1 850 | 40 | 220 | 1 000 | 200 | 25 | 16 |
-| Kraken | Morze | 2 950 | 75 | 280 | 2 500 | 400 | 50 | 21 |
-| Baron Głaz | Skaliste klify | 4 300 | 120 | 340 | 5 000 | 750 | 75 | 26 |
-| Faraon Piachu | Pustynia | 5 800 | 350 | 400 | 15 000 | 1 500 | 150 | 28 |
+| Pan Słoma | Farma i łąki | 400 | 40 | 80 | 75 | 25 | 5 | 5 |
+| Don Śmigło | Wietrzne wzgórza | 720 | 48 | 120 | 150 | 50 | 10 | 9 |
+| Dziad Borowy | Las | 1 100 | 88 | 160 | 350 | 100 | 15 | 13 |
+| Kapitan Mewa | Wybrzeże | 1 850 | 160 | 220 | 1 000 | 200 | 25 | 16 |
+| Kraken | Morze | 2 950 | 300 | 280 | 2 500 | 400 | 50 | 21 |
+| Baron Głaz | Skaliste klify | 4 300 | 480 | 340 | 5 000 | 750 | 75 | 26 |
+| Faraon Piachu | Pustynia | 5 800 | 1 400 | 400 | 15 000 | 1 500 | 150 | 28 |
 
 Za Faraonem do oazy pozostaje 200 m. W próbie z samą spacją gracz osłabił Faraona w dniu 27, a w dniu 28 przebił się przez niego i dotarł do mety. Po rozbiciu ostatniego celu droga do oazy pozostaje wolna nawet w razie wcześniejszego lądowania.
 
@@ -60,25 +60,25 @@ Każdy z czterech slotów mieści jedną część. Powrót do wcześniej kupione
 
 ### Trzy paski ulepszeń
 
-Koszt dotyczy przejścia o jeden poziom. Długość dodaje 7 km/h, wysokość daje 2,1 m wysokości startu i 0,95 s bazowego szybowania, paliwo dodaje 15% bazowej pojemności. Na poziomie zerowym start to 56 km/h z wysokości 3 m, przed uwzględnieniem części.
+Koszt dotyczy przejścia o jeden poziom. Długość dodaje 7 km/h, wysokość daje 5,5 m wysokości startu i 0,95 s bazowego szybowania, paliwo dodaje 15% bazowej pojemności. Na poziomie zerowym start to 56 km/h z wysokości 9 m, przed uwzględnieniem części.
 
 | Poziom | Długość ($) | Dodatek km/h | Wysokość ($) | Wybicie (m) | Paliwo ($) | Pojemność |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 25 | 7 | 30 | 5,1 | 50 | 115% |
-| 2 | 60 | 14 | 70 | 7,2 | 95 | 130% |
-| 3 | 130 | 21 | 145 | 9,3 | 170 | 145% |
-| 4 | 280 | 28 | 290 | 11,4 | 325 | 160% |
-| 5 | 560 | 35 | 600 | 13,5 | 720 | 175% |
-| 6 | 1 000 | 42 | 1 150 | 15,6 | 1 350 | 190% |
-| 7 | 1 750 | 49 | 2 100 | 17,7 | 2 300 | 205% |
-| 8 | 2 800 | 56 | 3 600 | 19,8 | 3 900 | 220% |
-| 9 | 4 700 | 63 | 5 900 | 21,9 | 6 400 | 235% |
-| 10 | 7 600 | 70 | 9 100 | 24,0 | 9 900 | 250% |
+| 1 | 25 | 7 | 30 | 14,5 | 50 | 115% |
+| 2 | 60 | 14 | 70 | 20 | 95 | 130% |
+| 3 | 130 | 21 | 145 | 25,5 | 170 | 145% |
+| 4 | 280 | 28 | 290 | 31 | 325 | 160% |
+| 5 | 560 | 35 | 600 | 36,5 | 720 | 175% |
+| 6 | 1 000 | 42 | 1 150 | 42 | 1 350 | 190% |
+| 7 | 1 750 | 49 | 2 100 | 47,5 | 2 300 | 205% |
+| 8 | 2 800 | 56 | 3 600 | 53 | 3 900 | 220% |
+| 9 | 4 700 | 63 | 5 900 | 58,5 | 6 400 | 235% |
+| 10 | 7 600 | 70 | 9 100 | 64 | 9 900 | 250% |
 | Suma | 18 905 | — | 22 985 | — | 25 210 | — |
 
 ### Pojazdy
 
-Rozbieg trwa 1,45 s. Aktywne pojazdy nagradzają naciśnięcie **E** od 68% rozbiegu do krawędzi rampy. Poza tym oknem zostaje zwykła prędkość pojazdu. Przy standardowej rampie oba dodatki sumują się z podstawą i premią za długość. Całość zwiększa cecha prędkości. Przy zmianie kąta rampy część rozpędu przechodzi w ruch pionowy.
+Rozbieg trwa 2,15 s. Aktywne pojazdy nagradzają naciśnięcie **E** od 68% rozbiegu do krawędzi rampy. Poza tym oknem zostaje zwykła prędkość pojazdu. Przy standardowej rampie oba dodatki sumują się z podstawą i premią za długość. Całość zwiększa cecha prędkości. Przy zmianie kąta rampy część rozpędu przechodzi w ruch pionowy.
 
 | Pojazd | Cena ($) | Tryb | Start +km/h | Udane E +km/h |
 | --- | --- | --- | --- | --- |
@@ -195,7 +195,7 @@ Za 1 500 m bazowego dystansu gracz dostaje 580 $ za samą odległość. Na tę k
 
 - Każdy składnik zaokrąglamy w dół, stosujemy mnożnik zarobków i ponownie zaokrąglamy w dół. Premie za przeszkody, zlecenia i zadania dodajemy osobno.
 - EXP za próbę to część całkowita z sumy dystansu bazowego podzielonego przez 13 i czasu pomnożonego przez 0,8. Minimum to 3 EXP. Trafienia dają dodatkowy EXP.
-- **Pierwszy lot bez sterowania** daje 110 m i 91 $. Z tego 61 $ przypada na parametry lotu, a 30 $ na trzy wyzwania. Można kupić wydłużenie rampy za 25 $ i Gazowaną oranżadę za 65 $. Dwa pierwsze medale dają razem 10 PB.
+- **Pierwszy lot bez sterowania** daje 110 m i 81 $. Z tego 61 $ przypada na parametry lotu, a 20 $ na dwa wyzwania. Dwa medale dają razem 10 PB. Po pierwszym locie możesz wydłużyć rampę za 25 $, po drugim kupić Gazowaną oranżadę za 65 $.
 - Przerwanie próby przed wynikiem pomija rozliczenie.
 
 ## Tryby gry
@@ -235,7 +235,7 @@ Komplet medali daje **1 525 PB**. Siedem celów Aktu I daje dodatkowo 330 PB. Gr
 | --- | --- | --- |
 | Ukończone loty | 1, 10, 25, 75 | 5, 10, 20, 35 |
 | Dystans w jednym locie (m) | 100, 1 000, 2 200 | 5, 20, 25 |
-| Pułap (m) | 35, 100, 1 000 | 10, 25, 50 |
+| Pułap (m) | 35, 100, 4 000 | 10, 25, 50 |
 | Prędkość i czas w powietrzu | 150 km/h, 30 s | 10, 15 |
 | Akt I | 7 celów, oaza | 40, 50 |
 | Akt II | Pokonany boss, 10 km w locie, Antarktyda | 50, 75, 100 |

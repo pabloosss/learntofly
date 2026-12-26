@@ -21,44 +21,68 @@ func clear_trail():
 	was_in_space=false
 	entered=-10.0
 
+# Pierwsze pułapy są w metrach, wyższe w ułamkach progu z Data.
+# Ta sama funkcja prowadzi nas z powrotem przez wszystkie piętra nieba.
+func zone_at(h:float,land:String)->String:
+	if h>=SPACE:return "Kosmos"
+	if h>=.90*SPACE:return "Krawędź kosmosu"
+	if h>=.70*SPACE:return "Pod gwiazdami"
+	if h>=.40*SPACE:return "Stratosfera"
+	if h>=.15*SPACE:return "Wysokie chmury"
+	if h>=128:return "Nad chmurami"
+	if h>=31:return "W chmurach"
+	return land
+
 func paint(v,h):
-	var clear=smoothstep(8,78,h)
-	var upper=smoothstep(54,245,h)
-	var twilight=smoothstep(210,580,h)
-	var orbit=smoothstep(440,SPACE,h)
-	var night=v.polar*(1.0-smoothstep(110,510,h))
+	var altitude=h/float(SPACE)
+	var clear=smoothstep(8,105,h)
+	var upper=smoothstep(.04,.40,altitude)
+	var twilight=smoothstep(.36,.86,altitude)
+	var orbit=smoothstep(.76,1.08,altitude)
+	var night=v.polar*(1.0-smoothstep(.08,.51,altitude))
 	var high=v.SKY.lerp(Color("#73b5c8"),v.sea).lerp(Color("#78b3cf"),v.desert)
 	var low=Color("#eaf5e6").lerp(Color("#fdf0be"),v.desert)
-	high=high.lerp(Color("#318bcb"),clear).lerp(Color("#17489c"),upper)
-	low=low.lerp(Color("#cfefff"),clear).lerp(Color("#83daef"),upper)
-	high=high.lerp(Color("#142748"),night).lerp(Color("#16275c"),twilight).lerp(Color("#090f28"),orbit)
-	low=low.lerp(Color("#5487aa"),night).lerp(Color("#438fcb"),twilight).lerp(Color("#283973"),orbit)
-	var mid=high.lerp(low,.56-.27*twilight)
+	high=high.lerp(Color("#2489c3"),clear).lerp(Color("#154e9b"),upper)
+	low=low.lerp(Color("#d3f0fc"),clear).lerp(Color("#a9e3f1"),upper)
+	high=high.lerp(Color("#142748"),night).lerp(Color("#16275c"),twilight).lerp(Color("#080e27"),orbit)
+	low=low.lerp(Color("#5487aa"),night).lerp(Color("#489dd5"),twilight).lerp(Color("#223369"),orbit)
+	var mid=high.lerp(low,.57-.28*twilight)
 	v._grad(0,460,high,mid)
 	v._grad(460,340,mid,low)
 	if night>.001:_aurora(v,night)
-	var sun=v.desert*(1.0-v.polar)*(1.0-upper)
-	if sun>.01:
-		var y=174+v.rise*.055
-		v._dot(1030,y,78,Color(1,.93,.6,.35*sun))
-		v._dot(1030,y,62,Color(1,.96,.78,sun))
-	var stars=maxf(night,smoothstep(240,825,h))
+	var sun=(.82*clear+.18*v.desert)*(1.0-night)*(1.0-smoothstep(.40,.81,altitude))
+	if sun>.002:_sun(v,altitude,sun)
+	var stars=maxf(night,smoothstep(.53,1.02,altitude))
+	if twilight>.002:_galaxy(v,twilight,orbit)
 	if stars>.001:_stars(v,stars)
-	if h>365:_earth(v,h)
-	if h>540:_orbit(v,h)
+	if altitude>.63:_earth(v,altitude)
+	if altitude>.78:_orbit(v,altitude)
 	_horizon(v,h,night,low)
-	_clouds(v,h,night)
+	if altitude<.84:_clouds(v,h,altitude,night)
 	var flock=(1.0-smoothstep(48,85,h))*(1.0-smoothstep(.35,.8,v.polar))
 	if flock>.002:_flock(v,flock)
-	if h>=SPACE:
-		v.zone="Kosmos"
-		if not was_in_space:
-			entered=v.clock
-			was_in_space=true
-	elif h>=635:v.zone="Pod gwiazdami"
-	elif h>=192:v.zone="Stratosfera"
-	elif h>=64:v.zone="Nad chmurami"
-	elif h>=31:v.zone="W chmurach"
+	v.zone=zone_at(h,v.zone)
+	if h>=SPACE and not was_in_space:
+		entered=v.clock
+		was_in_space=true
+
+func _sun(v,altitude,a):
+	# Delikatny blask, bez rozbłysków w osi gracza.
+	var x=1020-86*sin(v.travel*.000012)
+	var y=134+163*smoothstep(.025,.73,altitude)
+	var size=55+9*v.desert
+	v._blit("sky_glow",x-300,y-300,600,600,Color(1,.93,.58,.54*a))
+	v._blit("sky_rays",x-873,y+30,920,650,Color(1,.97,.78,.20*a))
+	v._dot(x,y,size+12,Color(1,.95,.66,.30*a))
+	v._dot(x,y,size,Color(1,.98,.85,a))
+
+func _galaxy(v,dusk,orbit):
+	# Mgławica dryfuje wolniej niż poszczególne gwiazdy.
+	var y=155+65*sin(v.rise*.000042)+24*sin(v.travel*.000019)
+	var x=440+230*sin(v.travel*.000026)
+	v._move_canvas(x,y,-.36,1.0)
+	v._blit("nebula",-1300,-288,2600,576,Color(1,1,1,.22*dusk+.36*orbit))
+	v._reset()
 
 func _aurora(v,opacity):
 	for layer in 3:
@@ -68,7 +92,7 @@ func _aurora(v,opacity):
 		var hue=[Color("#99f3c9"),Color("#7bf5e8"),Color("#b5acff")][layer]
 		for i in range(-8,1300,16):
 			var u=(i+v.travel*.025)*.006+v.clock*.45+layer*.4
-			var y=192+33*layer+52*sin(u*.58)+31*cos(u*1.6)+v.rise*.038
+			var y=192+33*layer+52*sin(u*.58)+31*cos(u*1.6)+260*(1.0-exp(-v.rise/8200.0))
 			# Keep adjoining strips connected as the wave bends.
 			var k=pts.size()
 			pts.append(Vector2(i,-22))
@@ -80,7 +104,7 @@ func _aurora(v,opacity):
 			if k>0:
 				faces.append_array(PackedInt32Array([k-3,k-2,k,k,k-2,k+1,k-2,k-1,k+1,k+1,k-1,k+2]))
 		RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),faces,pts,cols)
-	var my=133+v.rise*.03
+	var my=133+190*(1.0-exp(-v.rise/11500.0))
 	v._blit("crescent",980,my-44,88,88,Color(1,1,.93,opacity))
 
 func _flock(v,opacity):
@@ -99,7 +123,7 @@ func _flock(v,opacity):
 # These ridges sit beyond the last hills of the playable landscape.
 # Angular relief fades into haze over the sea and sharpens over polar ice.
 func _horizon(v,h,night,low):
-	var fade=smoothstep(4,17,h)*(1.0-smoothstep(87,180,h))
+	var fade=smoothstep(4,17,h)*(1.0-smoothstep(87,215,h))
 	if fade<.001:return
 	var ridge=Color("#78acac").lerp(Color("#d4ae83"),v.desert)
 	ridge=ridge.lerp(Color("#73b0c1"),v.sea).lerp(Color("#638fb1"),v.polar)
@@ -123,56 +147,84 @@ func _horizon(v,h,night,low):
 		pts.append(Vector2(-12,985))
 		v.draw_colored_polygon(pts,Color(tint,fade*(.53+.09*j)))
 
-# All the cloud summits in one layer share a continuous lower fill.
-# Individual crests follow the same world coordinates in either direction.
-func _deck(v,h,night):
-	var strength=smoothstep(24,78,h)*(1.0-smoothstep(173,410,h))
-	if strength<.001:return
-	for j in 2:
-		var rate=.081+.054*j
-		var offset=v.travel*rate
-		var base=609+j*122+v.rise*(.025+.006*j)
-		if base>913:continue
-		var tint=Color("#d9edf5").lerp(Color("#fffef2"),.8*j).lerp(Color("#547da4"),night)
-		var edge=PackedVector2Array()
-		var stride=79+23*j
-		var left=floori(offset/stride)-1
-		for k in range(left,left+ceili(1280.0/stride)+3):
-			var x=k*stride-offset
-			var sea_level=base+20*sin(k*.57+j)+11*sin(k*1.41)
-			var next=base+20*sin((k+1)*.57+j)+11*sin((k+1)*1.41)
-			var amp=11+31*v._rand(k+403*j)
-			for i in 9:
-				var u=i/9.0
-				var y=lerpf(sea_level,next,u)-amp*sqrt(maxf(0,4*u*(1-u)))
-				edge.append(Vector2(x+u*stride,y))
-		edge.append(Vector2(edge[-1].x,985))
-		edge.append(Vector2(edge[0].x,985))
-		v.draw_colored_polygon(edge,Color(tint,strength*(.72+.18*j)))
-		var shade=Color("#c1d9e7").lerp(Color("#263e68"),night)
-		v._grad(base+32,125,Color(shade,0),Color(shade,.68*strength))
-		v._grad(base+157,145,Color(shade,.68*strength),Color(shade,0))
+# Oddzielne grzbiety, potem prześwity i fale chmur widziane z góry.
+# Odległy pokład spłaszcza się. Jego przesunięcie nie zależy od zoomu.
+func _deck(v,h,altitude,night):
+	var a=smoothstep(38,135,h)*(1.0-smoothstep(.64,.84,altitude))
+	if a<.002:return
+	var high=smoothstep(.04,.59,altitude)
+	var thin=smoothstep(.42,.83,altitude)
+	var distant=Color("#bde0ef").lerp(Color("#658dc0"),thin).lerp(Color("#446a94"),night)
+	var close=Color("#fffcf0").lerp(Color("#c8e3ff"),thin).lerp(Color("#6893b5"),night)
+	var base=545+56*high+56*thin+18*tanh((v.rise-2050)/2300.0)
+	var peaks=a*(1.0-smoothstep(.052,.185,altitude))*(1.0-v.sea*.72)
+	if peaks>.002:
+		var y=base+75+95*smoothstep(230,780,h)
+		for j in 2:
+			var width=700+187*j
+			var start=fposmod(517*j-v.travel*(.012+.011*j),width)-width
+			var color=Color.WHITE.lerp(Color("#557aa8"),night)
+			var x=start
+			while x<1280:
+				v._blit("alps",x,y-260+61*j,width+1,275,Color(color,peaks*(.42+.26*j)))
+				x+=width
+	for j in 3:
+		var rate=[.018,.046,.091][j]
+		var width=[780,1020,1350][j]
+		var x=fposmod(294*j-v.travel*rate,width)-width
+		var height=(165+62*j)*(1.0-high*.58)
+		var y=base+(69+high*10)*j-.37*height
+		var tint=distant.lerp(close,.5*j)
+		# Krawędzie są przezroczyste jedynie od góry. Dół warstwy
+		# wypełnia kolor cienia, aż do kolejnej fali lub brzegu ekranu.
+		while x<1280:
+			v._blit("cloudbank",x,y,width+.6,height,Color(tint,a))
+			x+=width
+		if y+height<800:
+			var shade=tint*Color("#c1d9ec")
+			v._grad(y+height,801-y-height,Color(shade,a),Color(shade,a))
 
-# Layers continue above the first bank. Sample only cells crossing the viewport.
-# The same cloud comes back when the bird dives. No random respawns on screen.
-func _clouds(v,h,night):
-	var light=1.0-.63*night
-	var vanish=1.0-smoothstep(345,785,h)
-	if vanish<=0:return
-	_deck(v,h,night)
-	_cloud_layer(v,.103,579,400,142,.40,.42,vanish*light*.90,41)
-	if h>16 and h<184:
-		var bx=fposmod(1755-v.travel*.226,2840)-150
-		var by=293+(v.rise-1020)*.216+17*sin(v.clock*.8)
-		var a=smoothstep(16,53,h)*(1.0-smoothstep(125,184,h))*(1.0-night)
-		v._move_canvas(bx,by,.06*sin(v.clock*1.6),.75)
-		v._blit("balloon",-58,-90,116,180,Color(1,1,1,a))
-		v._reset()
-	_cloud_layer(v,.31,912,550,332,.46,.78,vanish*light*.81*smoothstep(4,14,h),851)
-	_cloud_layer(v,.62,1280,716,28,.98,.92,light*.44*smoothstep(7,28,h)*(1.0-smoothstep(143,395,h)),607)
-	# Slim strips of high-altitude vapour move faster than the horizon.
-	if h>25:
-		_cloud_layer(v,.43,860,358,105,.65,.95,vanish*light*.55*smoothstep(25,109,h),301,true)
+# Samoloty i balony noszą własne kolory, ale pozostają w głębi kadru.
+# Wygaszamy sylwetkę, gdy minęłaby kurczaka albo wskaźnik wysokości.
+func _flyby(v,key,span,rate,phase,level,drift,angle,scale,opacity):
+	if opacity<.002:return
+	var size=v.art[key].get_size()/1.6*scale
+	var edge=size.length()*.54
+	var x=fposmod(phase-v.travel*rate+v.clock*drift,span)-edge
+	var y=315+(v.rise-v._elevation(level))*rate+10*sin(.65*v.clock)
+	if x>1280+edge or y< -edge or y>800+edge:return
+	var fade=smoothstep(74,232,Vector2(x,y).distance_to(v.actor))
+	fade*=smoothstep(127,266,Vector2(x-123,y-82).length())
+	if fade<.002:return
+	v._move_canvas(x,y,angle)
+	v._blit(key,-.5*size.x,-.5*size.y,size.x,size.y,Color(1,1,1,opacity*fade))
+	v._reset()
+
+# Rzadkie pasma wysokich chmur poruszają się względem rozległej ławicy.
+# Część przecina kadr od dołu przy nurkowaniu, inne giną w perspektywie.
+func _clouds(v,h,altitude,night):
+	var light=1.0-.65*night
+	var puffs=1.0-smoothstep(.091,.34,altitude)
+	var wisps=smoothstep(35,148,h)*(1.0-smoothstep(.46,.79,altitude))
+	_deck(v,h,altitude,night)
+	_cloud_layer(v,.082,625,455,138,.44,.51,puffs*light*.84,41)
+	if h<215:
+		var a=smoothstep(16,53,h)*(1.0-smoothstep(144,215,h))*(1.0-night)
+		_flyby(v,"balloon",2450,.165,1390,88,0,.06*sin(v.clock*1.6),.82,a)
+	if h>124 and h<680:
+		var a=smoothstep(124,253,h)*(1.0-smoothstep(450,680,h))*light
+		_flyby(v,"airship",2130,.046,1180,352,10,.018*sin(v.clock*.8),.9,.94*a)
+	if altitude>.138 and altitude<.37:
+		var a=smoothstep(.138,.19,altitude)*(1.0-smoothstep(.31,.37,altitude))*light
+		_flyby(v,"airliner",2270,.049,-465,SPACE*.242,138,-.11,1.05,.86*a)
+	if altitude>.35 and altitude<.64:
+		var a=smoothstep(.35,.422,altitude)*(1.0-smoothstep(.56,.64,altitude))
+		_flyby(v,"probe",1863,.039,1610,SPACE*.49,0,.068*sin(v.clock),.72,.88*a)
+	_cloud_layer(v,.233,890,550,332,.68,.85,puffs*light*.79*smoothstep(3,14,h),851)
+	_cloud_layer(v,.58,1330,780,28,1.12,1.07,puffs*light*.39*smoothstep(7,28,h),607)
+	_cloud_layer(v,.079,714,303,351,.64,1.27,wisps*light*.63,53,true)
+	_cloud_layer(v,.37,918,408,105,.67,1.07,wisps*light*.51,301,true)
+	_cloud_layer(v,.65,1360,820,20,.78,1.57,wisps*light*.23,207,true)
 
 func _cloud_layer(v,rate,space_x,space_y,start,sz,spread,alpha,seed_id,wisp=false):
 	if alpha<=.005:return
@@ -200,10 +252,10 @@ func _cloud_layer(v,rate,space_x,space_y,start,sz,spread,alpha,seed_id,wisp=fals
 func _stars(v,a):
 	for i in range(48,dots.size()):
 		var p=dots[i]
-		var depth=.005+.035*p.z*p.z
+		var depth=.0015+.014*p.z*p.z
 		var x=fposmod(p.x*1344-v.travel*depth,1344)-32
 		var y=fposmod(p.y*860+v.rise*depth,860)-30
-		var intensity=(.42+.4*p.z+.15*sin(v.clock*2.7+i))*a
+		var intensity=(.39+.46*p.z+.095*sin(v.clock*1.7+i))*a
 		if p.z>.935:
 			var r=4+3*sin(i)
 			v._blit("spark",x-r,y-r*1.27,r*2,r*2.54,Color(1,1,1,intensity))
@@ -215,13 +267,12 @@ func _stars(v,a):
 # The ground is drawn as a moving strip bent around a distant centre. The
 # atmosphere, water, coast and cloud cover share an exact horizon.
 func _earth(v,h):
-	var opacity=smoothstep(365,680,h)
-	var lift=smoothstep(410,1100,h)
-	var beyond=1.0-exp(-maxf(0.0,h-1060)/1800.0)
-	var radius=lerpf(5280,1640,lift)-625*beyond
-	var top=455+65*lift+118*beyond
+	var opacity=smoothstep(.63,.94,h)
+	var lift=smoothstep(.66,1.08,h)
+	var beyond=1.0-exp(-maxf(0.0,h-1.08)/1.8)
+	var radius=lerpf(8350,1610,lift)-625*beyond
+	var top=589-79*lift+116*beyond
 	var center=Vector2(640,top+radius)
-	_halo(v,center,radius,opacity)
 	var sea=Color("#2363b5").lerp(Color("#113879"),beyond)
 	# The bottom edge extends below the viewport, including the sides.
 	var surface=PackedVector2Array()
@@ -234,25 +285,28 @@ func _earth(v,h):
 		colors.append(Color(sea,opacity))
 	v.draw_polygon(surface,colors)
 	# Curve land and swirling weather in separate parallax layers.
-	_belt(v,center,radius,"coast",v.travel*.063,opacity,1.0)
-	_belt(v,center,radius,"weather",v.travel*.092,opacity*.93,.86)
-	for i in 9:
-		v.draw_arc(center,radius-3.1*i,PI*1.5-.85,PI*1.5+.85,90,Color(ICE,(.79-i*.087)*opacity),4.4,true)
+	_belt(v,center,radius,"coast",v.travel*.023,opacity,1.0)
+	_belt(v,center,radius,"weather",v.travel*.034,opacity*.93,.86)
+	_halo(v,center,radius,opacity)
 	v.draw_arc(center,radius,PI*1.5-.85,PI*1.5+.85,90,Color(Color.WHITE,opacity),3.0,true)
 
+# Oddzielna siatka poświaty obejmuje obie strony łuku horyzontu.
 func _halo(v,center,radius,opacity):
 	var vertices=PackedVector2Array()
 	var colors=PackedColorArray()
 	var indices=PackedInt32Array()
-	for i in 81:
-		var normal=Vector2.from_angle(lerpf(-.82,.82,i/80.0)-PI*.5)
-		for j in 6:
-			var u=j/5.0
-			vertices.append(center+normal*(radius+118*u*u))
-			colors.append(Color(ICE.lerp(Color("#318dee"),smoothstep(0,.63,u)),opacity*.85*pow(1-u,1.8)))
+	var heights=[-40,-15,0,9,38,77,137]
+	var intensity=[0,.36,.95,.53,.27,.12,0]
+	var n=heights.size()
+	var spread=asin(minf(.95,668.0/(radius-40)))
+	for i in 49:
+		var normal=Vector2.from_angle(lerpf(-spread,spread,i/48.0)-PI*.5)
+		for j in n:
+			vertices.append(center+normal*(radius+heights[j]))
+			colors.append(Color(ICE.lerp(Color("#318dee"),smoothstep(0,70,heights[j])),opacity*intensity[j]))
 			if i>0 and j>0:
-				var k=i*6+j
-				indices.append_array(PackedInt32Array([k-7,k-6,k-1,k-1,k-6,k]))
+				var k=i*n+j
+				indices.append_array(PackedInt32Array([k-n-1,k-n,k-1,k-1,k-n,k]))
 	RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),indices,vertices,colors)
 
 func _belt(v,center,radius,key,offset,a,scale):
@@ -279,44 +333,67 @@ func _belt(v,center,radius,key,offset,a,scale):
 		x+=span
 
 func _orbit(v,h):
-	var a=smoothstep(540,950,h)
-	var x=fposmod(1460.0-v.travel*.011,1700)-120
-	var y=120+150*smoothstep(610,1850,h)+36*sin(v.travel*.00003)
-	v._blit("moon",x-85,y-85,170,170,Color(1,1,1,a))
-	var sat=smoothstep(785,1060,h)
+	var a=smoothstep(.78,.995,h)
+	var x=955+159*sin(v.travel*.00003)
+	var y=114+143*smoothstep(.78,1.93,h)+31*sin(v.travel*.000012)
+	var r=62+24*smoothstep(.83,1.37,h)
+	v._blit("sky_glow",x-2*r,y-2*r,4*r,4*r,Color(.81,.87,1,.28*a))
+	v._blit("moon",x-r,y-r,2*r,2*r,Color(1,1,1,a))
+	var sat=smoothstep(1.0,1.017,h)
 	if sat>.005:
-		var sx=fposmod(1700-v.travel*.248,3370)-150
-		var sy=fposmod(v.rise*.128,1030)-115
+		var sx=fposmod(2550-v.travel*.123,3090)-150
+		var sy=fposmod(v.rise*.092-94,1030)-115
+		var fade=smoothstep(83,241,Vector2(sx,sy).distance_to(v.actor))
+		if v.clock-entered<2.6:
+			var behind=smoothstep(92,246,Vector2(sx-640,sy-148).length())
+			fade*=lerpf(behind,1.0,smoothstep(1.95,2.6,v.clock-entered))
 		v._move_canvas(sx,sy,-.49+.12*sin(v.clock*1.7),.76)
-		v._blit("satellite",-120,-60,240,120,Color(1,1,1,sat))
+		v._blit("satellite",-120,-60,240,120,Color(1,1,1,sat*fade))
 		v._reset()
 
-# Specks cross the frame in the same coordinate system as the passing
-# clouds. They only become conspicuous under thrust or at high speed.
+# Linie pędu są wydłużonymi punktami w przestrzeni, bez losowania co klatkę.
+# Świat przesuwa się przeciwnie do lotu. Smuga znika za jasną krawędzią.
 func rush(v):
 	var f=v.f
 	var speed=Vector2(f.vx,f.vy).length()
-	var power=smoothstep(14,86,speed)
+	var power=smoothstep(14,100,speed)
 	var boost=v.throttle
-	var visibility=clampf(.27*smoothstep(8,28,speed)+.37*power+.20*boost,0,1)
-	var streaks=smoothstep(22,67,speed)*(.55+.35*power)+.27*boost
-	if streaks>.01 and speed>.1:
+	var visibility=clampf(.36*smoothstep(7,28,speed)+.39*power+.20*boost,0,1)
+	var streaks=smoothstep(11,54,speed)*(.55+.35*power)+.25*boost
+	if streaks>.01 and speed>1.0:
 		var yscale=(v._elevation(f.y+.05)-v._elevation(f.y))/.05
-		var dir=Vector2(f.vx*v.scale_x,-f.vy*yscale).normalized()
-		var tint=v.WHITE.lerp(ICE,smoothstep(550,950,f.y))
-		for i in 18:
-			var p=dots[i]
-			var depth=.38+p.z*.55
-			var x=fposmod(1550*p.x-v.travel*depth,1550)-135
-			var y=fposmod(1070*p.y+v.rise*depth,1070)-135
-			var point=Vector2(x,y)
-			var alpha=streaks*(.12+.25*p.z)*smoothstep(148,334,point.distance_to(v.actor))
-			if alpha<.014:continue
-			var tail=point+dir*(18+43*power+boost*9)*(.60+.55*p.z)
-			var n=dir.orthogonal()*(.52+.65*p.z)
-			var bright=Color(tint,alpha)
-			v.draw_polygon(PackedVector2Array([point-n,point+n,tail+n*.25,tail-n*.25]),PackedColorArray([bright,bright,Color(tint,0),Color(tint,0)]))
+		var dir=Vector2(f.vx*v.landscape.DENSITY,-f.vy*yscale).normalized()
+		var tint=v.WHITE.lerp(ICE,smoothstep(.37,.95,f.y/SPACE))
+		_streaks(v,dir,tint,streaks,power,speed)
 	_trail(v,visibility,power)
+
+func _streaks(v,dir,tint,streaks,power,speed):
+	# Jeden bufor dla całego ekranu. Wyższe prędkości wydłużają
+	# odcinek rozmycia, aby ruch był płynny również w 30 kl./s.
+	var length=10+(.64*minf(speed,205))*(.74+.26*power)+17*v.throttle
+	var pts=PackedVector2Array()
+	var cols=PackedColorArray()
+	var faces=PackedInt32Array()
+	for i in 35:
+		var p=dots[i]
+		var depth=.24+p.z*.55
+		var x=fposmod(1680*p.x-v.travel*depth,1680)-200
+		var y=fposmod(1200*p.y+v.rise*depth,1200)-200
+		var head=Vector2(x,y)
+		var tail=head+dir*length*(.50+.67*p.z)
+		var d=Geometry2D.get_closest_point_to_segment(v.actor,head,tail).distance_to(v.actor)
+		var alpha=streaks*(.23+.40*p.z)*smoothstep(107,273,d)
+		alpha*=smoothstep(100,256,head.distance_to(Vector2(116,83)))
+		if alpha<.012:continue
+		var n=dir.orthogonal()*(1.15+.95*p.z)
+		var bright=Color(tint,alpha)
+		var clear=Color(tint,0)
+		var k=pts.size()
+		pts.append_array(PackedVector2Array([head-n,head,head+n,tail-n*.35,tail,tail+n*.35]))
+		cols.append_array(PackedColorArray([clear,bright,clear,clear,clear,clear]))
+		faces.append_array(PackedInt32Array([k,k+1,k+3,k+3,k+1,k+4,k+1,k+2,k+5,k+1,k+5,k+4]))
+	if not pts.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),faces,pts,cols)
 
 func _trail(v,amount,power):
 	# A historical sample keeps world coordinates. Always project it
@@ -361,6 +438,60 @@ func _trail(v,amount,power):
 	v.draw_polyline_colors(right,colors,width,true)
 
 func prepare(v):
+	v._svg("sky_glow",300,300,"""
+	<defs><radialGradient id="glow"><stop offset="0" stop-color="#fffcdc"/>
+	<stop offset=".35" stop-color="#fffcdc" stop-opacity=".54"/>
+	<stop offset="1" stop-color="#fffcdc" stop-opacity="0"/></radialGradient></defs>
+	<circle cx="150" cy="150" r="150" fill="url(#glow)" stroke="none"/>""",1.0)
+	v._svg("sky_rays",460,325,"""
+	<defs><linearGradient id="beam" x1="1" y1="0" x2=".6" y2="1">
+	<stop offset="0" stop-color="#fffceb"/><stop offset="1" stop-color="#fffceb" stop-opacity="0"/></linearGradient></defs>
+	<path d="M413 5L0 237L6 255L421 5ZM415 11L31 296L185 320L427 15ZM434 12L247 310L296 320L438 15ZM446 16L368 312L389 312L449 13Z" fill="url(#beam)" stroke="none"/>""",1.0)
+	v._svg("nebula",1000,300,"""
+	<defs><radialGradient id="veil"><stop stop-color="#a88bef" stop-opacity=".68" offset="0"/>
+	<stop offset="1" stop-color="#745bf0" stop-opacity="0"/></radialGradient>
+	<radialGradient id="mist"><stop stop-color="#5ab0f5" stop-opacity=".47" offset="0"/>
+	<stop offset="1" stop-color="#4682de" stop-opacity="0"/></radialGradient></defs>
+	<g stroke="none" fill="url(#veil)"><ellipse cx="512" cy="144" rx="480" ry="80"/>
+	<ellipse cx="381" cy="175" rx="151" ry="86"/><ellipse cx="665" cy="101" rx="200" ry="77"/></g>
+	<g stroke="none" fill="url(#mist)"><ellipse cx="525" cy="100" rx="219" ry="88"/>
+	<ellipse cx="622" cy="192" rx="233" ry="91"/><ellipse cx="203" cy="125" rx="182" ry="83"/></g>""",1.0)
+	v._svg("alps",824,258,"""
+	<g stroke="none">
+	<path d="M0 204L88 124L111 132L218 42L260 67L337 136L386 117L418 142L451 79L486 83L546 8L593 75L608 71L685 158L753 139L824 204V258H0Z" fill="#709bbd"/>
+	<path d="M57 155L88 124L62 178L218 42L182 122L201 125L127 208L243 132L337 136L301 176L386 117L352 213L451 79L444 155L546 8L511 107L528 104L452 216L546 173L608 71L595 140L623 156L588 224L753 139L708 245H0V204Z" fill="#a5cbda"/>
+	<path d="M147 101L218 42L260 67L303 107L232 78L229 101L206 84L163 121L185 88ZM486 83L546 8L593 75L605 72L624 90L599 89L605 110L559 69L565 86L534 58L499 104L517 68Z" fill="#f3fbff"/>
+	</g>""",1.0)
+	v._svg("cloudbank",1024,230,"""
+	<g stroke="none">
+	<path d="M0 77Q32 86 55 65Q61 32 114 47C135 4 204 4 211 55Q257 47 263 76Q302 47 333 74Q335 37 390 54Q457 10 501 48Q534 29 557 66Q609 55 642 90Q662 60 704 67Q732 20 790 42Q822 4 872 15Q920 25 927 62Q969 38 994 66Q1000 74 1024 77V230H0Z" fill="#fffdf5"/>
+	<path d="M0 111Q56 123 103 83Q176 93 204 56Q214 109 268 88Q337 123 381 66Q437 72 493 48Q541 110 610 92Q691 125 725 81Q790 91 821 43Q858 85 929 69Q985 111 1024 111V230H0Z" fill="#dbeaf6"/>
+	<path d="M0 137Q39 128 58 141Q98 99 161 123Q192 106 258 145Q314 104 351 132Q394 83 464 115Q522 84 571 126Q623 112 657 157Q683 127 740 144Q773 98 844 121Q915 90 960 135Q978 127 1024 137V230H0Z" fill="#f6fbfe"/>
+	<path d="M0 199Q46 203 89 163Q125 179 170 142Q234 181 275 166Q313 183 369 149Q420 164 464 130Q490 149 515 139Q581 184 624 159Q669 198 752 170Q812 183 847 140Q888 159 927 141Q961 193 1024 199V230H0Z" fill="#c1d9ec"/>
+	</g>""",1.0)
+	v._svg("airship",297,133,"""
+	<path d="M18 53L3 6L53 11L81 48L42 106L5 110Z" fill="#b75843" stroke="#674338"/>
+	<path d="M100 89L120 119H175L196 92M94 118H112" stroke="#563c37" stroke-width="4" fill="#955139"/>
+	<path d="M39 59C54 -10 236 -20 291 52C274 108 70 130 39 59Z" fill="#ffdda0" stroke="#654537" stroke-width="3"/>
+	<path d="M42 54C85 14 219 -1 287 52C225 26 98 41 40 61ZM46 69C95 87 233 83 286 60C251 103 89 127 46 69Z" fill="#d46647" stroke="none"/>
+	<path d="M66 51Q147 16 213 25M122 114H168" stroke="#fff1d2" stroke-width="4"/>
+	<path d="M4 61L82 57L57 69H10Z" fill="#f2bc63" stroke="#794936"/>
+	<path d="M93 106V129" stroke="#523832" stroke-width="4"/>""")
+	v._svg("airliner",446,73,"""
+	<defs><linearGradient id="trail"><stop offset="0" stop-color="#fff" stop-opacity="0"/>
+	<stop offset="1" stop-color="#fff" stop-opacity=".86"/></linearGradient></defs>
+	<path d="M1 22L362 32V35L0 34ZM13 40L357 41V43L10 54Z" stroke="none" fill="url(#trail)"/>
+	<path d="M323 35L308 10H326L344 28H374L356 7H369L393 28H422Q439 30 444 37Q442 45 423 45H350Z" fill="#fffdf1" stroke="#497b9f" stroke-width="1.5"/>
+	<path d="M323 36L308 10H326L344 28ZM354 44L422 43L442 39L411 46Z" fill="#e86848" stroke="none"/>
+	<path d="M398 38L363 68H347L369 38" fill="#c3e3ed" stroke="#497b9f" stroke-width="1.5"/>
+	<path d="M414 34H434M405 35H402M393 35H390M381 35H378M369 35H366" stroke="#3a6a87" stroke-width="3"/>""")
+	v._svg("probe",125,246,"""
+	<path d="M62 149L62 211M47 167L62 196L80 167" stroke="#bce3f6" stroke-width="2"/>
+	<path d="M6 80C6 -19 117 -19 118 80Q118 137 62 175Q6 137 6 80Z" fill="#f6f7ee" stroke="#5880a0"/>
+	<path d="M9 96Q90 148 111 43Q138 116 62 175Q14 137 9 96" fill="#b7d5e5" stroke="none"/>
+	<path d="M23 70Q32 27 61 24" stroke="white" stroke-width="8"/>
+	<path d="M48 211H76V234H48ZM77 213L96 198M47 216L29 189" fill="#e5a041" stroke="#435871"/>
+	<rect x="57" y="214" width="12" height="9" fill="#5996b6"/>""")
 	v._svg("balloon",116,180,"""
 	<path d="M37 118L50 158M76 118L66 159" stroke="#584841" stroke-width="3"/>
 	<path d="M5 56Q6 6 57 4Q109 4 111 54Q115 96 68 135H46Q3 98 5 56Z" fill="#c85a41" stroke="#803e37" stroke-width="3"/>
