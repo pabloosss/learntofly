@@ -583,12 +583,14 @@ func _enemy(foe,where,breakage=-1.0):
 	_blit("enemy"+str(sprite),-w*.5,-visual,w,visual)
 	_reset()
 	if idx==1:
-		var pivot=base-visual*.365
+		var pivot=base-visual*(1.0-224.0/320.0)
 		for j in 4:
-			_move_canvas(where,pivot,clock*2.37+PI*.5*j,sy*.85)
-			_blit("sail",-23,-171,46,177)
+			_move_canvas(where,pivot,clock*2.37+PI*.5*j,sy*.72)
+			_blit("boss_blade",-23,-108,46,114)
 		_reset()
-		_dot(where,pivot,16*sy,Color("#e1a553"),DARK,3)
+		_dot(where,pivot,16*sy,Color("#ffad25"),Color("#211935"),4*sy)
+		_dot(where,pivot,7*sy,Color("#874138"),Color("#211935"),2*sy)
+		_oval(where-6*sy,pivot-9*sy,5*sy,2*sy,Color("#fff896"))
 
 func _shatter(idx,x,top,w,h,t):
 	# Rozerwanie tekturowego celu po trafieniu. Odłamki są fragmentami
@@ -1029,10 +1031,10 @@ func _hud():
 # Środek twarzy i promień wycinka w układzie 260 × 320. Każdy portret
 # korzysta z dokładnie tej ilustracji, która stoi na trasie.
 const FACES=[
-	Vector3(108,116,80), Vector3(123,127,93), Vector3(121,131,80),
-	Vector3(112,117,89), Vector3(127,138,79), Vector3(136,143,80),
-	Vector3(130,111,78), Vector3(136,116,86), Vector3(130,107,80),
-	Vector3(130,104,79)
+	Vector3(110,115,93), Vector3(110,136,97), Vector3(105,151,99),
+	Vector3(105,120,99), Vector3(103,130,94), Vector3(103,152,95),
+	Vector3(107,140,96), Vector3(106,130,91), Vector3(108,127,92),
+	Vector3(105,127,94)
 ]
 
 func _portrait(foe):
@@ -1117,7 +1119,7 @@ func _encounter(dx,reveal):
 	_dot(0,0,59,panel.PETROL,panel.INK,3.2)
 	_dot(0,0,56,Color("#946038"),panel.HONEY,2)
 	_dot(0,0,52,rim,panel.INK,2)
-	_dot(0,0,46,Color("#fff6d8"))
+	_dot(0,0,46,Color("#ffeb95"))
 	_portrait(enemy)
 	draw_arc(Vector2.ZERO,46,0,TAU,65,DARK,1.65,true)
 	if incoming>.002:
@@ -1126,8 +1128,8 @@ func _encounter(dx,reveal):
 		# Wyrwa w pierścieniu oznacza siłę odebraną w poprzednich lotach.
 		var hole=PI*(1.0-remaining)
 		draw_arc(Vector2.ZERO,50,-PI*.5-hole,-PI*.5+hole,48,Color("#453b39"),6,true)
-	_poly([-49,19,49,19,46,49,-46,49],panel.INK,panel.HONEY,2.1)
-	_text("%d m"%ceili(absf(dx)),0,43,27,WHITE,marker,1)
+	_poly([-49,24,49,24,46,52,-46,52],panel.INK,panel.HONEY,2.8)
+	_text("%d m"%ceili(absf(dx)),0,47,26,WHITE,marker,1)
 	_move_canvas(pin.x,pin.y,angle,size)
 	_poly([52,-16,82,0,52,16,58,0],Color("#ffdd6d"),DARK,3.8)
 	_reset()
@@ -1205,6 +1207,14 @@ func _landmark_art():
 	""")
 
 func _characters():
+	_svg("boss_blade",46,114,"""
+	<g stroke="#211935" stroke-width="5">
+	<path d="M17 106L12 12L27 12L29 109Z" fill="#b5643a"/>
+	<path d="M5 8L39 4L42 68L11 75Z" fill="#fff5c7"/>
+	<path d="M9 10L37 7L38 19L10 23Z" fill="#ec303e" stroke="none"/>
+	<path d="M11 41L37 35L38 48L12 53Z" fill="#ff563e" stroke="none"/>
+	<path d="M30 9L35 8L39 66L30 68Z" fill="#5f2639" stroke="none" opacity=".22"/>
+	</g>""",3.0)
 	# Z jednej ilustracji korzystają przeciwnik, odłamki i mały portret.
 	for idx in FACES.size():
 		art["enemy"+str(idx)]=load("res://art/foe%d.webp"%idx)

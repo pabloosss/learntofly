@@ -100,17 +100,17 @@ func _paint_button(c,b,kind):
 	if kind=="text":
 		if b.is_hovered():c.draw_rect(Rect2(0,0,w,h),Color("#31a3a31b"))
 		return
-	var colors={"go":["#357e88","#234859"],"back":["#ffbf6a","#f18d42"],"buy":["#c0ecd0","#87cdb7"],"warn":["#ffbeb2","#ec948a"],"active":["#b3e4ed","#80cddf"],"tab":["#fff4d4","#e7d8b8"],"box":["#fffef9","#f6f1e0"]}
+	var colors={"go":["#1486dc","#1556b8"],"back":["#ffe264","#ffa025"],"buy":["#c0ecd0","#87cdb7"],"warn":["#ffbeb2","#ec948a"],"active":["#b3e4ed","#80cddf"],"tab":["#fff4d4","#e7d8b8"],"box":["#fffef9","#f6f1e0"]}
 	var key=colors.get(kind,colors.box)
 	var a=Color(key[0])
 	var z=Color(key[1])
 	var travel=kind in ["go","back"]
-	var depth=4 if travel else 2
+	var depth=6 if travel else 2
 	var path=PackedVector2Array([Vector2(1,6),Vector2(7,2),Vector2(w-9,1),Vector2(w-2,5),Vector2(w-1,h-8),Vector2(w-9,h-2),Vector2(w*.33,h-3),Vector2(8,h-1),Vector2(2,h-7)])
 	c.draw_set_transform(Vector2(2,depth+1))
 	c.draw_colored_polygon(path,Color("#4b301f40" if travel else "#5f44331f"))
 	c.draw_set_transform(Vector2(0,depth))
-	c.draw_colored_polygon(path,Color("#1c414d" if kind=="go" else "#955533" if kind=="back" else "#cdba92"))
+	c.draw_colored_polygon(path,Color("#221c55" if kind=="go" else "#72344a" if kind=="back" else "#cdba92"))
 	c.draw_set_transform(Vector2.ZERO)
 	if b.is_hovered():
 		a=a.lightened(.11)
@@ -119,9 +119,10 @@ func _paint_button(c,b,kind):
 	for point in path:tones.append(a.lerp(z,point.y/h))
 	c.draw_polygon(path,tones)
 	path.append(path[0])
-	c.draw_polyline(path,Color("#203f47" if travel else "#51707a" if kind=="active" else "#81745e94"),2.8 if travel else 1.6,true)
+	c.draw_polyline(path,Color("#211935" if travel else "#51707a" if kind=="active" else "#504465a8"),4 if travel else 2.0,true)
 	if travel:
-		c.draw_line(Vector2(9,5),Vector2(w-10,4),Color("#fff6e58e"),2.2,true)
+		c.draw_line(Vector2(12,7),Vector2(w-11,6),Color("#e5ffffc9"),3.2,true)
+		Draft.polygon(c,[5,14,9,10,w*.77,9,6,h*.52],Color("#ffffff1e"))
 		if kind=="go":
 			for x in [10,w-10]:
 				for y in [12,h-12]:
@@ -153,7 +154,7 @@ func btn(p,value,r,cb,px=35,style="text"):
 	for k in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color"]:
 		b.add_theme_color_override(k,Color("#fff9db" if style=="go" else INK))
 	if style=="go":
-		b.add_theme_color_override("font_outline_color",Color("#174c5a"))
+		b.add_theme_color_override("font_outline_color",Color("#211935"))
 		b.add_theme_constant_override("outline_size",3)
 	b.add_theme_font_override("font",face)
 	b.add_theme_font_size_override("font_size",fit)

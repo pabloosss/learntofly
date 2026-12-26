@@ -12,12 +12,12 @@ const CENTER = 500.0
 const STEP = 24.0
 const SAMPLES = 57
 # Kolejno od horyzontu po wierzch i spód ziemi.
-const MEADOW = [Color("#9bcabd"),Color("#63a997"),Color("#86bf49"),Color("#d7da47"),Color("#72b744"),Color("#96c644"),Color("#266e55")]
-const WHEAT = [Color("#aac7ad"),Color("#98b786"),Color("#cdd980"),Color("#f8d365"),Color("#efba54"),Color("#afcb62"),Color("#799d56")]
-const FOREST = [Color("#8fb5ae"),Color("#729e91"),Color("#619679"),Color("#6ca768"),Color("#519665"),Color("#83bb66"),Color("#34745a")]
-const COAST = [Color("#a3c5b8"),Color("#88b6a0"),Color("#adc98d"),Color("#dedf85"),Color("#abc86d"),Color("#91c04b"),Color("#709d57")]
-const CHALK = [Color("#a1baae"),Color("#9ab59d"),Color("#d8c49b"),Color("#b0bb7a"),Color("#a4b570"),Color("#bcc578"),Color("#91795e")]
-const SAND = [Color("#e2b87d"),Color("#d79164"),Color("#f1c778"),Color("#e69f56"),Color("#f8cd76"),Color("#f2c161"),Color("#c56839")]
+const MEADOW = [Color("#9bcabd"),Color("#63a997"),Color("#7fcb4a"),Color("#b6de48"),Color("#66bc40"),Color("#98d747"),Color("#27825a")]
+const WHEAT = [Color("#aac7ad"),Color("#98b786"),Color("#cdd980"),Color("#ffda5b"),Color("#fbb649"),Color("#abcf4e"),Color("#4f9450")]
+const FOREST = [Color("#8fb5ae"),Color("#729e91"),Color("#619679"),Color("#68b864"),Color("#389c5e"),Color("#83c752"),Color("#257365")]
+const COAST = [Color("#a3c5b8"),Color("#88b6a0"),Color("#a7cf86"),Color("#c7e478"),Color("#9ad267"),Color("#99d749"),Color("#709d57")]
+const CHALK = [Color("#a1baae"),Color("#9ab59d"),Color("#e3ce9e"),Color("#acc875"),Color("#a4b570"),Color("#c5d578"),Color("#91795e")]
+const SAND = [Color("#e2b87d"),Color("#d79164"),Color("#ffd270"),Color("#f29f46"),Color("#ffd971"),Color("#ffc454"),Color("#c56839")]
 const GARDEN = [Color("#edc68d"),Color("#deaf71"),Color("#bec576"),Color("#8cbe70"),Color("#64a877"),Color("#afcf6a"),Color("#548e5f")]
 const FROST = [Color("#9dbbd2"),Color("#7296b4"),Color("#bddfeb"),Color("#92bfdb"),Color("#c8e7f2"),Color("#ecfafd"),Color("#a2cde6")]
 var position_m := 0.0
@@ -115,13 +115,13 @@ func _ridge(v,j:int,rate:float,y:float,amp:float,width:float,drop:float,seed:flo
 		# i barwa zbocza są przypisane do jego własnej siatki.
 		var sun=.5+.3*cos(m*rate*.136+seed)+.2*sin(m*rate*.136*2.1)
 		col=col.lerp(gold,sun*.18)
-		edge[i]=col.lerp(gold,.49)
+		edge[i]=col.lerp(gold,.49 if j<3 else .61)
 		points[i*2]=line[i]
 		points[i*2+1]=Vector2(x,crest+440)
 		fill[i*2]=col
 		fill[i*2+1]=col.lerp(shade,.52)
 	RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),faces,points,fill)
-	v.draw_polyline_colors(line,edge,1.5,true)
+	v.draw_polyline_colors(line,edge,1.5 if j<3 else 3.0,true)
 
 func paint(v):
 	locate(v)
@@ -250,8 +250,8 @@ func _water(v):
 	# Zatoka zaczyna się i kończy za wzgórzami. Jej ostatni fragment
 	# odjeżdża poza kadr razem z klifami, niezależnie od kierunku lotu.
 	if not south and (meter(1280,.123)<1430 or meter(0,.123)>4620):return
-	var blue=Color("#51cec8").lerp(Color("#457896"),v.polar)
-	var deep=Color("#0d5585").lerp(Color("#254869"),v.polar)
+	var blue=Color("#38d8d8").lerp(Color("#457896"),v.polar)
+	var deep=Color("#0d5aa2").lerp(Color("#254869"),v.polar)
 	for i in SAMPLES:
 		var x=i*STEP
 		var opacity=_bay(meter(x,.123))
@@ -563,8 +563,8 @@ func _fence(v,_ground):
 	# Krótkie odcinki pomiędzy miedzami. Płot podąża za zboczem
 	# i nie kreśli przez całą planszę powtarzalnej, poziomej kreski.
 	var motion=smoothstep(23,64,v.camera_speed)
-	var wood=Color("#dc9555")
-	var stroke=Color("#865235").lerp(wood,.63*motion)
+	var wood=Color("#f2a04a")
+	var stroke=Color("#5f3d37").lerp(wood,.63*motion)
 	for i in _cells(4.3,VERGE,220):
 		var m=_post(v,i)
 		if m>845 or posmod(i+3,17)>8:continue
@@ -578,9 +578,9 @@ func _fence(v,_ground):
 		v._move_canvas(x,base)
 		if posmod(i+3,17)<8 and next<=845:
 			for j in [11,25]:
-				v._poly([0,-j,span,-j+slope,span,-j+6+slope,0,-j+6],tint,stroke,1.3)
+				v._poly([0,-j,span,-j+slope,span,-j+6+slope,0,-j+6],tint,stroke,2.1)
 				v._line(0,-j+1,span,-j+1+slope,Color("#ffe496a3"),1.8)
-		v._poly([-4,0,-6,-cap+4,0,-cap,6,-cap+4,5,0],tint.darkened(.09),stroke,1.6)
+		v._poly([-4,0,-6,-cap+4,0,-cap,6,-cap+4,5,0],tint.darkened(.09),stroke,2.3)
 		v._line(3,-cap+4,3,-2,Color("#ffe188"),2.1)
 		v._reset()
 
@@ -592,8 +592,8 @@ func bounds(v):
 func _surface(v):
 	var y=v.ground-10
 	var wet=bounds(v)
-	var wave=Color("#4ac5c0").lerp(Color("#53889c"),v.polar)
-	var deep=Color("#18578a").lerp(Color("#264368"),v.polar)
+	var wave=Color("#2fcbd2").lerp(Color("#53889c"),v.polar)
+	var deep=Color("#1f62a2").lerp(Color("#264368"),v.polar)
 	if wet.x>0 or wet.y<1280:
 		# Każdy punkt podłoża zabiera ze sobą swój kolor, również po nawrocie.
 		for i in SAMPLES:
@@ -626,7 +626,7 @@ func _surface(v):
 			# fragmentach trasy. W pędzie zmniejsza się kontrast detalu.
 			var seed=i*31
 			var soft=smoothstep(21,69,v.camera_speed)
-			var outline=Color("#60944a").lerp(upper,soft*.74)
+			var outline=Color("#387843").lerp(upper,soft*.77)
 			var w=width
 			var rim=[-1,-1]
 			var count=1+int(v._rand(seed+19)*2)
@@ -637,7 +637,7 @@ func _surface(v):
 				rim.append_array([pos-7,-1,pos+lean,-h,pos+5,-1])
 			rim.append_array([w+1,-1])
 			v._poly(rim+[w+1,4,-1,4],upper)
-			v._poly(rim,v.CLEAR,outline,1.7)
+			v._poly(rim,v.CLEAR,outline,2.45)
 			if i%3==0:
 				v._blit("tussocks",0,10+36*v._rand(i+222),329,54,Color(1,1,1,.75-.39*soft))
 			if v._rand(705+i)>.82:
@@ -695,7 +695,7 @@ func _edge_y(m):
 
 # Pas zakrzywionych pól podąża za grzbietem. Granice dwóch kolejnych
 # łanów używają tego samego wierzchołka. Ziemia nie płynie pod domami.
-const PLOTS=[Color("#f7c74d"),Color("#c5d747"),Color("#f5a23c"),Color("#f9d860"),Color("#94c147"),Color("#69ae50"),Color("#f4cd47"),Color("#e79a47")]
+const PLOTS=[Color("#ffcd43"),Color("#bddd43"),Color("#f5a23c"),Color("#ffdf56"),Color("#86c63c"),Color("#5bbf47"),Color("#ffcc3e"),Color("#f29d3e")]
 const BANDS=[0.0,.03,.20,.25,.44,.49,.68,.73,.93,1.0]
 const PLOT_Y=[0,17,44,74,112,175,280,452]
 # Współrzędne wyrenderowanego raz pasa nie zależą od ruchu kamery.
@@ -725,7 +725,7 @@ func _fieldwork(v,far:bool):
 	v._reset()
 
 func _plots(v,far,rate,spacing,begin,count):
-	var grass=Color("#83b98a") if far else Color("#60a743")
+	var grass=Color("#83b98a") if far else Color("#4cb552")
 	var indices=PackedInt32Array()
 	var pts=PackedVector2Array()
 	var colors=PackedColorArray()
@@ -797,34 +797,38 @@ func _shade(v,x,y,width):
 # Ciepłe światło z prawej i chłodny cień od strony lewego stoku.
 func _landmarks(v):
 	v._svg("poplar",110,220,"""
-	<path d="M37 213L49 205L51 149H61L65 207L77 214Z" fill="#844c35" stroke="#573e32" stroke-width="3"/>
+	<path d="M37 213L49 205L51 149H61L65 207L77 214Z" fill="#9e5537" stroke="#573345" stroke-width="5"/>
 	<path d="M57 183L58 204L69 212L62 201L61 178Z" fill="#ffb562" stroke="none"/>
-	<path d="M54 182C41 186 14 178 17 158Q3 148 11 128C0 113 8 87 18 82Q10 51 35 38C32 19 42 3 55 5Q79 6 79 39Q101 51 90 83Q109 92 100 118C111 143 96 159 88 159Q81 181 54 182Z" fill="#54914d" stroke="#31594c" stroke-width="3.5"/>
-	<path d="M54 7Q76 4 77 41C98 52 92 76 87 84Q104 96 99 118C104 131 103 145 87 157L92 137L79 141Q88 122 73 123L79 110Q65 112 74 85Q55 95 59 72L43 72Q55 55 46 50Q64 37 52 29L44 36Q43 10 54 7Z" fill="#b3cc4b" stroke="none"/>
-	<path d="M40 11Q29 36 42 51Q18 57 29 90C9 100 22 121 32 121Q39 102 49 116Q51 158 85 146Q74 166 53 161L88 158Q77 180 53 180Q26 183 19 159Q6 148 14 129Q1 103 20 83Q13 53 37 40Z" fill="#326e55" stroke="none"/>
-	<path d="M55 178L54 85M54 135L32 110M55 150L79 129M54 115L70 96" stroke="#254e41" stroke-width="4"/>
-	<path d="M51 12C66 2 76 24 74 39L66 48L64 32L58 35L62 21ZM78 49L84 56L79 71L76 60ZM90 97L95 102L90 116L86 111ZM59 51L65 62L59 70Z" fill="#eaf392" stroke="none"/>
-	<path d="M37 68L34 73M22 133L27 140M69 163L66 166M37 144L34 139M69 125L74 119M81 89L80 92" stroke="#84ae45" stroke-width="5"/>
-	<path d="M16 215L29 207L37 211L35 205L46 212L60 214L79 208L75 214L96 213L88 217L27 217Z" fill="#507f42" stroke="none"/>
+	<path d="M54 182C41 186 14 178 17 158Q3 148 11 128C1 113 8 87 18 82Q10 51 35 38C32 19 42 3 55 5Q79 6 79 39Q101 51 90 83Q109 92 100 118C111 143 96 159 88 159Q81 181 54 182Z" fill="#62bf3a" stroke="#245042" stroke-width="5"/>
+	<g stroke="none">
+	<path d="M40 23Q35 41 50 52C27 51 16 79 36 96Q14 109 40 127C54 139 68 120 67 114Q86 122 99 104Q99 121 89 128C97 142 91 151 80 153Q73 174 49 164Q34 174 22 157C11 158 8 141 17 128Q0 96 21 84Q14 52 38 40Z" fill="#3c9f49"/>
+	<path d="M17 128Q20 145 38 139C42 165 73 154 78 146Q91 148 100 133Q99 150 86 157Q80 183 54 179C32 181 23 173 20 156Q6 146 17 128Z" fill="#278457"/>
+	<path d="M40 42Q37 11 56 8Q78 10 76 41Q95 53 89 72L84 82Q100 88 100 102C93 89 80 92 73 102C65 105 57 98 57 88Q77 73 66 64Q78 45 63 39Q57 31 40 42Z" fill="#c1e738"/>
+	<path d="M55 15Q69 12 70 30Q64 23 57 24Z" fill="#fff881"/>
+	<ellipse cx="70" cy="50" rx="5" ry="7" fill="#fff881"/>
+	</g>
+	<path d="M55 181L54 100M54 139L32 120M55 150L79 129M54 119L68 105" stroke="#265b43" stroke-width="5"/>
+	<path d="M31 74Q30 65 39 61M80 64L81 69M77 106L81 102" stroke="#95e14b" stroke-width="6"/>
+	<path d="M16 215L29 207L37 211L35 205L46 212L60 214L79 208L75 214L96 213L88 217L27 217Z" fill="#34794a" stroke="none"/>
 	""")
 	v._svg("barn",213,154,"""
-	<path d="M12 142V89L45 40L150 31L197 82L196 144L115 149Z" fill="#b53f34" stroke="#6b3f3c" stroke-width="3"/>
-	<path d="M14 87L106 79L113 146L13 140Z" fill="#983638" stroke="none"/>
+	<path d="M12 142V89L45 40L150 31L197 82L196 144L115 149Z" fill="#d33433" stroke="#512c39" stroke-width="4.2"/>
+	<path d="M14 87L106 79L113 146L13 140Z" fill="#aa2c3c" stroke="none"/>
 	<path d="M26 96V135M39 98V137M55 97V136M71 97V136M86 96V136M99 93V136" stroke="#c34e3b" stroke-width="3"/>
 	<path d="M11 92L107 82L104 100L12 107Z" fill="#572e37" opacity=".65" stroke="none"/>
-	<path d="M4 98L27 51L59 29L155 17L115 90Z" fill="#425169" stroke="#423844" stroke-width="3"/>
-	<path d="M7 95L29 52L114 42L103 84Z" fill="#334656" stroke="none"/>
+	<path d="M4 98L27 51L59 29L155 17L115 90Z" fill="#404976" stroke="#342f48" stroke-width="4.2"/>
+	<path d="M7 95L29 52L114 42L103 84Z" fill="#333f64" stroke="none"/>
 	<path d="M18 77L105 67M51 58L43 76M88 51L84 68M52 39L132 29M97 34L88 43M67 28L59 38" stroke="#62778a" stroke-width="2.5"/>
 	<path d="M27 52L124 41M58 29L153 18" stroke="#a9b5b4" stroke-width="3"/>
 	<path d="M66 31L65 15L86 13L88 28Z" fill="#efb964" stroke="#67483f" stroke-width="2.5"/>
 	<path d="M63 16L74 4L91 14ZM70 20H80V27H70Z" fill="#4d4651" stroke="#63433a"/>
-	<path d="M23 110L40 109V126L23 125ZM50 109L67 108V125L50 125ZM79 107L94 106V124L79 124Z" fill="#403546" stroke="#ffc98a" stroke-width="3"/>
+	<path d="M23 110L40 109V126L23 125ZM50 109L67 108V125L50 125ZM79 107L94 106V124L79 124Z" fill="#403546" stroke="#ffdea8" stroke-width="3"/>
 	<path d="M24 111L37 110L25 121ZM52 110L64 109L52 120ZM80 108L92 107L80 118Z" fill="#92d7d2" stroke="none"/>
 	<path d="M12 140L110 145M14 99L14 140M110 87L109 145" stroke="#de9a6f" stroke-width="5"/>
-	<path d="M110 145V86L122 49L154 19L185 40L198 85V143Z" fill="#ed633d" stroke="#773d37" stroke-width="2.5"/>
+	<path d="M110 145V86L122 49L154 19L185 40L198 85V143Z" fill="#ff5331" stroke="#6b3037" stroke-width="4.2"/>
 	<path d="M118 87L123 54L154 25L183 44L193 82L194 139L184 140L179 58L154 36L132 55L126 120L116 132Z" fill="#ff994c" stroke="none"/>
 	<path d="M115 96L115 82L151 38L185 75L182 63L154 27L121 52Z" fill="#b33b31" stroke="none"/>
-	<path d="M105 92L119 46L153 14L190 41L206 85L198 88L182 48L154 26L126 54L114 93Z" fill="#ffe7ad" stroke="#85483c" stroke-width="2.4"/>
+	<path d="M105 92L119 46L153 14L190 41L206 85L198 88L182 48L154 26L126 54L114 93Z" fill="#ffe7ad" stroke="#5a3541" stroke-width="4.2"/>
 	<path d="M154 16L189 42L205 84" stroke="#fffacc" stroke-width="3"/>
 	<path d="M116 88L193 85M113 144L196 141M194 87L195 142" stroke="#ffe2a3" stroke-width="5"/>
 	<path d="M144 70V51H163V70ZM129 145V97L178 96V144Z" fill="#713137" stroke="#fff1c8" stroke-width="5"/>
@@ -834,41 +838,41 @@ func _landmarks(v):
 	<path d="M4 147L17 141L27 144L31 139L44 146L61 144L102 149L121 146L123 151L53 150Z" fill="#666f3b" stroke="none"/>
 	""")
 	v._svg("mill",139,205,"""
-	<path d="M12 193L34 43L97 42L121 193Q73 203 12 193Z" fill="#fff1c9" stroke="#655647" stroke-width="3"/>
-	<path d="M35 44L68 45L48 106L45 147L50 196L14 192Z" fill="#c6a37a" stroke="none"/>
+	<path d="M12 193L34 43L97 42L121 193Q73 203 12 193Z" fill="#fff1c9" stroke="#563940" stroke-width="4.6"/>
+	<path d="M35 44L68 45L48 106L45 147L50 196L14 192Z" fill="#e4b580" stroke="none"/>
 	<path d="M34 52L100 50L104 66L30 71ZM22 134L111 128L115 161L19 170Z" fill="#956660" opacity=".52" stroke="none"/>
 	<path d="M76 11L75 4L96 8L81 12L77 10V25" fill="#d83f32" stroke="#a8392b"/>
-	<path d="M21 53Q22 28 56 13L66 6L80 13Q102 21 112 50Z" fill="#b43a2d" stroke="#70363a" stroke-width="3.5"/>
-	<path d="M52 47L66 9Q93 18 107 45L82 43L85 49Z" fill="#ef5936" stroke="none"/>
+	<path d="M21 53Q22 28 56 13L66 6L80 13Q102 21 112 50Z" fill="#c52e31" stroke="#612f3b" stroke-width="4.6"/>
+	<path d="M52 47L66 9Q93 18 107 45L82 43L85 49Z" fill="#ff5729" stroke="none"/>
 	<path d="M68 13Q93 20 105 44M100 58L107 107M112 149L118 189" stroke="#ffcd82" stroke-width="4"/>
 	<path d="M27 40L57 38M27 53L110 50" stroke="#714042" stroke-width="4"/>
 	<path d="M54 112V88Q65 76 77 88V112ZM96 107V92L100 91L103 105Z" fill="#507284" stroke="#945238" stroke-width="3"/>
 	<path d="M65 85V112M53 98H78M50 113H82" stroke="#fff1cd" stroke-width="3"/>
 	<path d="M37 80L43 79M83 69H90M79 118H87M86 114H92M95 171H104M26 178H35M34 174H41M28 105H32" stroke="#af7453" stroke-width="3.5"/>
 	<path d="M11 118L11 137L122 132L121 113M26 137V119M43 137V118M63 136V117M84 135V116M102 134V115M7 117L124 112M22 138L29 157M110 132L106 152" stroke="#7b4b37" stroke-width="3.6"/>
-	<path d="M6 132Q65 139 126 128V138Q71 147 6 141Z" fill="#996342" stroke="#683e33" stroke-width="3"/>
+	<path d="M6 132Q65 139 126 128V138Q71 147 6 141Z" fill="#996342" stroke="#52313c" stroke-width="4.6"/>
 	<path d="M8 133Q69 139 125 129" stroke="#e8aa66" stroke-width="3"/>
-	<path d="M48 197V165Q64 143 82 164V197Z" fill="#84452c" stroke="#694337" stroke-width="3"/>
+	<path d="M48 197V165Q64 143 82 164V197Z" fill="#84452c" stroke="#5d2f3c" stroke-width="4.6"/>
 	<path d="M58 163V195M72 164V195M75 186H80M15 189L43 190" stroke="#c4864c" stroke-width="3"/>
 	<path d="M4 197L23 190L34 195L37 189L50 200L16 201ZM86 199L99 194L103 186L108 192L117 189L130 198Z" fill="#8ca345" stroke="none"/>
 	""")
 	v._svg("sail",46,177,"""
 	<path d="M24 174L23 9" stroke="#653e2b" stroke-width="7"/>
-	<path d="M23 139L24 5L3 6L4 44L7 71L3 108L6 131Z" fill="#fff8d8" stroke="#755441" stroke-width="2.5"/>
+	<path d="M23 139L24 5L3 6L4 44L7 71L3 108L6 131Z" fill="#fff8d8" stroke="#573145" stroke-width="3.65"/>
 	<path d="M5 10L21 6L22 133L13 128L14 74Z" fill="#ffe9af" stroke="none"/>
-	<path d="M4 18L22 16M5 116L22 119" stroke="#d14a32" stroke-width="10"/>
-	<path d="M27 131L43 117V3L26 7Z" fill="#e7c696" stroke="#87523d" stroke-width="3"/>
+	<path d="M4 18L22 16M5 116L22 119" stroke="#f5432a" stroke-width="10"/>
+	<path d="M27 131L43 117V3L26 7Z" fill="#e7c696" stroke="#573145" stroke-width="3.65"/>
 	<path d="M27 28L42 23M27 50L42 45M27 73L42 68M27 95L42 90M27 118L42 113" stroke="#93573d" stroke-width="4"/>
 	<path d="M25 168L24 12" stroke="#ffc470" stroke-width="2"/>
 	""")
 	v._svg("lighthouse",116,202,"""
-	<path d="M25 193L37 53H76L91 193Z" fill="#fffae7" stroke="#424c5c" stroke-width="3"/>
-	<path d="M35 81Q59 88 78 79L81 117Q59 125 32 118ZM29 152Q59 160 84 150L89 192L26 194Z" stroke="none" fill="#ed4932"/>
+	<path d="M25 193L37 53H76L91 193Z" fill="#fffae7" stroke="#263a58" stroke-width="4.9"/>
+	<path d="M35 81Q59 88 78 79L81 117Q59 125 32 118ZM29 152Q59 160 84 150L89 192L26 194Z" stroke="none" fill="#ff4131"/>
 	<path d="M38 52L57 53L52 193L26 192Z" fill="#3c5071" opacity=".39" stroke="none"/>
 	<path d="M72 54L85 187" stroke="#ffd99b" stroke-width="4"/>
 	<path d="M34 59L77 57L78 63L35 73Z" fill="#49566a" stroke="none"/>
-	<path d="M28 48H85V59H28ZM38 22H76V49H38Z" fill="#334760" stroke="#2b384d" stroke-width="3"/>
-	<path d="M34 24L57 6L81 24Z" fill="#dc4332" stroke="#673b38"/>
+	<path d="M28 48H85V59H28ZM38 22H76V49H38Z" fill="#334760" stroke="#263a58" stroke-width="4.9"/>
+	<path d="M34 24L57 6L81 24Z" fill="#dc4332" stroke="#453049" stroke-width="4.9"/>
 	<path d="M59 8L78 23L67 21Z" fill="#ff9f4d" stroke="none"/>
 	<path d="M44 29H71V44H44Z" fill="#fff391" stroke="#e99646"/>
 	<path d="M28 49V37H37M76 37H86V48M23 51H91M52 27V45M63 27V45" stroke="#303e4d" stroke-width="3"/>
@@ -877,14 +881,14 @@ func _landmarks(v):
 	<path d="M14 178L29 169L47 180L32 181L31 190L24 177ZM73 185L93 183L102 193L89 188Z" fill="#b9b3a5" stroke="none"/>
 	""")
 	v._svg("yacht",162,177,"""
-	<path d="M81 160L82 14" stroke="#664135" stroke-width="4"/>
-	<path d="M79 33Q31 74 14 134L76 127Z" fill="#ffdf94" stroke="#88574a" stroke-width="2.5"/>
+	<path d="M81 160L82 14" stroke="#4a2d48" stroke-width="4.8"/>
+	<path d="M79 33Q31 74 14 134L76 127Z" fill="#ffdf94" stroke="#523949" stroke-width="4.8"/>
 	<path d="M79 33Q40 77 30 128L45 120Z" fill="#fffbdf" stroke="none"/>
-	<path d="M86 17Q129 63 148 132L87 134Z" fill="#fffce9" stroke="#754d43" stroke-width="2.5"/>
+	<path d="M86 17Q129 63 148 132L87 134Z" fill="#fffce9" stroke="#523949" stroke-width="4.8"/>
 	<path d="M87 31Q110 72 102 132H88Z" fill="#eadac2" stroke="none"/>
-	<path d="M86 60L109 50L128 83L87 106ZM82 13L46 8L57 19L44 25L82 29Z" fill="#eb4933" stroke="none"/>
+	<path d="M86 60L109 50L128 83L87 106ZM82 13L46 8L57 19L44 25L82 29Z" fill="#ff3d26" stroke="none"/>
 	<path d="M16 130L77 126M84 135L149 131" stroke="#885b3c" stroke-width="4"/>
-	<path d="M6 140Q82 148 155 132L134 161L116 165H32Z" fill="#984233" stroke="#603b37" stroke-width="3"/>
+	<path d="M6 140Q82 148 155 132L134 161L116 165H32Z" fill="#984233" stroke="#4a2d48" stroke-width="4.8"/>
 	<path d="M17 146Q79 154 144 142L139 151L24 154Z" fill="#ffce6b" stroke="none"/>
 	<path d="M4 168L55 162L75 165L132 162L160 165L123 173H30Z" stroke="none" fill="#bcfff3"/>
 	""")
@@ -910,34 +914,34 @@ func prepare(v):
 	# Elementy wielokrotnie wykorzystywane na stoku. Wektor jest
 	# rasteryzowany tylko przy pierwszym załadowaniu widoku lotu.
 	v._svg("contact_shadow",240,22,"""
-	<path d="M1 13L27 7L51 7Q76 1 152 3L198 9L219 8L239 15L167 14L160 19L87 17L21 18L40 14Z" fill="#28563f" fill-opacity=".29" stroke="none"/>
+	<path d="M1 13L27 7L51 7Q76 1 152 3L198 9L219 8L239 15L167 14L160 19L87 17L21 18L40 14Z" fill="#124f53" fill-opacity=".31" stroke="none"/>
 	""",1.0)
 	v._svg("cart_path",418,238,"""
-	<path d="M212 0C232 22 367 19 356 44C342 76 129 55 130 82C130 101 283 91 284 129C284 176 135 151 107 238H4C87 130 205 156 219 130C228 116 84 108 95 78C108 45 317 53 329 42C339 31 224 26 205 0Z" fill="#efb95f" stroke="#d4a756" stroke-width="2"/>
+	<path d="M212 0C232 22 367 19 356 44C342 76 129 55 130 82C130 101 283 91 284 129C284 176 135 151 107 238H4C87 130 205 156 219 130C228 116 84 108 95 78C108 45 317 53 329 42C339 31 224 26 205 0Z" fill="#efb95f" stroke="#ad7437" stroke-width="2.65"/>
 	<path d="M212 1C232 22 367 19 356 44C342 76 129 55 130 82C130 101 283 91 284 129C284 176 135 151 107 238H45C100 136 261 153 261 128C261 102 104 111 108 79C112 49 344 59 346 42C347 25 218 26 210 1Z" fill="#ffe2a0" stroke="none"/>
 	<path d="M322 34Q367 45 310 51M159 68C99 79 116 89 161 95M238 115Q289 135 191 152" stroke="#fff4b6" stroke-width="3"/>
 	""",1.0)
 	v._svg("orchard",324,149,"""
 	<g transform="translate(324 0) scale(-1 1)">
-	<path d="M10 132Q8 102 31 96Q27 64 58 67Q75 53 90 81Q123 102 103 141L24 143Z" fill="#478869" stroke="#508e6e"/>
-	<path d="M10 127Q9 103 32 97Q28 64 58 69Q75 53 88 82Q56 74 61 95Q37 90 39 109Q18 103 10 127Z" fill="#acc958" stroke="none"/>
-	<path d="M84 125Q44 112 69 83Q55 37 110 43C118 -3 193 -5 200 44Q242 53 221 84Q229 110 182 127Z" fill="#65a059" stroke="#578159" stroke-width="3"/>
-	<path d="M70 97Q56 78 79 78Q65 40 112 46Q132 -15 189 26Q146 14 149 42Q117 48 127 64Q99 59 107 81Q84 73 70 97Z" fill="#b0cd55" stroke="none"/>
-	<path d="M74 107Q112 113 113 85Q150 92 152 56Q185 73 198 47Q240 52 218 87Q230 116 180 127L99 127Z" fill="#3c8160" stroke="none"/>
+	<path d="M10 132Q8 102 31 96Q27 64 58 67Q75 53 90 81Q123 102 103 141L24 143Z" fill="#3c9657" stroke="#2e624c" stroke-width="5.3"/>
+	<path d="M10 127Q9 103 32 97Q28 64 58 69Q75 53 88 82Q56 74 61 95Q37 90 39 109Q18 103 10 127Z" fill="#b4e140" stroke="none"/>
+	<path d="M84 125Q44 112 69 83Q55 37 110 43C118 -3 193 -5 200 44Q242 53 221 84Q229 110 182 127Z" fill="#60bd41" stroke="#325d48" stroke-width="5.3"/>
+	<path d="M70 97Q56 78 79 78Q65 40 112 46Q132 -15 189 26Q146 14 149 42Q117 48 127 64Q99 59 107 81Q84 73 70 97Z" fill="#b1e645" stroke="none"/>
+	<path d="M74 107Q112 113 113 85Q150 92 152 56Q185 73 198 47Q240 52 218 87Q230 116 180 127L99 127Z" fill="#31945e" stroke="none"/>
 	<path d="M116 145L131 135L142 135L145 87L151 87L151 141L168 146Z" fill="#776946" stroke="#526941" stroke-width="3"/>
 	<path d="M148 103L118 84M148 116L183 79" stroke="#466645" stroke-width="5"/>
-	<path d="M176 136Q157 98 197 94Q197 69 227 75Q229 35 271 55Q312 57 294 96Q325 97 319 135Z" fill="#78af53" stroke="#568851" stroke-width="3"/>
-	<path d="M172 117Q178 96 200 95Q200 70 228 78Q232 50 259 54Q239 60 246 81Q226 86 230 103Q193 96 194 117Z" fill="#c6d855" stroke="none"/>
-	<path d="M186 134Q238 128 242 105Q273 114 291 94Q321 99 318 134Z" fill="#498457" stroke="none"/>
+	<path d="M176 136Q157 98 197 94Q197 69 227 75Q229 35 271 55Q312 57 294 96Q325 97 319 135Z" fill="#70c83f" stroke="#326244" stroke-width="5.3"/>
+	<path d="M172 117Q178 96 200 95Q200 70 228 78Q232 50 259 54Q239 60 246 81Q226 86 230 103Q193 96 194 117Z" fill="#d4f055" stroke="none"/>
+	<path d="M186 134Q238 128 242 105Q273 114 291 94Q321 99 318 134Z" fill="#378d51" stroke="none"/>
 	<path d="M5 143L41 136L108 137L134 144ZM164 145L203 131L289 133L321 142Z" stroke="none" fill="#417855"/>
-	<path d="M82 61L102 52M121 39Q139 14 156 16M208 93L221 88M44 84L52 79" stroke="#e4ea95" stroke-width="5"/>
+	<path d="M82 61L102 52M121 39Q139 14 156 16M208 93L221 88M44 84L52 79" stroke="#f2fa81" stroke-width="5"/>
 	</g>
 	""",1.25)
 	v._svg("silo",104,186,"""
-	<path d="M16 45Q14 5 54 7C91 6 96 35 91 48L89 179Q51 186 14 179Z" fill="#e1ae76" stroke="#78514a" stroke-width="3"/>
+	<path d="M16 45Q14 5 54 7C91 6 96 35 91 48L89 179Q51 186 14 179Z" fill="#e1ae76" stroke="#583743" stroke-width="4.2"/>
 	<path d="M39 48Q62 51 89 45L89 179L70 178L68 53L57 54L56 179L39 179Z" fill="#f3d9a1" stroke="none"/>
 	<path d="M16 45L38 49L38 178L16 178Z" fill="#b27856" stroke="none"/>
-	<path d="M7 43Q14 7 53 4Q91 5 98 43Q58 54 7 43Z" fill="#547587" stroke="#415865" stroke-width="4"/>
+	<path d="M7 43Q14 7 53 4Q91 5 98 43Q58 54 7 43Z" fill="#547587" stroke="#34405a" stroke-width="4.2"/>
 	<path d="M49 6Q87 8 95 39L73 42Q70 14 49 6Z" fill="#a4bdc4" stroke="none"/>
 	<path d="M18 84Q54 93 86 84M18 136Q54 145 86 136" stroke="#846953" stroke-width="5"/>
 	<path d="M55 25V181M74 31V180M55 48L74 51M55 69L74 69M55 86L74 86M55 106L74 106M55 124L74 124M55 146L74 145M55 165L74 164" stroke="#566571" stroke-width="3"/>
@@ -958,13 +962,14 @@ func prepare(v):
 	</g>
 	""",1.0)
 	v._svg("sheep",130,98,"""
-	<path d="M33 59L31 84H41L46 58M76 58L79 84L87 83L87 59" stroke="#554653" stroke-width="4" fill="#544e53"/>
-	<path d="M16 49Q0 24 31 24Q37 2 58 16Q81 -1 90 20Q114 18 105 53Q111 71 87 70Q74 86 61 71Q38 81 31 65Q10 70 16 49Z" stroke="#615659" stroke-width="4" fill="#fff5c9"/>
-	<path d="M17 49Q45 57 50 47Q73 59 89 43L97 65Q80 66 70 72Q43 69 31 62Q13 68 17 49Z" stroke="none" fill="#d0c595"/>
-	<path d="M96 27Q111 22 118 45Q128 59 102 62Q85 63 89 39L75 41Q79 29 96 27Z" fill="#574651" stroke="#4a3c48" stroke-width="4"/>
-	<circle cx="106" cy="40" r="4" fill="#fff4c9" stroke="none"/>
-	<path d="M54 26Q71 9 81 26M30 35Q37 29 44 31M44 60L53 57" stroke="#fffef0" stroke-width="6"/>
-	<path d="M102 57Q109 58 113 53" stroke="#e9b092" stroke-width="2.5"/>
+	<path d="M33 59L31 84H41L46 58M76 58L79 84L87 83L87 59" stroke="#342e43" stroke-width="5" fill="#554460"/>
+	<path d="M16 49C3 38 14 22 28 24Q35 4 54 15Q79 -2 89 20Q114 18 105 53Q111 71 87 70Q74 86 61 71Q38 81 31 65Q10 70 16 49Z" stroke="#503c48" stroke-width="5.6" fill="#fff9dc"/>
+	<path d="M19 48Q40 56 48 45Q60 57 78 47L91 66Q85 63 80 69Q67 76 62 66Q41 81 32 61Q17 66 19 48Z" stroke="none" fill="#d7bb93"/>
+	<path d="M92 25Q112 20 120 44Q127 63 103 63Q81 66 85 43Q66 39 75 29Q81 26 92 25Z" fill="#58425b" stroke="#382d43" stroke-width="5"/>
+	<path d="M53 28Q66 13 77 25M27 37Q29 32 36 32" stroke="#ffffff" stroke-width="8"/>
+	<ellipse cx="105" cy="38" rx="8" ry="9" fill="#fff7df" stroke="none"/>
+	<circle cx="108" cy="39" r="4.3" fill="#2c253d" stroke="none"/>
+	<path d="M103 56Q110 58 115 52" stroke="#fbb6a5" stroke-width="3"/>
 	""",1.15)
 	v._svg("isle",432,88,"""
 	<path d="M3 83L69 63L121 57L146 36L173 36L213 15L237 6L298 40L323 44L349 67L411 75L429 83Z" fill="#699faa" stroke="#7ea7b0" stroke-width="2"/>
@@ -973,14 +978,14 @@ func prepare(v):
 	<path d="M17 83L395 82L424 83M84 87H163M224 87H342" stroke="#bbe2df" stroke-width="2"/>
 	""",1.0)
 	v._svg("wavelet",427,29,"""
-	<path d="M2 14L74 10L119 12Q151 10 174 7Q198 2 225 6L304 12L380 9L424 14L307 17L246 16L161 22L83 15Z" fill="#78e4d8" fill-opacity=".72" stroke="none"/>
+	<path d="M2 14L74 10L119 12Q151 10 174 7Q198 2 225 6L304 12L380 9L424 14L307 17L246 16L161 22L83 15Z" fill="#83f9e6" fill-opacity=".72" stroke="none"/>
 	<path d="M26 14L92 12M125 14C175 14 178 1 217 6L242 10M272 13L330 14M364 12H391" stroke="#faffde" stroke-width="2.1"/>
-	<path d="M83 18H142M179 25L237 22L269 24M302 18L352 19" stroke="#126d92" stroke-opacity=".63" stroke-width="3"/>
+	<path d="M83 18H142M179 25L237 22L269 24M302 18L352 19" stroke="#1274a1" stroke-opacity=".63" stroke-width="3"/>
 	""",1.1)
 	v._svg("tussocks",339,63,"""
-	<path d="M2 12Q85 13 146 5L200 11L276 6L337 14Q230 15 215 24L228 20L222 27L207 23L112 24L120 18Z" fill="#f3e970" fill-opacity=".28" stroke="none"/>
+	<path d="M2 12Q85 13 146 5L200 11L276 6L337 14Q230 15 215 24L228 20L222 27L207 23L112 24L120 18Z" fill="#eff465" fill-opacity=".34" stroke="none"/>
 	<path d="M4 28L48 25L74 26M99 35L177 32M247 43L319 38" stroke="#fff9ba" stroke-width="3" stroke-opacity=".54"/>
-	<path d="M95 53L85 42L99 49L104 37L108 50L120 47L113 54ZM217 19L209 9L219 14L224 6L226 15L238 14L226 21Z" stroke="none" fill="#4a8f48" fill-opacity=".67"/>
+	<path d="M95 53L85 42L99 49L104 37L108 50L120 47L113 54ZM217 19L209 9L219 14L224 6L226 15L238 14L226 21Z" stroke="none" fill="#338445" fill-opacity=".8"/>
 	<path d="M86 58H133M231 22L241 21" stroke="#407648" stroke-width="2"/>
 	""",1.0)
 	v._svg("pinecrest",381,66,"""
@@ -989,15 +994,15 @@ func prepare(v):
 	""",1.0)
 
 	v._svg("cottage",151,110,"""
-	<path d="M9 49L45 16L98 31L141 43V100H9Z" fill="#eed8ac" stroke="#525b5d" stroke-width="2.5"/>
-	<path d="M85 50L113 18L141 44V101H85Z" fill="#fff3cd" stroke="#53616a" stroke-width="2"/>
+	<path d="M9 49L45 16L98 31L141 43V100H9Z" fill="#eed8ac" stroke="#414050" stroke-width="4.05"/>
+	<path d="M85 50L113 18L141 44V101H85Z" fill="#fff3cd" stroke="#414050" stroke-width="4.05"/>
 	<path d="M23 27V7H35V32Z" fill="#c96546"/><path d="M20 6H38V12H20Z" fill="#cc8564"/>
-	<path d="M2 50L32 16H114L84 51Z" fill="#438793" stroke="#3a555e" stroke-width="3"/>
-	<path d="M5 45L33 13H114L146 48" stroke="#d36745" stroke-width="8"/>
+	<path d="M2 50L32 16H114L84 51Z" fill="#308ea1" stroke="#37445a" stroke-width="4.05"/>
+	<path d="M5 45L33 13H114L146 48" stroke="#ee6634" stroke-width="8"/>
 	<path d="M14 37L89 38M24 25H100" stroke="#d2e0cd" stroke-width="2"/>
 	<path d="M96 99V66H109V99ZM120 60H133V77H120ZM19 63H33V80H19ZM50 63H65V80H50Z" fill="#467584" stroke="#a67851" stroke-width="3"/>
 	<path d="M6 97H86V103H6ZM84 97H144V103H84Z" fill="#97694c"/>
-	<circle cx="113" cy="45" r="7" stroke="#50656e" fill="#80b4c6"/>
+	<circle cx="113" cy="45" r="7" stroke="#414050" stroke-width="4.05" fill="#80b4c6"/>
 	""")
 	v._svg("summit",540,211,"""
 	<path d="M3 210L71 136L86 137L147 59L177 83L222 43L238 46L280 4L322 43L369 108L410 75L471 150L487 145L537 211Z" fill="#91b5bd" stroke="#7ea7b0"/>
@@ -1009,13 +1014,15 @@ func prepare(v):
 	# Te same świerki z różnych planów. Obrys najjaśniejszych gałęzi
 	# łapie słońce od prawej. Trzy drzewa z przodu są jedną teksturą.
 	var fir="""
-	<path d="M27 150L42 146L45 145L45 89L56 93L55 145L70 150L51 149L43 152Z" fill="#613e34" stroke="#394a3e" stroke-width="1.8"/>
+	<path d="M29 149L44 144V92H57L56 143L69 148L48 150Z" fill="#613e34" stroke="#394a3e" stroke-width="3.5"/>
 	<path d="M52 124L54 124V146L57 148L51 146Z" fill="#ecaa63" stroke="none"/>
-	<path d="M49 2Q42 22 33 31L36 30Q33 41 22 49L31 49L17 68L23 67L10 83L25 81Q20 96 10 101L14 102Q12 111 2 117L17 118L6 131L23 128L18 134L38 131L45 136L54 132L75 135L69 129L97 132L85 116L96 118Q85 105 85 98L90 99Q78 87 76 77L91 79L80 66L84 66L72 49L80 50Q64 34 62 25L66 27Z" fill="#35765a" stroke="#28594b" stroke-width="2.5"/>
-	<path d="M49 5L44 36L31 49L42 45L33 59L42 58L21 80L33 74L22 98L29 98L9 115L26 112L17 128L30 124L35 115L42 118L64 105L62 123L79 126L71 120L88 128L70 130L72 133L54 130L45 134L39 129L21 132L24 126L9 130L20 116L5 116L17 102L13 101L27 80L13 81L27 65L21 67L34 47L25 48L38 28L38 22Z" fill="#235c4e" stroke="none"/>
-	<path d="M51 4L63 26L60 23L76 49L68 45L81 65L76 64L87 77L73 73L84 96L78 91L93 116L81 113L93 130L73 115L67 116L53 98L73 105L59 84L66 86L52 67L65 69L56 55L64 56L50 40L55 40L48 25Z" fill="#75a14e" stroke="none"/>
-	<path d="M50 8L52 25L58 34L56 24L61 27ZM65 49L71 61L67 58L78 70L71 67L62 56ZM74 88L72 93L84 108L80 96ZM51 66L45 75L51 74L58 80ZM37 94L30 106L42 101L52 94L45 96L47 91Z" fill="#c5db67" stroke="none"/>
-	<path d="M41 54L49 47L60 53M32 84L39 80L37 85L47 82M47 115L52 111L56 117M64 83L68 88" stroke="#22614e" stroke-width="2.4"/>
+	<path d="M50 4Q45 21 23 45L33 44Q28 61 13 75L24 74Q17 92 6 100L20 100Q14 118 3 126L24 125L21 130L42 128L48 135L57 129L78 132L75 124L97 127Q80 110 79 100L94 101Q75 79 74 71L86 74Q72 57 68 44L79 47Q55 18 50 4Z" fill="#288e61" stroke="#204c48" stroke-width="4"/>
+	<g stroke="none">
+	<path d="M48 18Q38 40 39 50L43 49L29 70L39 66L20 96L34 92L16 123L25 121L40 109L45 114L60 106L75 126L55 125L48 131L42 125L25 127L28 122L8 123Q20 106 23 97L12 97L28 71L18 72Q34 54 36 41L30 42Z" fill="#16715e"/>
+	<path d="M51 12L74 43L63 40L80 70L69 65L86 96L73 93L91 123L70 115L59 96L68 99L55 72L65 78L52 47L60 50Z" fill="#6fc347"/>
+	<path d="M51 14L62 30L55 27L57 42ZM64 52L71 64L62 59ZM70 76L79 90L68 85ZM76 103L86 118L74 114Z" fill="#b7ed57"/>
+	</g>
+	<path d="M32 44L42 39L48 44L58 41M24 74L40 68L46 74L58 69M20 100L34 93L43 98L54 93L64 97" stroke="#22614e" stroke-width="3"/>
 	"""
 	# Rozproszone światło redukuje kontrast lasu w głębi doliny.
 	v._svg("fir",100,153,_mist(fir))
@@ -1029,15 +1036,15 @@ func prepare(v):
 	v._svg("pines",326,245,cluster,1.15)
 	v._svg("pines_far",326,245,_mist(cluster),1.0)
 	v._svg("hay",164,101,"""
-	<g stroke="#a26938" stroke-width="2.4">
-	<path d="M99 35Q137 30 145 38Q166 55 156 85L145 96H82Z" fill="#dd9c3d"/>
-	<circle cx="95" cy="65" r="31" fill="#f3c459"/>
+	<g stroke="#975028" stroke-width="3.6">
+	<path d="M99 35Q137 30 145 38Q166 55 156 85L145 96H82Z" fill="#f29526"/>
+	<circle cx="95" cy="65" r="31" fill="#ffd14f"/>
 	<path d="M109 73Q101 88 86 79Q69 61 85 51Q105 41 110 61Q107 76 94 72Q88 69 91 61" stroke="#bb813d"/>
-	<path d="M41 8Q79 0 101 10Q132 38 114 76L95 95H42Z" fill="#d89137"/>
+	<path d="M41 8Q79 0 101 10Q132 38 114 76L95 95H42Z" fill="#ed8222"/>
 	<path d="M56 8Q94 5 103 13L115 35L107 32L110 42L85 27Z" stroke="none" fill="#fcb944"/>
 	<path d="M79 71L112 78L94 94L53 94Z" fill="#bb6532" stroke="none"/>
 	<path d="M73 9L90 17L76 16M86 35L114 42M85 70L101 71" stroke="#f8c35d" stroke-width="4"/>
-	<ellipse cx="46" cy="51" rx="43" ry="44" fill="#ffda67"/>
+	<ellipse cx="46" cy="51" rx="43" ry="44" fill="#ffe85a"/>
 	<path d="M50 86Q14 79 15 51Q19 15 52 16Q91 22 74 61Q60 82 35 70Q17 52 36 34Q53 23 62 45Q64 58 47 60L45 49"/>
 	</g>
 	<path d="M81 14Q96 29 96 54L93 78M113 79H129M32 13L29 6M66 81L69 91" stroke="#955631" stroke-width="3"/>
@@ -1045,26 +1052,26 @@ func prepare(v):
 	<path d="M26 26L21 23M65 36L74 33M15 66L30 65M86 71L80 64" stroke="#fff1a7" stroke-width="4"/>
 	""")
 	v._svg("flowers",134,85,"""
-	<g stroke="#588344" stroke-width="3">
+	<g stroke="#31603e" stroke-width="3.45">
 	<path d="M29 80L24 40M75 81L65 23M97 80L117 47"/>
 	<path d="M69 62Q45 57 42 39Q65 44 69 62Q75 43 90 43Q87 62 69 62ZM102 70Q100 56 85 55Q86 68 102 70Q113 57 129 63Q115 74 102 70ZM29 68L8 54Q8 68 29 68L46 58Q43 69 29 68Z" fill="#7ea647" stroke-width="1.5"/>
 	</g>
-	<path d="M44 26L48 21L44 13L50 12L56 5L63 9L69 2L74 9L82 7L81 14L86 21L79 27L81 35L73 36L67 44L61 39L52 43L51 35L44 34Z" fill="#ffda3d" stroke="#cf7428"/>
-	<g fill="#ffba32" stroke="#c57923"><circle cx="23" cy="37" r="16"/><circle cx="115" cy="39" r="13"/></g>
+	<path d="M44 26L48 21L44 13L50 12L56 5L63 9L69 2L74 9L82 7L81 14L86 21L79 27L81 35L73 36L67 44L61 39L52 43L51 35L44 34Z" fill="#ffda3d" stroke="#98401e" stroke-width="3.45"/>
+	<g fill="#ffba32" stroke="#94442d" stroke-width="3.45"><circle cx="23" cy="37" r="16"/><circle cx="115" cy="39" r="13"/></g>
 	<g fill="#78442c" stroke="#ef7f29" stroke-width="4"><circle cx="23" cy="37" r="10"/><circle cx="64" cy="22" r="13"/><circle cx="115" cy="39" r="8"/></g>
 	""")
 	v._svg("stones",216,97,"""
-	<path d="M1 89L18 62L69 56L87 77L55 96Z M64 94L57 49L72 26L114 15L162 46L165 89Z M152 93L166 65L192 63L214 76L208 95Z" fill="#b79973" stroke="#806d60"/>
+	<path d="M1 89L18 62L69 56L87 77L55 96Z M64 94L57 49L72 26L114 15L162 46L165 89Z M152 93L166 65L192 63L214 76L208 95Z" fill="#b79973" stroke="#624e53" stroke-width="3.2"/>
 	<path d="M74 26L114 15L161 46L102 52L57 49ZM4 88L18 62L67 57L42 76ZM154 90L166 65L193 63L184 76Z" fill="#ead2a0" stroke="none"/>
 	<path d="M104 52L160 46L164 89L127 92ZM53 93L69 61L76 89L65 94ZM188 96L192 83L214 76L208 95Z" fill="#937562" stroke="none"/>
-	<path d="M39 59L24 32L43 44L51 14L57 42L69 33L60 57Z" fill="#7d9d5a" stroke="#5d7946"/>
+	<path d="M39 59L24 32L43 44L51 14L57 42L69 33L60 57Z" fill="#7d9d5a" stroke="#3f6a4b" stroke-width="3.2"/>
 	""")
 	v._svg("trawler",258,156,"""
-	<path d="M28 117L10 97L101 102L247 82L218 129L173 145L52 144Z" fill="#cb5540" stroke="#655451" stroke-width="3"/>
+	<path d="M28 117L10 97L101 102L247 82L218 129L173 145L52 144Z" fill="#e74635" stroke="#41374b" stroke-width="5"/>
 	<path d="M32 117L204 108L235 98L243 89L100 105L20 102Z" fill="#fcf5cb" stroke="none"/>
-	<path d="M22 96H59V51L129 48L145 94L95 100Z" fill="#efe9c7" stroke="#4c6571" stroke-width="3"/>
-	<path d="M68 63H86V79H68ZM95 63H111V78H95ZM119 62H126L132 77H119Z M45 42H132V53L45 56Z" fill="#3c7287" stroke="#395f71"/>
-	<path d="M91 46L89 4L220 88M176 93L176 31L225 85M38 104V76L58 73" stroke="#42616d" stroke-width="3"/>
+	<path d="M22 96H59V51L129 48L145 94L95 100Z" fill="#efe9c7" stroke="#343e5c" stroke-width="5"/>
+	<path d="M68 63H86V79H68ZM95 63H111V78H95ZM119 62H126L132 77H119Z M45 42H132V53L45 56Z" fill="#2d6c8c" stroke="#343e5c" stroke-width="5"/>
+	<path d="M91 46L89 4L220 88M176 93L176 31L225 85M38 104V76L58 73" stroke="#373c5a" stroke-width="5"/>
 	<path d="M88 7L61 12L88 18Z" fill="#d74e38" stroke="#9e5536"/>
 	<circle cx="60" cy="113" r="12" stroke="#fff7db" stroke-width="5"/><circle cx="158" cy="110" r="12" stroke="#fff7db" stroke-width="5"/>
 	<path d="M2 142L42 140L202 145L253 139M42 152H179" stroke="#edf9ef" stroke-width="5"/>
@@ -1130,7 +1137,7 @@ func prepare(v):
 
 func _mist(svg:String) -> String:
 	# Zamiana palety tylko podczas przygotowania ilustracji.
-	var fog=svg.replace("#35765a","#58927a").replace("#28594b","#477d73")
-	fog=fog.replace("#235c4e","#457e72").replace("#22614e","#4b8476")
-	fog=fog.replace("#75a14e","#83b56c").replace("#c5db67","#b8d97f")
+	var fog=svg.replace("#288e61","#58927a").replace("#204c48","#477d73")
+	fog=fog.replace("#16715e","#457e72").replace("#22614e","#4b8476")
+	fog=fog.replace("#6fc347","#83b56c").replace("#b7ed57","#b8d97f")
 	return fog.replace("#613e34","#605e53").replace("#394a3e","#406053")

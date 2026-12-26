@@ -8,6 +8,32 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 13 • kreskówkowa obsada
+
+Dziesięciu bossów dostało nowe sylwetki. Charakter widać nawet w małym kółku na dole ekranu. Pan Słoma ma guzik zamiast oka, Dziad Borowy marszczy liściaste brwi, a Baron Kieł zerka przez monokl. W grze łopaty Dona Śmigła obracają się osobno poniżej oczu.
+
+| Pan Słoma | Don Śmigło | Dziad Borowy | Kapitan Mewa | Kraken |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Pan Słoma](game/art/foe0.webp) | ![Don Śmigło](game/art/foe1.webp) | ![Dziad Borowy](game/art/foe2.webp) | ![Kapitan Mewa](game/art/foe3.webp) | ![Kraken](game/art/foe4.webp) |
+| **Baron Głaz** | **Faraon Piachu** | **Pan Wąs** | **Baron Kieł** | **Król Lodowca** |
+| ![Baron Głaz](game/art/foe5.webp) | ![Faraon Piachu](game/art/foe6.webp) | ![Pan Wąs](game/art/foe7.webp) | ![Baron Kieł](game/art/foe8.webp) | ![Król Lodowca](game/art/foe9.webp) |
+
+Na czterech pocztówkach kurczak biegnie, zerka z rampy, dogania bociany i salutuje na biegunie. Na trasie bliższe drzewa, owce, domy i żagle mają wyraźniejsze kontury. Przyciski i zegary używają tej samej palety co ilustracje. Sterowanie, balans i format zapisów pozostały jak w v12.
+
+### Jak edytować przeciwników
+
+Kształty i kolory są zapisane jako krzywe i wypełnienia SVG w [FarmRivals.gd](game/tests/ink/FarmRivals.gd), [SouthRivals.gd](game/tests/ink/SouthRivals.gd) i [Walrus.gd](game/tests/ink/Walrus.gd). Pole rysunku ma 260 × 320 jednostek. [Skrypt przygotowujący tekstury](game/tests/bake_rivals.gd) skaluje je trzykrotnie i zapisuje bezstratne pliki WebP. W grze jedna tekstura wystarcza do wyświetlenia całej sylwetki, portretu oraz odłamków po trafieniu.
+
+Pierwsze polecenie przebuduje wszystkie dziesięć plików po zmianie rysunków. Drugie odświeży import. W trzecim skrypt sprawdzi wymiary i przezroczyste marginesy bez zapisu.
+
+```sh
+godot --headless --path game --script res://tests/bake_rivals.gd -- --write
+godot --headless --path game --import
+godot --headless --path game --script res://tests/bake_rivals.gd
+```
+
+W [FlightView.gd](game/FlightView.gd) każdy wpis w `FACES` podaje środek i promień portretu. Przy zmianie położenia twarzy sprawdź też, czy odległość w kółku zostawia odsłonięte oczy. Położenie portretu nie zmienia strefy trafienia.
+
 ## Wersja 12 • warsztat, trasa i przeciwnicy
 
 Zajrzyj do szkicownika na drewnianym blacie. W katalogu części leżą na papierze technicznym, a plan lotu pokazuje portret odkrytego celu. Kurczak dostał cztery nowe ilustracje, od pierwszej próby na farmie po finał na biegunie.

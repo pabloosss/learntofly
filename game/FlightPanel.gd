@@ -2,10 +2,10 @@ extends RefCounted
 
 ## Wskaźniki w układzie 1280 × 800. Obudowy, emalie i nadruki trafiają do
 ## pamięci raz, tylko wskazówki i odczyty zależą od klatki symulacji.
-const INK=Color("#162e39")
-const PETROL=Color("#234859")
+const INK=Color("#211935")
+const PETROL=Color("#275399")
 const IVORY=Color("#fffae5")
-const HONEY=Color("#ffce69")
+const HONEY=Color("#ffce37")
 const RED=Color("#b83027")
 const GREEN=Color("#146653")
 const SPEED=Vector2(1184,709)
@@ -14,10 +14,10 @@ const PITCH=Vector2(912,719)
 func prepare(v):
 	v._svg("ticket",218,114,"""
 	<path d="M5 10L207 7L213 89L193 109L8 111Z" fill="#183641" opacity=".27" stroke="none"/>
-	<path d="M5 6L206 3L210 84L191 103L5 106Z" fill="#deb069" stroke="#483a31" stroke-width="2.6"/>
-	<path d="M5 4L207 4L209 79L189 101L6 102Z" fill="#fff3d4" stroke="#303a38" stroke-width="2.6"/>
-	<path d="M7 6H205L206 61H7Z" fill="#214557" stroke="none"/>
-	<path d="M8 7H205L205 16L8 39Z" fill="#386879" stroke="none"/>
+	<path d="M5 6L206 3L210 84L191 103L5 106Z" fill="#deb069" stroke="#211935" stroke-width="2.6"/>
+	<path d="M5 4L207 4L209 79L189 101L6 102Z" fill="#fff4c9" stroke="#211935" stroke-width="2.6"/>
+	<path d="M7 6H205L206 61H7Z" fill="#204888" stroke="none"/>
+	<path d="M8 7H205L205 16L8 39Z" fill="#3075c4" stroke="none"/>
 	<path d="M8 63H206" stroke="#d59b52" stroke-width="3"/>
 	<path d="M190 101L187 82L209 79" fill="#f3c26b" stroke="#83683d"/>
 	<path d="M22 48V18L41 26L22 34" fill="#ff7051" stroke="#fff5c9" stroke-width="3"/>
@@ -27,9 +27,9 @@ func prepare(v):
 	""")
 	v._svg("goal_note",404,96,"""
 	<path d="M5 9H400V83L373 91H9Z" stroke="none" fill="#183942" opacity=".32"/>
-	<path d="M4 5L399 4L396 82L361 83L359 80L327 84L9 86Z" fill="#fff3d6" stroke="#23353c" stroke-width="3"/>
-	<path d="M6 7L397 6V40H8Z" fill="#234859" stroke="none"/>
-	<path d="M7 8L396 7V14L8 24Z" fill="#366376" stroke="none"/>
+	<path d="M4 5L399 4L396 82L361 83L359 80L327 84L9 86Z" fill="#fff3d6" stroke="#211935" stroke-width="3"/>
+	<path d="M6 7L397 6V40H8Z" fill="#275399" stroke="none"/>
+	<path d="M7 8L396 7V14L8 24Z" fill="#3481cb" stroke="none"/>
 	<path d="M9 42L395 41" stroke="#e5b35b" stroke-width="3"/>
 	<circle cx="31" cy="24" r="13" fill="#f6cf73" stroke="#152f38"/>
 	<circle cx="31" cy="24" r="8" fill="#ca5038" stroke="#fffbe0" stroke-width="2.6"/>
@@ -39,30 +39,23 @@ func prepare(v):
 	v._svg("panel",440,128,"""
 	<path d="M4 133L16 91Q26 39 61 36L191 33L250 10L431 1L447 142Z" fill="#1e3037" stroke-width="4"/>
 	<path d="M10 133L22 91Q31 44 66 44L198 39L252 16L431 6L440 135Z" fill="#a16b37" stroke="#ffe0a2" stroke-width="4"/>
-	<path d="M23 127L31 92Q35 55 73 52L193 47L281 18L428 12L438 136Z" fill="#315965" stroke="#1b343c" stroke-width="4"/>
-	<path d="M54 71L283 56L280 123H54Z" fill="#234551" stroke="none"/>
-	<path d="M50 74L247 60L228 120L107 117Z" fill="#284c59" stroke="none"/>
-	<path d="M125 85H263V116H125Z" fill="#132f39" stroke="#8ba598" stroke-width="1.5"/>
+	<path d="M23 127L31 92Q35 55 73 52L193 47L281 18L428 12L438 136Z" fill="#3176af" stroke="#211935" stroke-width="4"/>
+	<path d="M54 71L283 56L280 123H54Z" fill="#273470" stroke="none"/>
+	<path d="M50 74L247 60L228 120L107 117Z" fill="#234689" stroke="none"/>
+	<path d="M125 85H263V116H125Z" fill="#1c1c42" stroke="#8ba598" stroke-width="1.5"/>
 	<path d="M137 77H248" stroke="#99b7ac"/>
 	""")
-	# Mosiężna obręcz z ciemnym rantem, światłem od góry i śrubami.
+	# Trzy płaskie kolory metalu i światło z lewej strony obręczy.
 	v._svg("ring",192,192,"""
-	<defs>
-	<linearGradient id="rim" x1="0" x2="0.6" y1="0" y2="1">
-	<stop offset="0" stop-color="#fff5c1"/><stop offset=".32" stop-color="#eaa94c"/>
-	<stop offset=".62" stop-color="#ffe4a0"/><stop offset=".86" stop-color="#bc7332"/><stop offset="1" stop-color="#985430"/>
-	</linearGradient>
-	</defs>
-	<circle cx="95" cy="99" r="92" fill="#14242c" opacity=".34" stroke="none"/>
-	<circle cx="96" cy="96" r="89" fill="#284653" stroke="#162b36" stroke-width="4"/>
-	<circle cx="96" cy="96" r="83" fill="url(#rim)" stroke="#8e6034" stroke-width="2"/>
-	<path d="M32 46A81 81 0 0 1 159 45" stroke="#fff3bf" stroke-width="3.3"/>
-	<path d="M31 143A81 81 0 0 0 160 145" stroke="#9b5b2b" stroke-width="3"/>
-	<circle cx="96" cy="96" r="76" fill="#162e39" stroke="#75472d" stroke-width="2"/>
-	<circle cx="96" cy="96" r="71" fill="#ffefc7" stroke="#fffae5" stroke-width="2"/>
-	<circle cx="96" cy="96" r="69" fill="#fff6dc" stroke="#eed9ac" stroke-width="3"/>
-	<path d="M33 87Q42 36 95 31Q56 42 46 86Z" fill="white" opacity=".5" stroke="none"/>
-	<g fill="#e1d3ac" stroke="#21333a" stroke-width="1.9">
+	<circle cx="95" cy="99" r="92" fill="#221939" opacity=".38" stroke="none"/>
+	<circle cx="96" cy="96" r="89" fill="#f89414" stroke="#211935" stroke-width="6"/>
+	<path d="M11 91A85 85 0 0 1 181 91L157 143H35Z" fill="#ffce39" stroke="none"/>
+	<path d="M29 48A83 83 0 0 1 102 13M119 16L128 19" stroke="#fff9af" stroke-width="6"/>
+	<path d="M31 143A81 81 0 0 0 160 145" stroke="#da5816" stroke-width="6"/>
+	<circle cx="96" cy="96" r="74" fill="#ffebae" stroke="#211935" stroke-width="5"/>
+	<circle cx="96" cy="99" r="68" fill="#fffcdf" stroke="none"/>
+	<path d="M33 87Q42 36 95 31Q56 42 46 86Z" fill="white" opacity=".65" stroke="none"/>
+	<g fill="#fff999" stroke="#211935" stroke-width="2.8">
 	<circle cx="37" cy="37" r="4.3"/><circle cx="155" cy="37" r="4.3"/><circle cx="155" cy="155" r="4.3"/><circle cx="37" cy="155" r="4.3"/>
 	<path d="M35 39L39 35M153 35L157 39M153 157L157 153M35 153L39 157"/>
 	</g>""",2.0)
@@ -77,7 +70,7 @@ func prepare(v):
 	<circle cx="48" cy="48" r="46.5" stroke="#1d353e" stroke-width="3.5"/>
 	""",2.0)
 	v._svg("badge",118,46,"""
-	<path d="M6 5H111L116 11L113 41H4L2 12Z" fill="#183542" stroke="#142a32" stroke-width="3"/>
+	<path d="M6 5H111L116 11L113 41H4L2 12Z" fill="#211935" stroke="#211935" stroke-width="3"/>
 	<path d="M6 13L9 9L108 8L111 12" stroke="#59818c"/>
 	<path d="M5 41H113" stroke="#f6c271" stroke-width="3"/>
 	""")
@@ -124,7 +117,7 @@ func _fuel(v,mode):
 			v._poly([x,782,x+6,772,x,762,x+6,762,x+12,772,x+6,782],HONEY if f.charges else PETROL)
 		v._text("× "+str(f.charges),1054,781,25,IVORY,v.body,1)
 	else:
-		var col=Color("#65d6b7") if f.fuel>=.25 else Color("#ff7754")
+		var col=Color("#44efaa") if f.fuel>=.25 else Color("#ff7754")
 		if mode==2 and f.boost:col=HONEY
 		for i in 10:
 			var x=977+11*i
@@ -152,7 +145,7 @@ func instruments(v,speed,mode):
 			v._text(int(j*dial_max/24.0),SPEED.x+41*d.x,SPEED.y+6+41*d.y,17,INK,v.body,1)
 	v._move_canvas(SPEED.x,SPEED.y,(-.68+clampf(speed/dial_max,0,1)*1.36)*PI)
 	v._poly([-3,13,1,-63,5,13],Color("#4f352942"))
-	v._poly([-4,10,0,-62,4,10],Color("#e84d35"),Color("#842f25"),1.5)
+	v._poly([-4,10,0,-62,4,10],Color("#fa2949"),Color("#842f25"),1.5)
 	v._line(0,-46,1,-6,Color("#ffb684"),1.15)
 	v._reset()
 	v._dot(SPEED.x,SPEED.y,7,HONEY,INK,2.4)

@@ -111,7 +111,9 @@ func _fly(u, root, box: Rect2, title: String, cb: Callable, size: int) -> void:
 		icon.draw_line(Vector2(23,35),Vector2(29,41),Color("#183747"),2,true)
 	)
 	var text_x = dim + margin + 6
-	_row(u, button, title, Rect2(text_x, 0, box.size.x - text_x - margin, box.size.y), size, "marker", "#fff9db", "center")
+	var title_ink=_row(u, button, title, Rect2(text_x, 0, box.size.x - text_x - margin, box.size.y), size, "marker", "#fff9db", "center")
+	title_ink.add_theme_color_override("font_outline_color",Color("#211935"))
+	title_ink.add_theme_constant_override("outline_size",5)
 
 func _name(u, item) -> String:
 	var power = int(u.s.ench.get(item.id, 0))
@@ -360,7 +362,7 @@ func _plan(u) -> void:
 	var photo = u.paper(Rect2(45, 170, 459, 414), -6.3, "photo", "tape")
 	u.pic(photo, "running" if u.s.act == 1 else "oasis", Rect2(15, 17, 429, 308))
 	var shout = ["Sam widziałem.\nOn leci!", "Machaj do nich!", "A gdzie jest\nhamulec?", "Kto ostatni,\nten jajko!"][int(u.s.day - 1) % 4]
-	var lettering = u.txt(photo, shout, Rect2(24, 21, 223, 88), 34, "marker", "#fffdf9")
+	var lettering = u.txt(photo, shout, Rect2(25, 20, 179, 76), 29, "marker", "#fffdf9")
 	lettering.add_theme_color_override("font_outline_color", Color("#26303b"))
 	lettering.add_theme_constant_override("outline_size", 8)
 	lettering.rotation_degrees = -2
