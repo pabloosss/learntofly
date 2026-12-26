@@ -21,6 +21,8 @@ var full_lift = 0.0
 var control = 0.0
 var turn_time = 0.0
 var last_turn = 0.0
+var rapid_roll = 0.0
+var leveling = false
 var guidance = 0.0
 var impulse = 0.0
 var skip_count = 0
@@ -48,7 +50,8 @@ var vertical = 0.0
 var max_speed = 0.0
 var volume = 0.0
 var cooldown = 0.0
-var running = false
+var fireworks_lit = false
+var thrust_was_held = false
 var kicked = false
 var spent = false
 var sprung = false
@@ -192,9 +195,11 @@ func _thrust(dt, held, tapped):
 			cooldown = 0.22
 		f.boost = cooldown>0.0
 		return
-	if engine.mode == 2 and held:
-		running = true
-	if running or held:
+	# Tylko fajerwerki po odpaleniu palą się do końca.
+	if engine.mode == 2 and (tapped or (held and not thrust_was_held)):
+		fireworks_lit = true
+	thrust_was_held = held
+	if fireworks_lit or held:
 		var burn = minf(dt,f.fuel*volume)
 		f.fuel = maxf(0.0,f.fuel-burn/volume)
 		f.boost = true
@@ -208,29 +213,35 @@ func _turn_rate():
 	return deg_to_rad(spin*clampf(1.0+1.25*(0.9-ratio),0.70,1.75))
 
 func _pitch(dt,steer,level):
-	f.steering = mouse_pitch!=null or steer!=0 or level
+	# S wystarczy nacisnąć raz. Ręczna korekta przerywa wyrównanie.
+	var manual = mouse_pitch!=null or steer!=0.0
+	leveling = level or (leveling and not manual)
+	f.steering = manual or leveling
 	var before = f.trim
-	if level:
-		f.trim = 0.0
-		f.angle = 0.0
+	var rate_limit = _turn_rate()
+	if leveling or (mouse_pitch!=null and steer==0.0):
 		turn_time = 0.0
-		roll_arc = 0.0
-	elif mouse_pitch != null and steer==0.0:
-		turn_time = 0.0
-		var delta = angle_difference(f.trim,mouse_pitch)
-		var limit = _turn_rate()*dt
-		f.trim += clampf(delta*(1.0-exp(-dt*17.0)),-limit,limit)
-		if absf(delta) < deg_to_rad(0.6):f.trim = mouse_pitch
+		var target = 0.0 if leveling else mouse_pitch
+		var delta = angle_difference(f.trim,target)
+		var limit = (deg_to_rad(300.0) if leveling else rate_limit)*dt
+		var gain = 24.0 if leveling else 17.0
+		f.trim += clampf(delta*(1.0-exp(-dt*gain)),-limit,limit)
+		if absf(delta)<deg_to_rad(0.35):f.trim = target
+		if leveling:roll_arc = 0.0
 	elif steer != 0.0:
 		if signf(steer)!=signf(last_turn):turn_time = 0.0
 		turn_time += dt
-		var rate = lerpf(deg_to_rad(49.0),_turn_rate(),smoothstep(0.085,0.34,turn_time))
+		var rate = lerpf(deg_to_rad(49.0),rate_limit,smoothstep(0.06,0.39,turn_time))
 		f.trim += rate*dt*steer
 	else:
 		turn_time = 0.0
 	f.trim = wrapf(f.trim,-PI,PI)
-	if not level and not sliding and not submerged:
-		var change = angle_difference(before,f.trim)
+	var change = angle_difference(before,f.trim)
+	# Po puszczeniu klawisza dziób trzyma zadany kąt, ale skrzydło
+	# stopniowo odzyskuje sterowność. Mysz ma identyczną charakterystykę.
+	var spin = smoothstep(0.38,0.86,absf(change)/(rate_limit*dt)) if not leveling else 0.0
+	rapid_roll = lerpf(rapid_roll,spin,1.0-exp(-dt/(0.048 if spin>rapid_roll else 0.16)))
+	if not leveling and not sliding and not submerged:
 		# Liczymy pełny obrót od ostatniej zmiany kierunku. S nie nabija wyniku.
 		if change!=0.0:
 			if change*roll_arc < 0:roll_arc = 0.0
@@ -239,7 +250,9 @@ func _pitch(dt,steer,level):
 				f.spins += 1
 				f.spin_flash = 1.15
 				roll_arc -= signf(roll_arc)*TAU
-	f.angle = lerp_angle(f.angle,f.trim,1.0-exp(-dt*22)) if time_air<0.24 and not f.steering else f.trim
+	# Wyrównaj kąt po zejściu z rampy także przy wciśniętym sterze.
+	f.angle = wrapf(rotate_toward(f.angle,f.trim,deg_to_rad(300.0)*dt),-PI,PI)
+	if is_zero_approx(f.trim):leveling = false
 	last_turn = steer
 	aid_delay = 1.35 if f.steering else maxf(0.0,aid_delay-dt)
 
@@ -250,9 +263,11 @@ func _guide(dt,enemy):
 		if eta<5.0 and f.y>enemy.h*0.65:
 			var need = (enemy.h*0.53-f.y)/maxf(0.23,eta)
 			correction = clampf(need-(air_y-fall),-f.vx*0.52,0.0)
-	guidance = lerpf(guidance,correction,1.0-exp(-dt/0.18))
-	if aid_delay>0.0 or absf(f.trim)>0.001:guidance=0.0
-	f.guided = guidance < -0.5
+	# Przejęcie steru wygasza korektę bez skoku składowej pionowej.
+	var manual = aid_delay>0.0 or absf(f.trim)>0.001
+	guidance = lerpf(guidance,correction,1.0-exp(-dt/(0.075 if manual else 0.18)))
+	if manual and absf(guidance)<0.001:guidance = 0.0
+	f.guided = not manual and guidance < -0.5
 
 func _glide(dt,enemy,held,tapped):
 	impulse = 0.0
@@ -281,11 +296,11 @@ func _glide(dt,enemy,held,tapped):
 	f.drag_pct = 100.0*(1.0-exp(-resistance))
 	speed *= exp(-dt*resistance)
 	speed += diving*(8.2 + 0.26*maxf(0.0,fall))*dt
-	# W szybkim obrocie maszyna zachowuje rozpęd. Po puszczeniu
-	# steru skrzydło przejmuje strugę i łapie kierunek dzioba.
-	var roll_rate = absf(last_turn)*smoothstep(0.12,0.33,turn_time)
-	var coupling = control*lerpf(1.0,0.045,roll_rate)
-	heading += slip*(1.0-exp(-dt*coupling))
+	# Ograniczony skręt wektora lotu zamiast nagłej zmiany kierunku
+	# przy dużym kącie między dziobem i torem lotu.
+	var max_turn = deg_to_rad(142.0+68.0*wing_grade)
+	var turn = slip*(1.0-exp(-dt*control))
+	heading += max_turn*dt*tanh(turn/(max_turn*dt))*lerpf(1.0,0.06,rapid_roll)
 	velocity = Vector2.from_angle(heading)*speed
 	# Odwzorowanie krzywej nośności oryginalnego wskaźnika. Nawet przy
 	# umiarkowanym nadmiarze prędkości skrzydło odzyskuje część nośności.
@@ -303,8 +318,8 @@ func _glide(dt,enemy,held,tapped):
 		lift = maxf(lift,prop)
 	fall *= exp(-dt*(0.085+0.495*lift))
 	fall += dt*gravity_pull
-	if impulse>0.0 and absf(pitch)<0.17:
-		fall -= impulse*0.125
+	if impulse>0.0:
+		fall -= impulse*0.125*(1.0-smoothstep(0.115,0.225,absf(pitch)))
 	f.vx = velocity.x
 	air_y = velocity.y
 	f.stall = lift<0.44 and fall>1.0 and not f.boost
@@ -330,13 +345,16 @@ func _bounce(jump,retained):
 	guidance = 0.0
 	f.trim = 0.0
 	f.angle = 0.0
+	rapid_roll = 0.0
+	turn_time = 0.0
+	leveling = false
 	f.y = 0.06
 	f.stall = false
 	roll_arc = 0.0
 
 func _touch_down():
 	f.y = 0.0
-	var water = (f.act == 1 and f.x>2120.0 and f.x<3890.0) or (f.act==2 and f.foes.is_empty() and f.x/f.goal<0.52)
+	var water = DATA.over_water(f.act,f.x,f.goal,not f.foes.is_empty())
 	var incidence = rad_to_deg(atan2(-f.vy,absf(f.vx)))
 	if water:
 		f.splash = 0.65
@@ -401,6 +419,7 @@ func _slide(dt,steer,held,level):
 		_end()
 
 func step(dt, steer=0.0, held=false, tapped=false, kick=false, level=false):
+	if dt<=0.0:return
 	if f.over:
 		f.crash += dt
 		return
@@ -413,11 +432,11 @@ func step(dt, steer=0.0, held=false, tapped=false, kick=false, level=false):
 			kicked = true
 			f.kicked = true
 		f.vx = (launch + (car.kick * buffs.speed / 3.6 if kicked else 0.0)) * f.ramp
-		f.angle = lerpf(-0.25,0.26,pow(f.ramp,4))
+		var track = lerpf(-0.25,0.26,pow(f.ramp,4))
+		f.angle = lerp_angle(track,atan2(vertical,f.vx),smoothstep(0.82,1.0,f.ramp))
 		if f.ramp >= 1.0:
 			fall = -vertical
 			f.vy = vertical
-			f.angle = atan2(f.vy,f.vx)
 		f.speed = Vector2(f.vx,f.vy).length()
 		f.power = impact_power()
 		altitude = f.start_h

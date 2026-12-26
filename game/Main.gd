@@ -25,10 +25,12 @@ var queued_kick=false
 var queued_level=false
 var quick_turn=0
 var pointer_flight=false
+var requested_pitch=null
+var pointer_last=Vector2.ZERO
 var air_noise
 var saving=true
 var load_issue=false
-var engine_noise=0.0
+var motor_noise
 
 func initial():
 	return {"version":1,"act":1,"day":1,"cash":0,"xp":0,"bp":0,"cleared":0,"damage":0,"record":0.0,
@@ -201,10 +203,12 @@ func after_results():
 	go("ending" if s.epilogue else "work")
 
 func _clear():
-	if is_instance_valid(air_noise):
-		air_noise.stop()
-		air_noise.queue_free()
-		air_noise=null
+	for loop in [air_noise,motor_noise]:
+		if is_instance_valid(loop):
+			loop.stop()
+			loop.queue_free()
+	air_noise=null
+	motor_noise=null
 	for c in get_children():
 		if c is AudioStreamPlayer:continue
 		remove_child(c)
@@ -321,7 +325,7 @@ func _help():
 		["Cel","Rozbij po kolei siedem przeszkód i doleć do oazy. Pokonane cele znikają na stałe."],
 		["A / D    S","A podnosi dziób, D opuszcza. Przytrzymaj, żeby zrobić obrót o 360°. Puść, by zachować kąt. S wyrównuje."],
 		["Mysz","Przytrzymaj lewy przycisk. Wskaż kierunek dookoła kurczaka. Prawy przycisk wyrównuje."],
-		["Spacja","Dopalacz dozowany przytrzymaj, ciągły odpal raz. Przy impulsowym naciskaj osobno dla każdego ładunku."],
+		["Spacja","Trzymaj, żeby lecieć na rakiecie. Fajerwerki palą się do końca. Każdy impuls wymaga osobnego naciśnięcia."],
 		["E","W aktywnych pojazdach wciśnij na końcu rampy, gdy pojawi się zielone pole."],
 		["Siła","Portret u dołu wskazuje cel. Zielona obwódka oznacza gotowość. W kampanii słabszy cios też zostawia ślad."],
 		["Esc","Pauza w locie solo. W LAN czas płynie dalej. F wysyła partnerowi porcję paliwa."]]
@@ -348,9 +352,10 @@ func _launch():
 	queued_level=false
 	quick_turn=0
 	pointer_flight=false
-	engine_noise=0.0
+	requested_pitch=null
 	if s.audio:
-		air_noise=wind_player()
+		air_noise=flight_loop("wind")
+		if sim.f.mode!=0:motor_noise=flight_loop("motor")
 	btn(self,"Esc",Rect2(1176,15,85,49),_pause,29,"tab")
 	team.flight_ui(self)
 	sound("start")
@@ -360,8 +365,11 @@ func _pause():
 	pointer_flight=false
 	queued_level=false
 	quick_turn=0
-	if is_instance_valid(air_noise) and not team.online():
-		air_noise.stream_paused=not is_instance_valid(pause_layer)
+	queued_press=false
+	queued_kick=false
+	if not team.online():
+		for loop in [air_noise,motor_noise]:
+			if is_instance_valid(loop):loop.stream_paused=not is_instance_valid(pause_layer)
 	if is_instance_valid(pause_layer):
 		pause_layer.queue_free()
 		pause_layer=null
@@ -376,6 +384,7 @@ func _input(ev):
 	if page!="flight" or is_instance_valid(pause_layer) or sim.f.over:return
 	if ev is InputEventMouseButton:
 		if ev.button_index==MOUSE_BUTTON_LEFT:
+			requested_pitch=null
 			pointer_flight=ev.pressed and not Rect2(1156,0,124,85).has_point(get_local_mouse_position())
 		elif ev.button_index==MOUSE_BUTTON_RIGHT and ev.pressed:
 			queued_level=true
@@ -393,7 +402,7 @@ func _physics_process(dt):
 	if is_instance_valid(pause_layer) and not team.online():return
 	var up=Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
 	var down=Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_DOWN)
-	var boost=Input.is_key_pressed(KEY_SPACE)
+	var boost=Input.is_key_pressed(KEY_SPACE) and not is_instance_valid(pause_layer)
 	var step_before=sim.hits
 	var was_over=sim.f.over
 	var ramp=sim.f.ramp
@@ -403,16 +412,23 @@ func _physics_process(dt):
 	var level_now=queued_level or Input.is_key_pressed(KEY_S)
 	sim.mouse_pitch=null
 	if pointer_flight and not level_now and ramp>=1.0 and not sim.submerged:
-		var offset=get_local_mouse_position()-view.actor
-		if offset.length_squared()>32.0*32.0:
-			sim.mouse_pitch=atan2(-offset.y,offset.x)
-			if absf(sim.mouse_pitch)<deg_to_rad(1.0):sim.mouse_pitch=0.0
+		# Nieruchomy kursor trzyma wybrany kąt, nawet gdy przesuwa się kamera.
+		var cursor=get_local_mouse_position()
+		if requested_pitch==null or cursor.distance_squared_to(pointer_last)>1:
+			var offset=cursor-view.actor
+			if offset.length_squared()>32.0*32.0:
+				requested_pitch=atan2(-offset.y,offset.x)
+				if absf(requested_pitch)<deg_to_rad(1.0):requested_pitch=0.0
+			else:
+				requested_pitch=null
+			pointer_last=cursor
+		sim.mouse_pitch=requested_pitch
 	sim.f.pointer=sim.mouse_pitch
 	var old_skip=sim.skip_count
 	var was_diving=sim.submerged
 	var old_spins=sim.f.spins
 	var was_soft=sim.f.soft
-	sim.step(dt,steer,boost or queued_press,queued_press,queued_kick,level_now)
+	sim.step(dt,steer,boost,queued_press,queued_kick,level_now)
 	queued_level=false
 	quick_turn=0
 	if sim.skip_count>old_skip or sim.submerged and not was_diving:sound("water")
@@ -420,19 +436,21 @@ func _physics_process(dt):
 	if sim.f.soft and not was_soft:sound("land")
 	if is_instance_valid(air_noise):
 		var airspeed=Vector2(sim.f.vx,sim.f.vy).length()
-		var gust=clampf((airspeed-5.0)/64.0,0.0,1.0)
-		var db=-54.0 if sim.f.over or sim.sliding else lerpf(-31.0,-13.0,sqrt(gust))
+		var gust=clampf((airspeed-5.0)/86.0,0.0,1.0)
+		var dive=smoothstep(1.2,28,-sim.f.vy)
+		var db=-63.0 if sim.f.over or sim.sliding or sim.submerged else lerpf(-32.0,-13.5,sqrt(gust))+2.0*dive
 		air_noise.volume_db = lerpf(air_noise.volume_db,db,1.0-exp(-dt*5.0))
-		air_noise.pitch_scale = 0.81 + 0.67*gust
-	if ramp>=1.0:queued_press=false
+		air_noise.pitch_scale = lerpf(air_noise.pitch_scale,.76+.64*gust+.13*dive,1.0-exp(-dt*7))
+		if is_instance_valid(motor_noise):
+			var active=sim.f.boost and not sim.f.over and not sim.submerged
+			var base=[1.0,.88,1.48,1.13][sim.f.mode]
+			motor_noise.pitch_scale=base+.23*gust
+			motor_noise.volume_db=lerpf(motor_noise.volume_db,-12.0 if active else -70.0,1.0-exp(-dt*(49 if active else 68)))
+	queued_press=false
 	queued_kick=false
 	if ramp<1.0 and sim.f.ramp>=1.0:sound("start")
 	if sim.hits>step_before:sound("smack")
 	if sim.f.over and not was_over and not sim.f.soft:sound("win" if sim.finish or sim.defeated else "smack")
-	engine_noise-=dt
-	if sim.f.boost and engine_noise<=0:
-		sound("engine")
-		engine_noise=0.23
 	team.tick(self,sim.f,dt)
 	view.queue_redraw()
 	if sim.f.over and sim.f.crash>=0.95:
@@ -525,7 +543,7 @@ func _unhandled_key_input(ev):
 				"prizes":go("results")
 				"results":after_results()
 				"flight":
-					if not is_instance_valid(pause_layer) and ev.keycode==KEY_SPACE:queued_press=true
+					if not is_instance_valid(pause_layer) and ev.keycode==KEY_SPACE and sim.f.ramp>=1:queued_press=true
 		KEY_E:
 			if page=="flight" and not is_instance_valid(pause_layer):queued_kick=true
 		KEY_F11:

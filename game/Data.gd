@@ -2,6 +2,15 @@ extends RefCounted
 
 const SPACE_HEIGHT = 1000
 const OASIS = 6000
+const SEA_START = 2120.0
+const SEA_END = 3890.0
+const ICE_START = 0.52
+
+# Ten sam brzeg dla kolizji, warstwy pod postacią i znaków na trasie.
+static func over_water(act, x, goal, has_foes):
+	if act==1:return x>SEA_START and x<SEA_END
+	return not has_foes and x<goal*ICE_START
+
 const FOES = [
 	{"index": 0, "name": "Pan Słoma", "x": 400, "h": 10, "power": 80, "cash": 75, "xp": 25, "bp": 5, "biome": "Farma i łąki"},
 	{"index": 1, "name": "Don Śmigło", "x": 720, "h": 12, "power": 120, "cash": 150, "xp": 50, "bp": 10, "biome": "Wietrzne wzgórza"},
@@ -57,19 +66,19 @@ const KIT = [
 	{"id": "none_boost", "name": "Bez napędu", "art": "none", "price": 0, "info": "Paliwo nie jest potrzebne", "desc": "Tylko ty, wiatr i siła rozpędu.", "type": "brak", "mode": 0, "thrust": 0, "capacity": 0},
 	{"id": "cola", "name": "Gazowana oranżada", "art": "soda", "price": 65, "info": "Dozuj  ·  +16/s przez 2.4 s", "desc": "Przytrzymaj spację. Puść, żeby oszczędzić paliwo.", "type": "dozowany", "mode": 1, "thrust": 16, "capacity": 2.4},
 	{"id": "cork", "name": "Korek od szampana", "art": "soda", "price": 150, "info": "Impuls  ·  3 × +19 km/h", "desc": "Każde naciśnięcie spacji wystrzeliwuje jeden ładunek.", "type": "impuls", "mode": 3, "thrust": 19, "capacity": 3},
-	{"id": "spark", "name": "Rakieta z odpustu", "art": "rocket", "price": 275, "info": "Ciągły  ·  +27/s przez 3.8 s", "desc": "Naciśnij spację raz. Pali się aż do końca.", "type": "ciągły", "mode": 2, "thrust": 27, "capacity": 3.8},
+	{"id": "spark", "name": "Rakieta z odpustu", "art": "rocket", "price": 275, "info": "Trzymaj  ·  +27/s przez 3.8 s", "desc": "Trzymaj spację, żeby przyspieszać. Puść, by odciąć ciąg i zachować paliwo.", "type": "dozowany", "mode": 1, "thrust": 27, "capacity": 3.8},
 	{"id": "pump", "name": "Pompka rowerowa", "art": "soda", "price": 470, "info": "Dozuj  ·  +20/s przez 4.6 s", "desc": "Przytrzymaj spację. Puść, żeby oszczędzić paliwo.", "type": "dozowany", "mode": 1, "thrust": 20, "capacity": 4.6},
 	{"id": "lemon", "name": "Lemoniada XL", "art": "soda", "price": 740, "info": "Impuls  ·  4 × +29 km/h", "desc": "Każde naciśnięcie spacji wystrzeliwuje jeden ładunek.", "type": "impuls", "mode": 3, "thrust": 29, "capacity": 4},
-	{"id": "powder", "name": "Proch z młyna", "art": "rocket", "price": 1120, "info": "Ciągły  ·  +31/s przez 5.4 s", "desc": "Naciśnij spację raz. Pali się aż do końca.", "type": "ciągły", "mode": 2, "thrust": 31, "capacity": 5.4},
+	{"id": "powder", "name": "Fajerwerki z młyna", "art": "rocket", "price": 1120, "info": "Odpal raz  ·  +31/s przez 5.4 s", "desc": "Naciśnij spację raz. Fajerwerki płoną do końca zapasu.", "type": "fajerwerki", "mode": 2, "thrust": 31, "capacity": 5.4},
 	{"id": "leaf", "name": "Dmuchawa do liści", "art": "jet", "price": 1600, "info": "Dozuj  ·  +23/s przez 6.6 s", "desc": "Przytrzymaj spację. Puść, żeby oszczędzić paliwo.", "type": "dozowany", "mode": 1, "thrust": 23, "capacity": 6.6},
 	{"id": "pepper", "name": "Papryka chilli", "art": "rocket", "price": 2300, "info": "Impuls  ·  5 × +35 km/h", "desc": "Każde naciśnięcie spacji wystrzeliwuje jeden ładunek.", "type": "impuls", "mode": 3, "thrust": 35, "capacity": 5},
-	{"id": "comet", "name": "Kometa z szopy", "art": "rocket", "price": 3200, "info": "Ciągły  ·  +37/s przez 7.5 s", "desc": "Naciśnij spację raz. Pali się aż do końca.", "type": "ciągły", "mode": 2, "thrust": 37, "capacity": 7.5},
+	{"id": "comet", "name": "Kometa z szopy", "art": "rocket", "price": 3200, "info": "Trzymaj  ·  +37/s przez 7.5 s", "desc": "Trzymaj spację, żeby przyspieszać. Puść, by odciąć ciąg i zachować paliwo.", "type": "dozowany", "mode": 1, "thrust": 37, "capacity": 7.5},
 	{"id": "blower", "name": "Turbina z suszarki", "art": "jet", "price": 4300, "info": "Dozuj  ·  +25/s przez 8.5 s", "desc": "Przytrzymaj spację. Puść, żeby oszczędzić paliwo.", "type": "dozowany", "mode": 1, "thrust": 25, "capacity": 8.5},
 	{"id": "corn", "name": "Wyrzutnia kolb", "art": "soda", "price": 5900, "info": "Impuls  ·  6 × +39 km/h", "desc": "Każde naciśnięcie spacji wystrzeliwuje jeden ładunek.", "type": "impuls", "mode": 3, "thrust": 39, "capacity": 6},
-	{"id": "honey", "name": "Rakieta na miód", "art": "rocket", "price": 7400, "info": "Ciągły  ·  +44/s przez 10 s", "desc": "Naciśnij spację raz. Pali się aż do końca.", "type": "ciągły", "mode": 2, "thrust": 44, "capacity": 10},
+	{"id": "honey", "name": "Rakieta na miód", "art": "rocket", "price": 7400, "info": "Trzymaj  ·  +44/s przez 10 s", "desc": "Trzymaj spację, żeby przyspieszać. Puść, by odciąć ciąg i zachować paliwo.", "type": "dozowany", "mode": 1, "thrust": 44, "capacity": 10},
 	{"id": "air", "name": "Odrzutowy piecyk", "art": "jet", "price": 9200, "info": "Dozuj  ·  +31/s przez 12 s", "desc": "Przytrzymaj spację. Puść, żeby oszczędzić paliwo.", "type": "dozowany", "mode": 1, "thrust": 31, "capacity": 12},
 	{"id": "feather", "name": "Pióropusz", "art": "rocket", "price": 11500, "info": "Impuls  ·  7 × +46 km/h", "desc": "Każde naciśnięcie spacji wystrzeliwuje jeden ładunek.", "type": "impuls", "mode": 3, "thrust": 46, "capacity": 7},
-	{"id": "sun", "name": "Rakieta słoneczna", "art": "rocket", "price": 14500, "info": "Ciągły  ·  +55/s przez 14 s", "desc": "Naciśnij spację raz. Pali się aż do końca.", "type": "ciągły", "mode": 2, "thrust": 55, "capacity": 14},
+	{"id": "sun", "name": "Rakieta słoneczna", "art": "rocket", "price": 14500, "info": "Trzymaj  ·  +55/s przez 14 s", "desc": "Trzymaj spację, żeby przyspieszać. Puść, by odciąć ciąg i zachować paliwo.", "type": "dozowany", "mode": 1, "thrust": 55, "capacity": 14},
 	{"id": "jet", "name": "Silnik odrzutowy", "art": "jet", "price": 18200, "info": "Dozuj  ·  +39/s przez 16 s", "desc": "Przytrzymaj spację. Puść, żeby oszczędzić paliwo.", "type": "dozowany", "mode": 1, "thrust": 39, "capacity": 16},
 	{"id": "pulse", "name": "Pulsar", "art": "jet", "price": 22600, "info": "Impuls  ·  9 × +57 km/h", "desc": "Każde naciśnięcie spacji wystrzeliwuje jeden ładunek.", "type": "impuls", "mode": 3, "thrust": 57, "capacity": 9},
 	{"id": "omega_engine", "name": "Omega • Plazma", "art": "jet", "price": 26300, "info": "Dozuj  ·  +52/s przez 18 s", "desc": "Używaj krótkimi seriami. Zapas ciągu wystarczy na lot ku gwiazdom.", "type": "dozowany", "mode": 1, "thrust": 52, "capacity": 18}

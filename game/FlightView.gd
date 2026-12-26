@@ -20,20 +20,18 @@ var polar:float
 var sea:float
 var desert:float
 var oasis:float
-var forest:float
 var zone:String
 var sky_ink:Color
 var enemy={}
 var equip=[]
 var attached=false
 
-# Local camera history is independent of the physics state. Only the parallax
-# distance is accumulated so changing the zoom cannot reverse distant scenery.
+# Wygładzamy kadr, a każdy plan tła rzutujemy z faktycznej pozycji.
+# Ten sam odcinek trasy pozostaje na miejscu również po zawróceniu.
 var previous_time=-1.0
-var previous_x=0.0
 var camera_speed=0.0
 var camera_zoom=0.0
-var scale_x=30.0
+var scale_x=28.0
 var card_id=-1
 var card_time=-1.0
 var warning_range=110.0
@@ -44,9 +42,11 @@ var reverse_look=0.0
 var rotor_phase=0.0
 var camera_vy=0.0
 var throttle=0.0
+const DATA = preload("res://Data.gd")
+var landscape=preload("res://FlightLandscape.gd").new()
 var sky=preload("res://FlightSky.gd").new()
 const RAMP_LENGTH=410.0
-const CRUISE_X=543.0
+const CRUISE_X=500.0
 const START_X=469.0
 const FLOOR_Y=671.0
 const DARK=Color("#2b343a")
@@ -66,6 +66,7 @@ func _ready():
 	if _cache.is_empty():
 		_landmark_art()
 		sky.prepare(self)
+		landscape.prepare(self)
 		_characters()
 		_cache=art
 	else:
@@ -133,18 +134,6 @@ func _m(v):
 		return "%.2f km"%(v/1000.0)
 	return "%d m"%maxi(0,roundi(v))
 
-func _hills(y:float,rate:float,amp:float,col:Color,phase:float,w:float):
-	if y>880:return
-	var pts=PackedVector2Array()
-	for i in range(-10,1300,18):
-		var q=(i+travel*rate)/w+phase
-		pts.append(Vector2(i,y+amp*(sin(q)+.42*cos(q*2.7))))
-	draw_polyline(pts,col.darkened(.11),1.6,true)
-	pts.append(Vector2(1300,y+200))
-	pts.append(Vector2(-10,y+200))
-	draw_colored_polygon(pts,col)
-	_box(0,y+198,1280,501,col)
-
 func _mill(x:float,y:float,s:float):
 	_blit("mill",x-66*s,y-204*s,139*s,205*s)
 	for i in 4:
@@ -152,9 +141,6 @@ func _mill(x:float,y:float,s:float):
 		_blit("sail",-23,-173,46,177)
 	_reset()
 	_dot(x,y-151*s,10*s,Color("#cd8a54"),DARK,2)
-
-func _range(step:float,rate:float):
-	return range(floori((travel*rate-345.0)/step),ceili((travel*rate+1570.0)/step))
 
 func _tree(x:float,y:float,s:float,shade:float):
 	var a=Color("#76a678").darkened(shade)
@@ -166,7 +152,7 @@ func _tree(x:float,y:float,s:float,shade:float):
 	_reset()
 
 func _update_zone():
-	var p=f.x/(preload("res://Data.gd").OASIS if f.act==1 else 5000000.0)
+	var p=float(f.x)/(DATA.OASIS if f.act==1 else 5000000.0)
 	var second=f.act==2
 	if second:
 		polar=smoothstep(.15,.55,p)
@@ -174,7 +160,6 @@ func _update_zone():
 			p=maxf(.74,minf(.98,f.x/5000.0))
 			polar=.96
 		sea=1.0-smoothstep(.52,.9,p)
-		forest=0.0
 		oasis=1.0-smoothstep(0,.05,p)
 		desert=0
 		zone="Ocean Południowy" if p<.45 else ("Kra lodowa" if p<.81 else "Antarktyda")
@@ -182,144 +167,16 @@ func _update_zone():
 		polar=0
 		oasis=smoothstep(.971,.998,p)
 		desert=smoothstep(.703,.807,p)
-		sea=smoothstep(.262,.36,p)-smoothstep(.648,.775,p)
-		forest=smoothstep(.137,.177,p)-smoothstep(.237,.304,p)
+		sea=smoothstep(DATA.SEA_START-365,DATA.SEA_START+90,f.x)-smoothstep(DATA.SEA_END-90,DATA.SEA_END+365,f.x)
 		zone="Łąki"
 		if p>.081:zone="Pola wiatraków"
 		if p>.148:zone="Lasy"
 		if p>.273:zone="Wybrzeże"
-		if p>.353:zone="Morze"
-		if p>.649:zone="Klify"
+		if f.x>DATA.SEA_START:zone="Morze"
+		if f.x>=DATA.SEA_END:zone="Klify"
 		if p>.774:zone="Pustynia"
 		if p>.978:zone="Oaza"
 
-func _land():
-	var shore=1.0-sea
-	var tint=Color("#a3c5b8").lerp(Color("#d8b381"),desert).lerp(Color("#c6d6e5"),polar)
-	_hills(490+rise*.35+sea*147,.10,38+desert*28,tint,4,162)
-	_hills(524+rise*.5+sea*137,.17,35+polar*42,Color("#89b196").lerp(Color("#e1bb83"),desert).lerp(Color("#a6c5dc"),polar),.4,139)
-	_hills(549+rise*.56+sea*110,.26,30,Color("#c5d284").lerp(Color("#ecca87"),desert).lerp(Color("#8bb3d5"),polar),1.3,172)
-	if desert>.05:
-		for i in _range(508,.26):
-			var x=i*508-travel*.26
-			var y=539+rise*.56+sea*99
-			var hh=(93+153*_rand(i+43))*smoothstep(.05,.72,desert)
-			_poly([x-133,y,x,y-hh,x+118,y],Color("#e4b779"),Color("#c49b64"),1.8)
-			_poly([x,y-hh,x+118,y,x+44,y],Color("#bd8954"))
-	var wood=(1.0-desert)*(1.0-polar)*shore
-	if f.act==1:wood*=1.0-smoothstep(1740,2100,f.x)
-	if wood>.03:
-		var spacing=100.0
-		for i in _range(spacing,.34):
-			var x=i*spacing-travel*.34
-			var y=576+rise*.66
-			var s=(.30+.33*_rand(i+78)+forest*.77)*wood
-			_tree(x+1,y,s,.08+forest*.13)
-			_tree(x+38,y,(.31+.45*_rand(i+6)+forest*.36)*wood,forest*.12)
-		for i in _range(1544,.34):
-			var x=i*1544-travel*.34
-			var k=.86*wood*(1.0-forest)
-			if k>.05:
-				_blit("barn",x+87,578+rise*.66-136*k,191*k,138*k)
-				_mill(x+1051,578+rise*.65,.70*k)
-	if sea>.03:
-		for i in _range(704,.31):
-			var x=i*704-travel*.31
-			var y=507+rise*.42
-			if polar>.13:
-				var s=.5+.71*_rand(11+i)
-				_blit("ice",x,y-168*s,320*s,200*s,Color(1,1,1,polar))
-			elif sea<1.0:
-				var shore_alpha=smoothstep(.03,.41,sea)*(1.0-smoothstep(.80,1.0,sea))
-				_poly([x-80,y+73,x-33,y-67,x+46,y-97,x+73,y-71,x+113,y-81,x+185,y+91],Color("#81909b",shore_alpha),Color("#596a72",shore_alpha))
-				_poly([x-33,y-67,x+46,y-97,x+30,y+39,x-44,y+68],Color("#657686",shore_alpha))
-				if i%2==0:
-					_blit("lighthouse",x-7,y-191,63,109,Color(1,1,1,shore_alpha))
-		_grad(ysea(),380,Color("#7ebfcc").lerp(Color("#42748f"),polar),Color("#297b99").lerp(Color("#264368"),polar))
-		for i in _range(818,.44):
-			var x=i*818-travel*.44
-			var y=ysea()+32+12*sin(clock*1.8+i)
-			var s=(.32+.3*_rand(32+i))*smoothstep(.02,.36,sea)
-			_move_canvas(x,y,.047*sin(clock*1.4),s)
-			_blit("yacht" if polar<.5 else "ice",-80,-161,162,177)
-			_reset()
-		for i in range(57):
-			var tx=fposmod(_rand(28+i)*1410-travel*(.38+.23*_rand(24+i)),1410.0)-96
-			var ty=ysea()+_rand(i+700)*178+sin(clock*2.8+63*i)*3
-			_line(tx,ty,tx+4+_rand(i+8)*84,ty,Color(.87,.99,1,.54),2.3)
-	if shore>.01:
-		var aa=Color("#dfd577").lerp(Color("#edc886"),desert).lerp(Color("#b7d6e6"),polar)
-		_hills(581+rise*.66+sea*178,.43,17,aa,4,178)
-		var bb=Color("#adc96a").lerp(Color("#e8bb73"),desert).lerp(Color("#7ba6c6"),polar)
-		_hills(613+rise*.81+sea*172,.6,23,bb,8,167)
-		if polar>.2:
-			for i in _range(475,.49):
-				var x=i*475-travel*.49
-				var s=.47+_rand(89+i)*.72
-				_blit("ice",x,ground-166*s,320*s,200*s)
-	if ground>1070:return
-	# A broken row of poplars sweeps past the hill and barn at field speed.
-	if wood>.08:
-		for i in _range(615,.84):
-			var x=i*615-travel*.84+200*_rand(i+209)
-			var size=(.70+.49*_rand(i+92))*wood
-			_blit("poplar",x-55*size,ground-29-215*size,110*size,220*size)
-			if _rand(11+i)>.51:
-				_blit("poplar",x+17*size,ground-30-148*size,76*size,151*size)
-	if wood>.67:
-		for i in _range(96,.79):
-			var x=i*96-travel*.79
-			_move_canvas(x,ground-17+(1.0-wood)*263,0,.81)
-			_poly([-3,0,-8,-65,8,-66,13,0],Color("#c49e63"),Color("#8e7c56"))
-			for j in [17,47]:
-				_poly([4,-j,122,-j-2,122,-j+9,4,-j+11],Color("#d4af75"),Color("#8e7c56"))
-			_reset()
-	if desert>.05 or oasis>.01:
-		for i in _range(427,.66):
-			var x=i*427-travel*.66
-			var s=.43+_rand(i+42)*.66
-			var ahead=(x-origin)/(.66*scale_x)
-			var palm=f.act==2 or f.x+ahead>5880
-			var growth=oasis if f.act==2 else smoothstep(.05,.63,desert)
-			s*=growth
-			var ht=(250 if palm else 210)*s
-			_blit("palm" if palm else "cactus",x,ground-12-ht,176*s,ht)
-	if ground>844:return
-	var field_top=ground-10
-	var upper=Color("#a6cc60").lerp(Color("#ebb95d"),desert).lerp(Color("#a3c969"),oasis).lerp(Color("#579bad"),sea).lerp(Color("#ecfafd"),polar)
-	var lower=Color("#6b9f5d").lerp(Color("#cb783f"),desert).lerp(Color("#dfa348"),oasis).lerp(Color("#2e7194"),sea).lerp(Color("#a2cde6"),polar)
-	_grad(field_top,220,upper,lower)
-	for i in _range(75,1.0):
-		var x=i*75-travel
-		_move_canvas(x,field_top)
-		if wood>.5 or oasis>.5:
-			_poly([-1,1,0,-2,21,0,20,-11,34,0,49,-18,45,-3,62,-8,76,-2,77,5,-1,5],upper)
-			_poly([-1,-2,21,0,20,-11,34,0,49,-18,45,-3,62,-8,76,-2],CLEAR,Color("#527840"),1.7)
-			if _rand(705+i)>.54:
-				var y=32+_rand(i)*127
-				_line(46,y+13,45,y,Color("#5c8449"),2)
-				for k in range(5):_dot(45+cos(k*TAU/5.0)*5,y+sin(k*TAU/5.0)*5,3.8,WHITE)
-				_dot(45,y,3.6,Color("#f4b132"))
-		else:
-			var wy=4*sin(i+clock*3) if sea>.5 else 0.0
-			_poly([0,6,0,-1,20,wy-4,38,-2,58,wy-1,77,-1,77,6],upper)
-			_poly([0,-1,20,wy-4,38,-2,58,wy-1,77,-1],CLEAR,WHITE if sea>.5 else lower,2.0)
-		var h1=_rand(55+i)*133+34
-		_line(-23,h1,27*_rand(i+66),h1-3,Color(upper.lightened(.47),.62),2.5)
-		_line(4,h1+7,27*_rand(i+44),h1+7,Color(lower.darkened(.22),.43),2)
-		_reset()
-
-	# Near specks move slightly faster than the horizon and break up the grass.
-	for i in _range(136,1.26):
-		var x=i*136-1.26*travel
-		var y=ground+56+_rand(i+68)*80
-		var a=.2+.32*_rand(i+2)
-		var length=10+_rand(i+77)*25+camera_speed*.35
-		_line(x,y,x+length,y-2,Color(1,.99,.86,a),2.6)
-		_line(x+19,y+6,x+length*.43+19,y+5,Color(lower.darkened(.24),a),2.1)
-
-func ysea():
-	return 518+rise*.53+126*(1.0-sea)
 # Wysokość w pikselach zachowuje dodatnie nachylenie również ponad chmurami.
 # Przejście od 34 do 18 px/m nie zatrzymuje ruchu tła na dużej wysokości.
 func _elevation(h:float):
@@ -356,17 +213,18 @@ func _draw():
 	# Oddalenie kamery nie może niwelować zysku prędkości.
 	var lookahead=clampf((camera_speed-13.0)/94.0,0.0,1.0)
 	camera_zoom=lerpf(camera_zoom,lookahead,ease)
-	var old_scale=scale_x
-	scale_x=34.0-8.0*camera_zoom
-	zoom=.565-.113*camera_zoom
+	scale_x=28.0-4.0*camera_zoom
+	zoom=.585-.075*camera_zoom
 	var elevation=_elevation(height)
-	rise=_lift_camera(elevation)+smoothstep(8,24,height)*clampf(camera_vy*2.15,-100,84)
+	# Podczas wznoszenia kurczak najpierw podnosi się w kadrze.
+	# Przy opadaniu widać tę samą zmianę w przeciwnym kierunku.
+	var drift=54.0*tanh(camera_vy/23.0)
+	rise=_lift_camera(elevation)-smoothstep(6,21,height)*drift
 	ground=FLOOR_Y+rise
 	ppm=elevation/height if height>.001 else 34.0
 	var roll=.35*u+.65*u*u
-	var ahead=CRUISE_X-187.0*camera_zoom-17*throttle
-	var px=lerpf(START_X,lerpf(ahead,735.0,reverse_look),smoothstep(.04,1,u))
-	var old_origin=origin
+	var ahead=CRUISE_X-79.0*camera_zoom
+	var px=lerpf(START_X,lerpf(ahead,782.0,reverse_look),smoothstep(.04,1,u))
 	origin=px+(1-roll)*RAMP_LENGTH
 	var py=ground-height*ppm-32
 	if !running:
@@ -380,24 +238,18 @@ func _draw():
 		px+=finish_move*(1-pow(1-clampf(f.crash/.78,0,1),2))
 		# Na mecie można wciąż być w powietrzu.
 		if height<.15:py=ground
-	if running:
-		py=_rail(roll)
-		travel=START_X+RAMP_LENGTH-origin
-	elif cut:
-		travel=START_X+RAMP_LENGTH-origin+x0*scale_x
-	else:
-		travel+=.5*(scale_x+old_scale)*(x0-previous_x)+old_origin-origin
+	if running:py=_rail(roll)
+	travel=START_X+RAMP_LENGTH-origin+x0*landscape.DENSITY
 	if cut or running:
 		card_id=-1
 		sky.clear_trail()
 	previous_time=clock
-	previous_x=x0
 	actor=Vector2(px,py)
 	enemy=f.foes[f.next] if f.next>=0 and f.next<f.foes.size() else {}
 	_update_zone()
 	sky_ink=WHITE if polar>.27 or height>=61 else Color("#1a3b46")
 	sky.paint(self,height)
-	if rise<1530:_land()
+	landscape.paint(self)
 	_track(RAMP_LENGTH)
 	_course()
 	if not running and not f.over and not f.soft and not f.get("submerged",false):sky.rush(self)
@@ -426,7 +278,7 @@ func _rail(u):
 
 func _track(length):
 	var lip=_target_x(0)
-	if lip< -130:return
+	if lip< -130 or lip>1830:return
 	var planks=Color("#b8885e")
 	var beam=Color("#694f40")
 	var top=Color("#f9d29a")
@@ -638,7 +490,13 @@ func _motor(which):
 		for j in range(10):
 			var u=fposmod(j*.1+clock*1.93,1.0)
 			_oval(-61-u*188,sin(u*14+j)*8,6+u*13,5+u*13,Color(1,1,1,.75-u*.72))
-		var plume=79+23*absf(sin(clock*67))
+		if f.mode==2:
+			for i in 12:
+				var age=fposmod(clock*2.5+i*.38,1.0)
+				var px=-88-160*age
+				var py=sin(21*i)*54*age
+				_line(px,py,px+12,py*.88,Color("#ffdd6e") if i%2 else WHITE,2.1)
+		var plume=78+14*absf(sin(clock*33))
 		_poly([-56,-6,-132,-7,-107,-5,-61-plume,4,-110,4,-126,12,-58,7],Color("#f79029"),Color("#d56922"))
 		_poly([-57,-3,-89,-8,-116,2,-90,1,-103,5,-57,4],Color("#fff2ab"))
 	_poly([-57,-8,-45,-5,-44,4,-57,8],Color("#586169"),DARK,2)
@@ -646,6 +504,12 @@ func _motor(which):
 		_poly([-49,-11,-13,-15,15,-8,15,9,-12,14,-48,10],Color("#92a3ae"),DARK,2.4)
 		_line(-37,-10,-37,10,DARK,6)
 		_oval(14,0,6,9,Color("#45525e"))
+	elif which=="rocket" and f.mode==2:
+		_poly([-55,-13,-5,-13,15,0,-5,13,-55,13],Color("#27677e"),DARK,2.2)
+		for j in 3:
+			var a=-46+j*14
+			_poly([a,-12,a+6,-12,a-2,12,a-8,12],WHITE)
+		_poly([-6,-18,18,0,-6,18],RED,DARK,2)
 	elif which=="rocket":
 		_poly([-39,-2,-51,-19,-36,-18,-21,-10],RED,DARK,2)
 		_poly([-39,2,-51,19,-36,18,-21,10],RED,DARK,2)
@@ -764,7 +628,8 @@ func _hero(u):
 		_vehicle(f.gear[0])
 		_reset()
 		p+=Vector2(-13,-23 if f.gear[0]=="crate" else (-6 if f.gear[0]=="board" else -15)).rotated(angle)*zoom
-		_move_canvas(p.x,p.y,angle+.04*sin(clock*16),zoom)
+		var stance=lerp_angle(angle+.04*sin(clock*16),-f.angle,smoothstep(.83,1.0,u))
+		_move_canvas(p.x,p.y,stance,zoom)
 		if f.gear[0]=="none":
 			_bird(1+floori(clock*12)%4,0,29,176,.41,1,shade)
 		else:
@@ -931,8 +796,8 @@ func _hud():
 	_poly([-308,10,-300,-49,-260,-79,-149,-93,-99,-132,14,-141,14,9],Color("#e9e1d1"),Color("#7f7766"))
 	_line(-289,-32,-178,-36,Color("#afa487"))
 	var mode=f.get("mode",0)
-	var fuel_title=["Bez napędu","Paliwo","Rakieta","Impulsy"][mode]
-	_text(fuel_title,-234,-50,22 if mode==0 else 25,DARK,hand,1)
+	var fuel_title=["Bez napędu","Paliwo","Fajerwerki","Impulsy"][mode]
+	_text(fuel_title,-234,-50,22 if mode in [0,2] else 25,DARK,hand,1)
 	if mode==0:
 		_poly([-278,-25,-264,-35,-268,-23,-244,-25,-276,-10,-275,-20,-284,-19],CLEAR,Color("#6b6458"),2)
 		_line(-283,-14,-244,-37,RED,3.8)
@@ -943,7 +808,7 @@ func _hud():
 			_poly([tx,-37,tx+9,-25,tx,-13],CLEAR,RED if f.get("charges",0)>0 else DARK,4)
 	else:
 		if mode==2:
-			_poly([-287,-51,-292,-63,-283,-59,-277,-69,-274,-54],RED,DARK,1.3)
+			_poly([-295,-51,-300,-63,-291,-59,-285,-69,-282,-54],RED,DARK,1.3)
 		else:
 			_dot(-280,-55,5,Color("#448d97"),DARK)
 	for i in range(10 if mode==1 or mode==2 else 0):
@@ -980,7 +845,7 @@ func _hud():
 		_line(j-2,791,j+2,787,DARK)
 	_attitude()
 	if clock<5.4 and !f.over and (marker_x<0 or marker_x>775):
-		var action=["","     Spacja   przytrzymaj","     Spacja   odpal rakietę","     Spacja   jeden impuls"][mode]
+		var action=["","     Spacja   przytrzymaj","     Spacja   odpal raz","     Spacja   jeden impuls"][mode]
 		var caption="A / D   kąt lotu  ·  przytrzymaj do 360°      S   wyrównaj"+action
 		var alpha=1-smoothstep(4.5,5.4,clock)
 		var width=hand.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x

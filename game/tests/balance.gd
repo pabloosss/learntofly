@@ -104,7 +104,7 @@ func _campaign(direction: int, verbose: bool) -> int:
 			if day == 1 and flying and direction != 0:
 				if air_frames == LEVEL_FRAME - 1 and sim.f.trim * direction <= 0.0:
 					return _fail("Nie utrzymano ustawienia po puszczeniu steru.")
-				if level and not is_zero_approx(sim.f.trim):
+				if air_frames == LEVEL_FRAME + 12 and not is_zero_approx(sim.f.trim):
 					return _fail("Nie udało się wyrównać klawiszem S.")
 			if flying:
 				air_frames += 1

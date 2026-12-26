@@ -13,9 +13,9 @@ W kampanii Aktu I pokonany przeciwnik znika na stałe, a słabsze uderzenie obni
 ### Sterowanie i asysta
 
 - **A, W, ← lub ↑** obracają maszynę w lewo, **D, → lub ↓** w prawo. Krótkie naciśnięcie koryguje kąt. Przytrzymanie pozwala robić kolejne obroty o **360°** nawet na Papierze po maśle. Licznik pojawia się pod wysokością.
-- Po puszczeniu klawisza dziób utrzymuje ustawienie. Podczas szybkiego obrotu maszyna zachowuje rozpęd, po czym stopniowo zmienia tor lotu. **S** lub **prawy przycisk myszy** ustawia dziób poziomo w prawo i zeruje niedokończony obrót.
-- Przytrzymaj **lewy przycisk myszy** i wskazuj kierunek wokół pilota. Możesz celować także za siebie. **Spacja** uruchamia dopalacz w kierunku dzioba.
-- Klawiatura zaczyna od 49°/s. Po 0,34 s szybkość obrotu zależy od skrzydeł i prędkości. Przy 90% limitu wynosi 142°/s dla latawców, 151°/s dla pozostałych szybowców i 165°/s dla wirników. Przy wolnym locie łatwiej obrócić maszynę.
+- Po puszczeniu klawisza dziób utrzymuje ustawienie. Podczas szybkiego obrotu maszyna zachowuje rozpęd, po czym stopniowo zmienia tor lotu. **S** lub **prawy przycisk myszy** płynnie wyrównuje dziób w prawo i zeruje niedokończony obrót. Kolejna korekta przerywa wyrównanie.
+- Przytrzymaj **lewy przycisk myszy** i wskazuj kierunek wokół pilota. Gdy przestajesz poruszać myszą, kąt pozostaje stały mimo ruchów kamery. Możesz celować także za siebie. **Spacja** uruchamia dopalacz w kierunku dzioba.
+- Klawiatura zaczyna od 49°/s. Po 0,39 s szybkość obrotu zależy od skrzydeł i prędkości. Przy 90% limitu wynosi 142°/s dla latawców, 151°/s dla pozostałych szybowców i 165°/s dla wirników. Przy wolnym locie łatwiej obrócić maszynę.
 - **Asysta** pomaga obniżyć lot tylko na neutralnym sterze, po upływie 1,35 s od ostatniej ręcznej korekty. Działa przy locie w prawo, gdy do najbliższego celu pozostało mniej niż 5 s i kurczak jest powyżej 65% wysokości celu. Kieruje go na 53% tej wysokości. Można ją wyłączyć w ustawieniach.
 
 ### Znacznik przeciwnika i pułap lotu
@@ -130,26 +130,26 @@ Bazowy czas szybowania służy do obliczenia tempa opadania. Faktyczna długoś�
 
 ### Dopalacze
 
-**Dozowany** ciągnie przy przytrzymanej spacji. **Ciągły** spala pozostałe paliwo po pierwszym uruchomieniu. **Impulsowy** wyzwala osobne ładunki co najmniej 0,22 s od siebie. Paliwo zwiększa czas lub liczbę strzałów, którą zaokrąglamy do najbliższej liczby całkowitej. Przyrosty dotyczą samego napędu przed uwzględnieniem kąta steru i oporu. Wychylenie dzioba w górę kieruje więcej ciągu na wznoszenie.
+**Rakiety i inne napędy dozowane** dają ciąg tylko podczas trzymania spacji. Po puszczeniu klawisza silnik przestaje zużywać paliwo. Jedynie **Fajerwerki z młyna** po zapłonie spalają cały zapas. **Impulsowy** wyzwala osobne ładunki co najmniej 0,22 s od siebie. Paliwo zwiększa czas lub liczbę strzałów, którą zaokrąglamy do najbliższej liczby całkowitej. Przyrosty dotyczą samego napędu przed uwzględnieniem kąta steru i oporu. Wychylenie dzioba w górę kieruje więcej ciągu na wznoszenie.
 
 | Dopalacz | Cena ($) | Rodzaj | Przyrost km/h na sekundę lub impuls | Bazowy zapas |
 | --- | --- | --- | --- | --- |
 | Bez napędu | 0 | brak | 0 | 0 s |
 | Gazowana oranżada | 65 | dozowany | 16 | 2,4 s |
 | Korek od szampana | 150 | impuls | 19 | 3 impulsy |
-| Rakieta z odpustu | 275 | ciągły | 27 | 3,8 s |
+| Rakieta z odpustu | 275 | dozowany | 27 | 3,8 s |
 | Pompka rowerowa | 470 | dozowany | 20 | 4,6 s |
 | Lemoniada XL | 740 | impuls | 29 | 4 impulsy |
-| Proch z młyna | 1 120 | ciągły | 31 | 5,4 s |
+| Fajerwerki z młyna | 1 120 | fajerwerki | 31 | 5,4 s |
 | Dmuchawa do liści | 1 600 | dozowany | 23 | 6,6 s |
 | Papryka chilli | 2 300 | impuls | 35 | 5 impulsów |
-| Kometa z szopy | 3 200 | ciągły | 37 | 7,5 s |
+| Kometa z szopy | 3 200 | dozowany | 37 | 7,5 s |
 | Turbina z suszarki | 4 300 | dozowany | 25 | 8,5 s |
 | Wyrzutnia kolb | 5 900 | impuls | 39 | 6 impulsów |
-| Rakieta na miód | 7 400 | ciągły | 44 | 10 s |
+| Rakieta na miód | 7 400 | dozowany | 44 | 10 s |
 | Odrzutowy piecyk | 9 200 | dozowany | 31 | 12 s |
 | Pióropusz | 11 500 | impuls | 46 | 7 impulsów |
-| Rakieta słoneczna | 14 500 | ciągły | 55 | 14 s |
+| Rakieta słoneczna | 14 500 | dozowany | 55 | 14 s |
 | Silnik odrzutowy | 18 200 | dozowany | 39 | 16 s |
 | Pulsar | 22 600 | impuls | 57 | 9 impulsów |
 | Omega • Plazma | 26 300 | dozowany | 52 | 18 s |

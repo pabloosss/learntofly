@@ -45,7 +45,7 @@ Od pierwszego lotu gracz zdobywa EXP, rozwija poziom i stałe statystyki. Już w
 - **Spacja** otwiera plan z warsztatu i rozpoczyna próbę z planszy. W ustawieniach można pominąć plan w grze solo. Samo otwarcie planszy nie zużywa dnia.
 - **A lub ←** podnosi dziób. **D lub →** opuszcza dziób. Krótkie naciśnięcie daje małą poprawkę, dłuższe przyspiesza obrót i pozwala wykonać pełne 360° nawet na pierwszych skrzydłach. Po puszczeniu zostaje wybrany kąt. **S** poziomuje dziób. W aktywnych pojazdach **E** na końcu rampy daje dodatkowe przyspieszenie.
 - **Lewy przycisk myszy** pozwala wskazać dowolny kierunek wokół kurczaka, a prawy wyrównuje lot. Sterowanie z klawiatury od razu przejmuje kontrolę.
-- **Spacja w powietrzu** uruchamia wybrany dopalacz. Zależnie od modelu gracz dozuje ciąg, odpala cały zapas lub wykorzystuje pojedynczy impuls.
+- **Spacja w powietrzu** uruchamia wybrany dopalacz. Rakiety działają tylko przy wciśniętej spacji. Fajerwerki z młyna wypalają się po jednym zapłonie. Napęd impulsowy zużywa jeden ładunek na naciśnięcie.
 - **Esc** zamyka bieżącą kartkę. Podczas lotu otwiera pauzę w grze solo. W sesji sieciowej otwarcie opcji nie zatrzymuje innych graczy.
 
 ### Kierunek wizualny
@@ -60,7 +60,7 @@ Kurczak mruga i ugina nogi przed startem. W rozbiegu grzebień zostaje w tyle. T
 
 ### Prędkość, przeciwnicy i wysokość
 
-Bliskie drzewa, płoty, warstwy chmur i gwiazdy przesuwają się w różnym tempie. Smugi reagują na prędkość poziomą i pionową. Ślad za skrzydłami pokazuje przebytą drogę, również po zmianie kąta. Na dużej wysokości kamera nadal przesuwa się w pionie. Ziemia znika z kadru, a podczas nurkowania wraca w odwrotnej kolejności.
+W [FlightLandscape.gd](game/FlightLandscape.gd) domy, drzewa i latarnie mają stałe położenie na trasie. Podczas powrotu mijasz te same obiekty w odwrotnej kolejności. Bliższe plany przesuwają się szybciej niż dalekie. Granice wody przy 2 120 m i 3 890 m wyznaczają zarówno obraz brzegu, jak i miejsce odbicia lub nurkowania. Smugi reagują na prędkość poziomą i pionową. Ślad za skrzydłami pokazuje przebytą drogę, również po zmianie kąta. Na dużej wysokości kamera nadal przesuwa się w pionie. Ziemia znika z kadru, a podczas nurkowania wraca w odwrotnej kolejności.
 
 Na podejściu okrągły portret przeciwnika z odliczaniem metrów przesuwa się u dołu ekranu. Na ostatnich metrach znajduje się dokładnie pod celem. Gracz widzi swoją siłę, próg przeciwnika i maksymalną wysokość uderzenia. Zielona obwódka oznacza gotowość do trafienia. Jeśli gracz przeleci za wysoko, ostrzeżenie znika po krótkim komunikacie.
 

@@ -35,7 +35,7 @@ Zakupy odbywają się przed startem, według ustalonej listy. Liczby przy długo
 | 13 | Kacze lotki, paliwo 3 | 1 520 | 1 543 | 1 257 | 1 309 | Dziad Borowy 216 / 160 |
 | 14 | Paliwo 4, Paleta cegieł, wysokość 4 | 1 245 | 1 672 | 763 | 827 | — |
 | 15 | Długość 3, Taczka sąsiada | 370 | 1 699 | 778 | 1 235 | — |
-| 16 | Proch z młyna | 1 120 | 1 948 | 1 980 | 2 095 | Kapitan Mewa 229 / 220 |
+| 16 | Fajerwerki z młyna | 1 120 | 1 948 | 1 980 | 2 095 | Kapitan Mewa 229 / 220 |
 | 17 | — | 0 | 1 967 | 925 | 3 020 | — |
 | 18 | — | 0 | 1 967 | 925 | 3 945 | — |
 | 19 | — | 0 | 1 967 | 925 | 4 870 | — |
@@ -60,7 +60,13 @@ Zakupy odbywają się przed startem, według ustalonej listy. Liczby przy długo
 
 Test pilotażu używa Taczki sąsiada, Płaszczki, Rakiety na miód i Fragmentu meteorytu. Długość rampy ma poziom 3, wysokość 4, a paliwo 8. Na trasie pozostał tylko Faraon.
 
-Po starcie trzymaj spację i ustaw myszą dziób na **52° w górę**. Po osiągnięciu 1 020 m skieruj go **55° w dół**. Gdy w drodze powrotnej zejdziesz do 160 m, wyrównaj klawiszem **S**. W symulacji kurczak osiągnął 1 038 m wysokości, pokonał Faraona i dotarł do oazy w jednym locie.
+Po starcie trzymaj spację i ustaw myszą dziób na **52° w górę**. Po osiągnięciu 1 020 m skieruj go **55° w dół**. Gdy w drodze powrotnej zejdziesz do 160 m, wyrównaj klawiszem **S**. W symulacji kurczak osiągnął 1 070 m wysokości, pokonał Faraona i dotarł do oazy w jednym locie.
+
+## Zwrot i odcięcie ciągu
+
+W teście `handling.gd` każdy z 19 modeli skrzydeł obraca maszynę w obu kierunkach do około 165°. Po puszczeniu steru test mierzy zmianę kierunku szybowania w ciągu 1/60 s. Największa zmiana wyniosła 0,54° w wersji 5 i 19,34° przy tym samym przebiegu na wersji 4. Pomiar dotyczy wektora szybowania przed dodaniem grawitacji. Na pierwszych skrzydłach pełne obroty zajęły 1,92 s i 2,20 s.
+
+W teście `controls.gd` po 13 krokach z wciśniętą spacją Rakiecie na miód zostało 97,8% paliwa. Po zwolnieniu przycisku i 21 kolejnych krokach w baku nadal było 97,8%. W tej samej próbie zapas Fajerwerków z młyna spadł z 96,0% do 89,5%.
 
 ## Powtarzanie pomiaru
 
@@ -69,6 +75,8 @@ Uruchom z katalogu zawierającego folder `game`.
 ```sh
 godot --headless --path game --script res://tests/balance.gd
 godot --headless --path game --script res://tests/piloting.gd
+godot --headless --path game --script res://tests/handling.gd
+godot --headless --path game --script res://tests/controls.gd
 ```
 
 Pierwszy skrypt symuluje loty w 60 Hz. Wypisuje dziennik głównej próby, sprawdza trafienia, nagrody i bilans zakupów. W wariantach z korektą sprawdza też utrzymanie kąta po puszczeniu klawisza i wyrównanie klawiszem S. Drugi skrypt obejmuje między innymi obroty i powrót z kosmosu.

@@ -20,13 +20,19 @@ Dziób reaguje szybciej niż tor lotu. W czasie szybkiego obrotu kurczak zachowu
 | Spacja lub Enter | Dalej, plan lotu, start, powrót z wyników |
 | A / strzałka w lewo | Unieś dziób kosztem prędkości |
 | D / strzałka w prawo | Zanurkuj, żeby nabrać prędkości lub trafić w cel |
-| S lub prawy przycisk myszy | Wyrównaj lot |
+| S lub prawy przycisk myszy | Naciśnij raz, żeby płynnie wyrównać lot |
 | Lewy przycisk myszy w locie | Przytrzymaj i wskaż kierunek wokół kurczaka. Puść, aby zachować kąt |
-| Spacja w locie | Uruchom dopalacz. Impulsy wymagają oddzielnych naciśnięć |
+| Spacja w locie | Trzymaj, żeby używać rakiety. Po puszczeniu zachowujesz paliwo. Każdy impuls wymaga osobnego naciśnięcia |
 | E | Wybij się na zielonym polu aktywnego pojazdu |
 | F | Wyślij paliwo partnerowi w LAN |
 | Esc | Wróć lub wstrzymaj lot. W LAN czas płynie dalej |
 | F11 | Przełącz pełny ekran w wersji komputerowej |
+
+## Rakiety i fajerwerki
+
+Włącz rakietę na sekundę, puść spację i obserwuj wskaźnik paliwa. Płomień znika od razu, poziom paliwa się zatrzymuje, a kurczak nadal szybuje. Przytrzymaj spację jeszcze raz, aby wykorzystać resztę paliwa.
+
+**Fajerwerki z młyna** to jedyny napęd, który po zapłonie pracuje do wyczerpania zapasu. W starszych zapisach ta część nosiła nazwę „Proch z młyna”. Założone części i zakupy zostają na swoich miejscach.
 
 ## Jak trafić w cel
 
@@ -34,7 +40,7 @@ Po pierwszym swobodnym locie stać cię na dłuższą rampę i gazowaną oranża
 
 U dołu ekranu przesuwa się **portret przeciwnika**. Gdy przeciwnik jest daleko, kółko pokazuje kierunek i odległość. Tuż przed trafieniem ustawia się dokładnie pod celem. Zielona obwódka oznacza, że masz odpowiednią siłę i wysokość. Jeśli przelecisz za wysoko, możesz zawrócić. Asystę podejścia można wyłączyć w ustawieniach.
 
-Nad morzem wyrównaj tuż nad falami. Do odbicia potrzebujesz co najmniej 65 km/h i kąta podejścia do 17°. Stromsze wejście w wodę pozwoli zdobyć wyzwania za głębokość.
+W Akcie I morze rozciąga się od 2 120 do 3 890 m. Latarnie na obu brzegach pomagają ocenić odległość. Wyrównaj tuż nad falami. Do odbicia potrzebujesz co najmniej 65 km/h i kąta podejścia do 17°. Stromsze wejście w wodę pozwoli zdobyć wyzwania za głębokość.
 
 ## Warsztat i nagrody
 
@@ -89,9 +95,12 @@ godot --headless --path game --script res://tests/flow.gd
 godot --headless --path game --script res://tests/piloting.gd
 godot --headless --path game --script res://tests/progression.gd
 godot --headless --path game --script res://tests/modes.gd
+godot --headless --path game --script res://tests/handling.gd
+godot --headless --path game --script res://tests/controls.gd
+godot --headless --path game --script res://tests/landscape.gd
 ```
 
-Trzy próby Aktu I bez wydawania PB zajęły 28, 26 i 30 lotów. Testy obejmują też oba zakończenia, obrót w obu kierunkach, 108 010 położeń znacznika, lot wstecz, odbicia, nurkowanie, lot w kosmos z powrotem do oazy, naliczanie nagród oraz migrację starszego profilu. Test finału Aktu II korzysta z przygotowanego zapisu.
+Trzy próby Aktu I bez wydawania PB zajęły 28, 26 i 30 lotów. Testy obejmują też oba zakończenia, obrót w obu kierunkach, 108 010 położeń znacznika, lot wstecz, odbicia, nurkowanie, lot w kosmos z powrotem do oazy, naliczanie nagród oraz migrację starszego profilu. Ostatnie trzy skrypty sprawdzają sterowanie na wszystkich skrzydłach, odcinanie ciągu i paliwa, dźwięk podczas pauzy oraz zgodność położenia brzegów z fizyką. Test finału Aktu II korzysta z przygotowanego zapisu.
 
 ## Eksport
 

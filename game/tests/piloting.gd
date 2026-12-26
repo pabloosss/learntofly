@@ -117,6 +117,8 @@ func _controls(base):
 	fly(aim,12)
 	check(is_equal_approx(rad_to_deg(aim.f.trim),11.0),"Kąt wybrany myszą")
 	aim.step(DT,0,false,false,false,true)
+	check(aim.f.trim > 0.0 and aim.f.trim < deg_to_rad(11),"S wyrównuje bez przeskoku")
+	fly(aim,12)
 	check(is_zero_approx(aim.f.trim),"S lub prawy przycisk wyrównuje lot")
 	aim.f.trim=deg_to_rad(179)
 	aim.mouse_pitch=deg_to_rad(-175)
