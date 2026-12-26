@@ -18,7 +18,9 @@ Do ustalenia pozostaje, które ulepszenia gracz zachowa na drugą wyprawę.
 
 ## Bohater i lot
 
-Bazą jest wariant 1 z planszy sześciu kurczaków. Ma długą szyję w kształcie S, wielki dziób, małe skrzydła i pewny siebie uśmiech. Po kraksie szyja składa się jak harmonijka. Wygląd dopracujemy później. Ryszard to imię robocze.
+Wybrany kierunek to **wariant C** z planszy trzech chudych kogutów. Kurczak pochyla się do startu na długich, ugiętych nogach. Ma drobny biały tułów, krótkie skrzydła z czarnymi końcówkami, kanciastą szyję i ogromne oczy z malutkimi źrenicami. Jego znak rozpoznawczy to trzy długie, czerwone pasma grzebienia rozwiane do tyłu. Nawet przed ryzykownym skokiem uśmiecha się pod dziobem.
+
+Do oceny w dopracowanej wersji C pozostają lekko uniesiony kącik dzioba, dłuższe środkowe pasmo grzebienia i mocniejszy kontur. Po kraksie szyja może składać się jak harmonijka. Ryszard to imię robocze.
 
 Inspiracją jest poziomy lot w Learn to Fly 2. Kamera śledzi bohatera z boku. Gracz reguluje kąt lotu i wybiera moment użycia dopalacza. Po lądowaniu widzi dystans, rekord i zarobek. Może od razu powtórzyć próbę lub zajrzeć do warsztatu.
 
