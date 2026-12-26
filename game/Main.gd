@@ -17,7 +17,8 @@ const BADGES = [
 	["Nie zatrzymasz mnie","Pokonaj Faraona Piachu",40],
 	["Bilet w jedną stronę","Dotrzyj do oazy",50],
 	["Łowca serc","Wygraj z polarnym bossem",50],
-	["Zimny rekord","Pokonaj 10 000 m w Akcie II",75]]
+	["Zimny rekord","Pokonaj 10 000 m w Akcie II",75],
+	["Kogut w kosmosie","Wznieś się na %s m" % Data.SPACE_HEIGHT,50]]
 const BONUSES = [
 	["Smar do kół","Prędkość startu i limit skrzydeł +5%","speed",0.05,15,"board"],
 	["Kieszonkowy bak","Zapas paliwa +15%","fuel",0.15,30,"soda"],
@@ -304,7 +305,7 @@ func _help():
 		["Mysz","Przytrzymaj lewy przycisk i wskaż kierunek przed dziobem. Puść, by utrzymać kąt. Prawy przycisk wyrównuje."],
 		["Spacja","Dopalacz dozowany przytrzymaj, ciągły odpal raz. Przy impulsowym naciskaj osobno dla każdego ładunku."],
 		["E","W aktywnych pojazdach wciśnij na końcu rampy, gdy pojawi się zielone pole."],
-		["Siła","Liczy się prędkość pozioma i obciążenie. Przed startem sprawdź próg. Po porażce kup balast lub wydłuż rampę."],
+		["Siła","Obok portretu sprawdź siłę i wysokość. Zielony pierścień oznacza, że oba warunki trafienia są spełnione."],
 		["Esc","Pauza w locie solo. W LAN czas płynie dalej. F wysyła partnerowi porcję paliwa."]]
 	for i in range(lines.size()):
 		var y=111+i*78
@@ -313,7 +314,8 @@ func _help():
 
 func _award(r):
 	var flags=[true,r.distance>=100,r.speed>=150,r.altitude>=35,r.duration>=30,r.distance>=1000,
-		r.distance>=2200,r.altitude>=100,s.cleared>=7,s.act==1 and r.won,r.boss,s.act==2 and r.distance>=10000]
+		r.distance>=2200,r.altitude>=100,s.cleared>=7,s.act==1 and r.won,r.boss,s.act==2 and r.distance>=10000,
+		r.altitude>=Data.SPACE_HEIGHT]
 	for i in range(flags.size()):
 		if flags[i] and not i in s.badges:
 			r.bp+=BADGES[i][2]
@@ -322,8 +324,8 @@ func _award(r):
 func _challenges():
 	var p=_card("Wyzwania")
 	for i in range(BADGES.size()):
-		var x=44+436*(i/6)
-		var y=130+78*(i%6)
+		var x=44+436*(i/7)
+		var y=111+68*(i%7)
 		var done=i in s.badges
 		var entry=BADGES[i]
 		pic(p,"check" if done else "cup",Rect2(x,y+15,39,39)).modulate=Color.WHITE if done else Color("#ffffff60")
@@ -503,6 +505,8 @@ func _land():
 		else:
 			s.finished=true
 		s.epilogue=true
+	if r.altitude>=Data.SPACE_HEIGHT and not r.message:
+		r.message="W kosmosie! Najwyższy punkt lotu to %s m."%num(r.altitude)
 	if not r.message:
 		r.message="Kup dłuższą rampę. Po wybiciu krótko stuknij A. Spróbuj utrzymać około 5°." if s.day==2 and s.cash>=25 else "Ustaw niewielki kąt, puść klawisz i szybuj. Dopalacz przedłuży lot."
 		if s.act==2:

@@ -1,8 +1,9 @@
 extends RefCounted
 
+const SPACE_HEIGHT = 1000
 const OASIS = 6000
 const FOES = [
-	{"index": 0, "name": "Pan Słoma", "x": 400, "h": 5, "power": 80, "cash": 75, "xp": 25, "bp": 5, "biome": "Farma i łąki"},
+	{"index": 0, "name": "Pan Słoma", "x": 400, "h": 10, "power": 80, "cash": 75, "xp": 25, "bp": 5, "biome": "Farma i łąki"},
 	{"index": 1, "name": "Don Śmigło", "x": 720, "h": 12, "power": 120, "cash": 150, "xp": 50, "bp": 10, "biome": "Wietrzne wzgórza"},
 	{"index": 2, "name": "Dziad Borowy", "x": 1100, "h": 22, "power": 160, "cash": 350, "xp": 100, "bp": 15, "biome": "Las"},
 	{"index": 3, "name": "Kapitan Mewa", "x": 1850, "h": 40, "power": 220, "cash": 1000, "xp": 200, "bp": 25, "biome": "Wybrzeże"},

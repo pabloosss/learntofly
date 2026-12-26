@@ -26,7 +26,43 @@ func fly(run, frames, steer=0.0):
 			break
 		run.step(DT, steer)
 
+func _height_and_approach():
+	# Różnica jednego metra względem progu trafienia. Wyłączona asysta.
+	for height in [9.0,11.0]:
+		var encounter=Sim.new({"act":1,"gear":[1,2,1,0],"levels":[1,2,0],"record":0,"cleared":0,"assist":false})
+		while encounter.f.ramp<1:encounter.step(DT)
+		encounter.f.x=399.9
+		encounter.f.vx=29
+		encounter.f.y=height
+		encounter.step(DT)
+		check(encounter.f.power>=80 or encounter.hits>0,"Próba wysokości bez wystarczającej siły")
+		check(encounter.hits==(1 if height<10 else 0),"Wysokość Pana Słomy")
+	# Dwa pełne loty na gotowych częściach. Bez ingerencji w pozycję lub paliwo.
+	var farm=Sim.new({"act":1,"gear":[1,2,1,0],"levels":[1,2,0],"record":386,"cleared":0})
+	for frame in 2000:
+		farm.step(DT,0.0,true)
+		if farm.f.over:break
+	check(farm.hits==1 and farm.last_force==102,"Piąty lot i uderzenie w Pana Słomę")
+	var space=Sim.new({"act":1,"gear":[3,14,12,11],"levels":[3,4,8],"record":5800,"cleared":6})
+	var dive=false
+	var level=false
+	for frame in 11000:
+		if space.f.y>=1010.0:dive=true
+		if dive and space.f.y<=150:level=true
+		space.step(DT,0.0 if level else (-1.0 if dive else 1.0),true,false,false,level)
+		if space.f.over:break
+	var results=space.results()
+	check(results.altitude>=1000 and results.hits==1 and results.won,"Powrót z kosmosu, trafienie Faraona i meta")
+	var camera=preload("res://FlightView.gd").new()
+	for h in [20,100,500,1000,2500,7500]:
+		var y=camera._lift_camera(camera._elevation(h))
+		var delta=camera._lift_camera(camera._elevation(h+1))-y
+		check(is_finite(y) and delta>=17.9 and delta<=34.1,"Ruch pionowy kamery przy %d m" % h)
+	camera.free()
+	print("Lot w kosmos • wysokość %d m • meta %d m • trafienia %d" % [results.altitude,results.distance,results.hits])
+
 func _initialize():
+	_height_and_approach()
 	var idle = launch()
 	fly(idle, 1000)
 	var base = idle.results()

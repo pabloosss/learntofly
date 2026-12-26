@@ -92,6 +92,14 @@ func run():
 	await process_frame
 	u._story_next()
 	check(u.s.finished and u.page=="work","Brak powrotu do rekordów")
+	var before_space={"distance":0,"altitude":999,"speed":0,"duration":0,"won":false,"boss":false,"bp":0}
+	u._award(before_space)
+	check(12 not in u.s.badges,"Odznaka przed osiągnięciem kosmosu")
+	before_space.altitude=1000
+	before_space.bp=0
+	u._award(before_space)
+	u._award(before_space)
+	check(12 in u.s.badges and before_space.bp==50,"Nagroda za kosmos musi być jednorazowa")
 	var data=bytes_to_var(var_to_bytes(u.s))
 	check(u._valid(data) and data==u.s and not u._valid({"version":1}),"Format zapisu")
 	u.queue_free()

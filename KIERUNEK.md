@@ -58,6 +58,14 @@ Kartka delikatnie unosi się pod kursorem. Katalog otwiera się jak zeszyt, a pi
 
 Kurczak mruga i ugina nogi przed startem. W rozbiegu grzebień zostaje w tyle. Tuż przed upadkiem oczy wędrują w dół, skrzydła przyspieszają, a dziób się otwiera. Po kraksie szyja się składa, po czym kurczak odzyskuje pewny siebie uśmiech. W grze te pozy zależą od stanu lotu i kontaktu z ziemią.
 
+### Prędkość, przeciwnicy i wysokość
+
+Bliskie drzewa, płoty, warstwy chmur i gwiazdy przesuwają się w różnym tempie. Smugi reagują na prędkość poziomą i pionową. Ślad za skrzydłami pokazuje przebytą drogę, również po zmianie kąta. Na dużej wysokości kamera nadal przesuwa się w pionie. Ziemia znika z kadru, a podczas nurkowania wraca w odwrotnej kolejności.
+
+Na podejściu widoczny jest okrągły portret aktywnego przeciwnika z odliczaniem metrów. Gracz widzi swoją siłę, próg przeciwnika i maksymalną wysokość uderzenia. Zielona obwódka oznacza gotowość do trafienia. Jeśli gracz przeleci za wysoko, ostrzeżenie znika po krótkim komunikacie.
+
+W obu aktach można wzlecieć na wysokość 1 000 m. W tej skali zaczyna się kosmos. Pierwszy taki lot daje 50 PB. Dalsza trasa i cele kampanii pozostają aktywne. Do oazy i na Antarktydę można lecieć również po powrocie z kosmosu.
+
 ## Akt II – wyprawa na Antarktydę
 
 Na plaży pojawia się nowy warsztat. Gracz zachowuje rozwój postaci. Antarktyda jest odległym, osiągalnym celem na wiele miesięcy. Około roku regularnej gry to założenie do zweryfikowania. Nie wprowadzamy obowiązkowego czekania na datę w kalendarzu.

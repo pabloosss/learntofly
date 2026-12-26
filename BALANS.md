@@ -16,13 +16,19 @@ Trafienie wymaga przelotu przez punkt przeciwnika na wysokości **co najwyżej**
 - Bazowa szybkość zmiany kąta klawiaturą rośnie z 24°/s do 66°/s przy przytrzymaniu klawisza w jednym kierunku. Mysz prowadzi ster w stronę wskaźnika z bazową prędkością 78°/s. Wirniki reagują szybciej. Po przekroczeniu 82% limitu prędkości skrzydeł ster reaguje coraz wolniej, maksymalnie o 25%.
 - **Asysta** pomaga obniżyć lot tylko na neutralnym sterze, po upływie 1,35 s od ostatniej ręcznej korekty. Działa, gdy do najbliższego celu pozostało mniej niż 5 s przy bieżącej prędkości, a kurczak jest powyżej 65% wysokości celu. Kieruje go na 53% tej wysokości. Jej wpływ na prędkość opadania jest ograniczony do 52% prędkości poziomej. Można ją wyłączyć w ustawieniach.
 
+### Ostrzeżenie i pułap lotu
+
+Portret aktualnego celu pojawia się około 5 sekund przed spotkaniem. Próg odległości wynosi od 110 do 350 m i zależy od prędkości. Wskaźnik odlicza odległość poziomą. Po pojawieniu się portret pozostaje widoczny również przy hamowaniu. Pokazuje aktualną siłę, wymaganą siłę i wysokość przeciwnika. Po przelocie nad celem znika po 1,55 s.
+
+Za osiągnięcie wysokości 1 000 m po raz pierwszy gracz otrzymuje 50 PB. Do obliczeń służy najwyższy punkt lotu. Powrót z kosmosu nie odbiera nagrody. Wysokość jest niezależna od mnożnika dystansu w Akcie II.
+
 ### Cele Aktu I
 
 Dzień w ostatniej kolumnie pochodzi z próby z samą spacją przy włączonej asyście.
 
 | Cel | Odcinek | Dystans (m) | Wysokość (m) | Siła | Premia ($) | EXP | PB | Dzień w teście |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Pan Słoma | Farma i łąki | 400 | 5 | 80 | 75 | 25 | 5 | 5 |
+| Pan Słoma | Farma i łąki | 400 | 10 | 80 | 75 | 25 | 5 | 5 |
 | Don Śmigło | Wietrzne wzgórza | 720 | 12 | 120 | 150 | 50 | 10 | 9 |
 | Dziad Borowy | Las | 1 100 | 22 | 160 | 350 | 100 | 15 | 13 |
 | Kapitan Mewa | Wybrzeże | 1 850 | 40 | 220 | 1 000 | 200 | 25 | 17 |
@@ -188,7 +194,7 @@ Za 1 500 m bazowego dystansu gracz dostaje 580 $ za samą odległość. Na tę k
 
 ### Wyzwania i sklep bonusowy
 
-Każde z 12 wyzwań wypłaca PB automatycznie jeden raz. Kolejne progi to pierwszy lot (5), 100 m (5), 150 km/h (10), 35 m wysokości (10), 30 sekund (15), 1 000 m (20), 2 200 m (25), 100 m wysokości (25), Faraon (40), oaza (50), polarny boss (50) i 10 000 m w Akcie II (75). Kolejność zdobywania jest dowolna. Siedem celów kampanii daje dodatkowo 330 PB.
+Każde z 13 wyzwań wypłaca PB automatycznie jeden raz. Kolejne progi to pierwszy lot (5), 100 m (5), 150 km/h (10), 35 m wysokości (10), 30 sekund (15), 1 000 m (20), 2 200 m (25), 100 m wysokości (25), Faraon (40), oaza (50), polarny boss (50), 10 000 m w Akcie II (75) i lot w kosmos na 1 000 m wysokości (50). Kolejność zdobywania jest dowolna. Siedem celów kampanii daje dodatkowo 330 PB.
 
 | Zakup | Cena w PB | Stała premia |
 | --- | --- | --- |

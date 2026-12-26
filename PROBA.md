@@ -1,6 +1,6 @@
 # Próba przejścia Aktu I
 
-**Oaza w dniu 39 bez ręcznego sterowania.** Pierwsza próba dała 124 m i 66 $. W piątym locie kurczak rozbił Pana Słomę. Siódmy cel padł w dniu 38, a w następnym locie kurczak doleciał do oazy. Łącznie zdobył 78 468 $, wydał 55 875 $ i zakończył kampanię z saldem 22 593 $.
+**Oaza w dniu 39 bez ręcznego sterowania.** Pierwsza próba dała 124 m i 66 $. W piątym locie kurczak rozbił Pana Słomę. Siódmy cel padł w dniu 38, a w następnym locie kurczak doleciał do oazy. Łącznie zdobył 78 477 $, wydał 55 875 $ i zakończył kampanię z saldem 22 602 $.
 
 Na starcie gracz ma 0 $, podstawowy sprzęt i wszystkie paski ulepszeń na poziomie zerowym. Asysta jest włączona. W głównej próbie gracz po wybiciu z rampy **trzyma spację do końca lotu**. Używa wyłącznie pasywnych pojazdów. Nie wydaje punktów postaci ani PB, nie korzysta z reliktów i nie dostaje pomocy od partnera.
 
@@ -21,7 +21,7 @@ Zakupy w danym wierszu wykonuj po kolei, gdy tylko wystarczy pieniędzy. Liczby 
 
 ## Co warto obserwować podczas gry
 
-- Pierwsze cztery loty zakończyły się na 124, 144, 309 i 386 m. Po zakupie Latawca kurczak dotarł do pierwszego przeciwnika i pokonał jeszcze 80 m.
+- Pierwsze cztery loty zakończyły się na 124, 144, 309 i 386 m. Po zakupie Latawca kurczak dotarł do pierwszego przeciwnika i pokonał jeszcze 103 m.
 - W dniu 20 kurczak dotarł do Krakena, ale miał tylko 236 siły. Dwa poziomy paliwa zwiększyły ją do 241. Dopiero Kowadło pozwoliło przekroczyć próg o jeden punkt.
 - Najdłuższe przerwy między zakupami trwały po cztery dni. W dniach 28–31 gracz odkładał na Płaszczkę za 10 600 $, a w dniach 34–37 na Fragment meteorytu za 16 500 $.
 - Po ostatnim uderzeniu kurczak zatrzymał się na 5 937 m, czyli 63 m przed metą. W następnym locie miał wolną drogę i dotarł do mety z tym samym wyposażeniem.
@@ -35,6 +35,10 @@ W obu dodatkowych próbach gracz po 0,25 s w powietrzu wychyla ster na 0,20 s. P
 | Sama spacja | Dzień 5 | Dzień 24 | Dzień 38 | Dzień 39 |
 | Spacja, krótko A, potem S | Dzień 5 | Dzień 24 | Dzień 38 | Dzień 39 |
 | Spacja, krótko D, potem S | Dzień 5 | Dzień 29 | Dzień 39 | Dzień 40 |
+
+## Powrót z kosmosu
+
+Test pilotażu używa zestawu z dnia 38. Taczka sąsiada, Płaszczka, Rakieta na miód i Fragment meteorytu przy poziomach rampy 3 i 4 oraz paliwie 8 pozwalają przekroczyć 1 000 m. Test przytrzymuje A i spację, na 1 010 m zmienia A na D, a przy zejściu do 150 m wyrównuje klawiszem S. Kurczak osiąga 1 036 m wysokości, pokonuje Faraona i dociera do oazy w jednym locie.
 
 ## Powtarzanie pomiaru
 

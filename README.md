@@ -8,7 +8,7 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 ## Pierwszy lot
 
-Otwórz warsztat, wybierz **Lecimy!** i obejrzyj plan. Po wybiciu krótko naciśnij **A** i puść. Na pierwszych skrzydłach wystarczy około 5°. Przy zbyt dużym kącie kurczak wytraci prędkość. **S** ustawia dziób poziomo. Odłóż pieniądze na długość rampy, oranżadę i pierwsze skrzydła. Startowy papier ogranicza kąt do zakresu od −7° do +12°. Kupione skrzydła pozwalają na ostrzejsze manewry. Po osiągnięciu 290 m w planie zobaczysz, kto czeka na 400. metrze. Musisz przelecieć na wysokości do 5 m z siłą co najmniej 80.
+Otwórz warsztat, wybierz **Lecimy!** i obejrzyj plan. Po wybiciu krótko naciśnij **A** i puść. Na pierwszych skrzydłach wystarczy około 5°. Przy zbyt dużym kącie kurczak wytraci prędkość. **S** ustawia dziób poziomo. Odłóż pieniądze na długość rampy, oranżadę i pierwsze skrzydła. Startowy papier ogranicza kąt do zakresu od −7° do +12°. Kupione skrzydła pozwalają na ostrzejsze manewry. Po osiągnięciu 290 m w planie zobaczysz, kto czeka na 400. metrze. Musisz przelecieć na wysokości do 10 m z siłą co najmniej 80.
 
 | Sterowanie | Działanie |
 | --- | --- |
@@ -24,11 +24,19 @@ Otwórz warsztat, wybierz **Lecimy!** i obejrzyj plan. Po wybiciu krótko naciś
 | Esc | Wróć lub wstrzymaj lot. W LAN czas płynie dalej |
 | F11 | Przełącz pełny ekran w wersji komputerowej |
 
+## Jak trafić w cel i dolecieć do kosmosu
+
+Przed przeszkodą zobaczysz okrągły portret i odliczanie metrów do przeciwnika. Żółty łuk wydłuża się w miarę zbliżania. Gdy siła i wysokość są odpowiednie, obwódka zmienia kolor na zielony. Przy czerwonej strzałce w dół zanurkuj klawiszem **D**. Jeśli na czerwono świeci się siła, przyspiesz lub dołóż balast w warsztacie.
+
+**Kosmos zaczyna się na wysokości 1 000 m** w umownej skali gry. Pierwsze osiągnięcie tego pułapu daje 50 PB za wyzwanie „Kogut w kosmosie”. Wznoszenie i nurkowanie zmieniają widok płynnie. W powietrzu mijasz balony i różne warstwy chmur, a ponad nimi widać zakrzywiony horyzont Ziemi, gwiazdy, Księżyc i satelitę.
+
+Sprawdzony zestaw to **Skrzynka po jajach, Wiatrak z kuchni, Rakieta na miód i Dodatkowy zbiornik**. Wystarczą poziomy 1, 2 i 4 dla długości rampy, wysokości i paliwa. Po wybiciu trzymaj **A i spację**. Po około 22 sekundach przekroczysz 1 000 m. Żeby wrócić, trzymaj **D**, a przed lądowaniem naciśnij **S** z wyprzedzeniem. Przelot nad przeciwnikiem nie zalicza trafienia.
+
 ## Zawartość
 
 - **Akt I** prowadzi z łąki przez wzgórza, las, wybrzeże, morze, klify i pustynię do oazy. Siedmiu przeciwników znika po trafieniu. Metę na 6 000 m można osiągnąć solo.
 - **Warsztat** oferuje 12 pojazdów, 18 wariantów skrzydeł i wirników, 18 opcji napędu oraz 12 opcji gadżetów i ładunków. Wlicza to zestaw startowy. Każdy z trzech pasków ulepszeń ma 10 poziomów.
-- **Postać** zdobywa EXP, punkty cech, relikty, skórki i rzadkie skrzynki już od pierwszego aktu. Za 12 wyzwań i trafienia wpadają punkty do sklepu bonusowego.
+- **Postać** zdobywa EXP, punkty cech, relikty, skórki i rzadkie skrzynki już od pierwszego aktu. Za 13 wyzwań i trafienia wpadają punkty do sklepu bonusowego.
 - **Akt II** dodaje wyprawę na Antarktydę, zadania dzienne, kontrakty, trzech bossów i ulepszanie części powyżej +10 z użyciem serc.
 - **Dwie osoby** mogą rozegrać pojedynek na zmianę na jednym komputerze albo lecieć razem w sieci lokalnej. [Instrukcja gry przez LAN](game/LAN.md).
 
@@ -68,7 +76,7 @@ godot --headless --path game --script res://tests/flow.gd
 godot --headless --path game --script res://tests/piloting.gd
 ```
 
-Pierwszy test odtwarza trzy warianty przejścia Aktu I w 39–40 lotach bez bonusów. Drugi sprawdza profil i aktywności polarne. Trzeci obejmuje między innymi zakupy, ponowne zakładanie sprzętu, pojedynek i oba zakończenia. Czwarty obejmuje pierwszy lot, sterowanie, przeciągnięcie, asystę i lądowanie. Test finału Aktu II korzysta z przygotowanego profilu. Docelowy czas rozwoju polarnego wymaga dalszych pomiarów z graczami.
+Pierwszy test odtwarza trzy warianty przejścia Aktu I w 39–40 lotach bez bonusów. Drugi sprawdza profil i aktywności polarne. Trzeci obejmuje między innymi zakupy, ponowne zakładanie sprzętu, pojedynek i oba zakończenia. Czwarty obejmuje pierwszy lot, sterowanie, przeciągnięcie, asystę i lądowanie. Sprawdza też pułap trafienia w Pana Słomę, ruch kamery do 7 500 m oraz lot w kosmos z powrotem do oazy. Test finału Aktu II korzysta z przygotowanego profilu. Docelowy czas rozwoju polarnego wymaga dalszych pomiarów z graczami.
 
 ## Eksport
 
