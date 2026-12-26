@@ -6,6 +6,8 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 ![Kurczak rusza w stronę bocianów](game/art/running.png)
 
+**[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
+
 ## Pierwszy lot
 
 Wybierz **Lecimy!** i **Start!**. Na pierwszych skrzydłach spróbuj tylko musnąć **A**. Przy kącie około 3° kurczak leci dalej niż w poziomie. Żeby zrobić **pełny obrót**, po wybiciu trzymaj **A** albo **D** przez około dwie sekundy, puść klawisz i naciśnij **S**. Możesz też kontynuować obrót. Na papierowym skrzydle da się zrobić dwa pod rząd.

@@ -1,0 +1,63 @@
+# Kurczak • główny bohater „Jeszcze dolecę!”
+
+Bociany już odleciały, a Kurczak wciąż próbuje wystartować z farmy. Po długich nogach, czerwonym grzebieniu i czarnych końcówkach skrzydeł poznasz go nawet w locie do góry nogami.
+
+**[Pobierz postać w PNG](Kurczak.png?raw=1)** · **[Pobierz 18 póz w ZIP](Kurczak_18_poz.zip?raw=1)** · [Otwórz planszę w pełnym rozmiarze](Pozy.png)
+
+[![Plansza wszystkich 18 póz Kurczaka. Zielone numery oznaczają grę i menu, pomarańczowe rozbieg bez pojazdu, a fioletowe pozy zapasowe.](Pozy.png)](Pozy.png)
+
+## Który plik wybrać?
+
+| Potrzebujesz | Plik | Co zawiera |
+| --- | --- | --- |
+| Postaci na okładkę lub do grafiki | [Kurczak.png](Kurczak.png) | Poza 00 w rozmiarze 1016 × 1150 px, z przezroczystym tłem. Ten sam obraz jest w paczce jako `Kurczak_00.png`. |
+| Materiałów do animacji | [Kurczak_18_poz.zip](Kurczak_18_poz.zip) | 18 osobnych plików PNG z przezroczystością. Każda poza ma 24 px marginesu wokół sylwetki. |
+| Grafik wczytywanych przez grę | [game/bird](../../game/bird) | Lekkie wersje od `0.png` do `17.png`. Dłuższy bok ma 350 px. |
+| Zmiany wyglądu lub ruchu | [zrodla/kurczak.cjs](zrodla/kurczak.cjs) | Kod rysujący grzebień, oczy, dziób, tułów, skrzydła i nogi oraz ustawiający je w kolejnych pozach. |
+
+## Jak gra wybiera pozę
+
+Numery na planszy odpowiadają nazwom plików. Przykładowo **07** to `Kurczak_07.png` w paczce i [7.png](../../game/bird/7.png) w Godocie. Gra dobiera pozę do sytuacji. Przy miękkim lądowaniu kolejność to **16 → 14 → 12 → 00**.
+
+| Nr | Poza | Gdzie ją zobaczysz |
+| --- | --- | --- |
+| [00](../../game/bird/0.png) | Gotów do startu | Na pojeździe, po odzyskaniu równowagi i po zwycięstwie. To również ikona gry. |
+| [01](../../game/bird/1.png) | Rozbieg I | Na karcie postaci i miniaturach skórek. Otwiera też cykl biegu. |
+| [02](../../game/bird/2.png) | Rozbieg II | Wyciągnięta noga podczas długiego kroku. |
+| [03](../../game/bird/3.png) | Rozbieg III | Nogi uginają się przed kolejnym wybiciem. |
+| [04](../../game/bird/4.png) | Rozbieg IV | Drugi długi krok zamyka cykl biegu. |
+| [05](../../game/bird/5.png) | Wybicie | Tuż po stromym starcie oraz na ekranie nowego rekordu, jeśli lot nie zakończył się zwycięstwem. |
+| [06](../../game/bird/6.png) | Mrugnięcie | Krótkie przymknięcie oczu podczas szybowania. |
+| [07](../../game/bird/7.png) | Szybowanie | Podstawowa sylwetka w powietrzu. Tej samej pozy używa partner w LAN. |
+| [08](../../game/bird/8.png) | Machnięcie I | Skrzydła schowane, nogi w rozkroku. Początek trzepotania przy przeciągnięciu lub szybkim opadaniu tuż nad ziemią. |
+| [09](../../game/bird/9.png) | Machnięcie II | Skrzydło w dół. Gra przełącza pozy 08 i 09 z szybkością 9 klatek na sekundę. |
+| [10](../../game/bird/10.png) | Dziób w dół | Zapasowa poza do pikowania. |
+| [11](../../game/bird/11.png) | Kraksa | Po twardym lądowaniu oraz na ekranie wyników bez zwycięstwa i nowego rekordu. |
+| [12](../../game/bird/12.png) | Łapanie równowagi | Ostatnia faza miękkiego lądowania przed powrotem do pozycji stojącej. |
+| [13](../../game/bird/13.png) | Nosem w górę | Zapasowa poza z wyciągniętą szyją i uniesionym dziobem. |
+| [14](../../game/bird/14.png) | Przysiad | Kurczak ugina nogi, gdy kończy ślizg. |
+| [15](../../game/bird/15.png) | Uderzenie | Zapasowa poza z dziobem przy ziemi i podniesionymi łapami. |
+| [16](../../game/bird/16.png) | Ślizg | Pierwszy kontakt z podłożem przy łagodnym lądowaniu. |
+| [17](../../game/bird/17.png) | Podnoszenie się | Zapasowa poza do wstawania po upadku. |
+
+**Rozbieg bez pojazdu** wykorzystuje sekwencję 01 → 02 → 03 → 04 w tempie 12 klatek na sekundę. Obecnie każdy pojazd, łącznie z deską startową, ma własną grafikę. Dlatego w zwykłej rozgrywce na rampie widzisz pozę 00. Pozy 10, 13, 15 i 17 czekają na wykorzystanie.
+
+## Zmiana postaci
+
+- W [kodzie rysunku](zrodla/kurczak.cjs) funkcja `pose` ustawia sylwetkę, `face` odpowiada za mimikę, `plume` za ruch grzebienia, a `wing` i `leg` za skrzydła i nogi. Tablica `KLATKI` przypisuje numerom z planszy momenty z animacji źródłowej.
+- W [FlightView.gd](../../game/FlightView.gd) funkcja `_hero` wybiera pozę w locie, `_touchdown` steruje lądowaniem, a `_bird` ustala położenie sylwetki. Podczas obrotu o 360° gra obraca całą maszynę razem z postacią.
+- [Meta.gd](../../game/Meta.gd) wyświetla skórki, a [Workshop.gd](../../game/Workshop.gd) dobiera ilustrację wyniku. Kolory skórek gra nakłada podczas rysowania.
+
+### Eksport 18 plików PNG
+
+Do odtworzenia grafik wystarczy Node.js z npm. W głównym katalogu repozytorium wykonaj poniższe polecenia.
+
+```sh
+cd grafika/kurczak/zrodla
+npm install --no-package-lock
+npm run export
+```
+
+Skrypt zapisuje pliki w `zrodla/eksport/`. Kolejny eksport nadpisuje pliki w tym folderze. Paczka ZIP i grafiki gry pozostają bez zmian.
+
+Przy podmianie pozy w grze zachowaj jej numer, proporcje i położenie w kadrze. Dopasuj margines do wersji z [game/bird](../../game/bird), aby przy zmianie klatki łapy nie przesuwały się po pojeździe. Po zmianie rysunku odśwież również paczkę ZIP i planszę. Gdy zmieniasz pozę 00, zaktualizuj też `Kurczak.png`.
