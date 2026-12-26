@@ -28,10 +28,11 @@ const SKINS = [
 	{"name":"Malinowy", "shade":"#ff8baf"}
 ]
 # Wspólny numer 7 określa rozmiar i podstawę na lodzie. Każdy mors ma własny rysunek.
+const DATA = preload("res://Data.gd")
 const BOSSES = [
-	{"name":"Pan Wąs", "art_id":7, "x":1250, "h": 620, "power":220, "index":7, "biome":"Kry lodowe", "cash":600, "xp":60, "bp":0},
-	{"name":"Baron Kieł", "art_id":8, "x":2650, "h": 600, "power":320, "index":7, "biome":"Fiordy", "cash":1150, "xp":115, "bp":0},
-	{"name":"Król Lodowca", "art_id":9, "x":4100, "h": 560, "power":450, "index":7, "biome":"Lodowiec", "cash":2000, "xp":200, "bp":0}
+	{"name":"Pan Wąs", "art_id":7, "x":DATA.OASIS + 1250, "h": 620, "power":220, "index":7, "biome":"Kry lodowe", "cash":600, "xp":60, "bp":0},
+	{"name":"Baron Kieł", "art_id":8, "x":DATA.OASIS + 2650, "h": 600, "power":320, "index":7, "biome":"Fiordy", "cash":1150, "xp":115, "bp":0},
+	{"name":"Król Lodowca", "art_id":9, "x":DATA.OASIS + 4100, "h": 560, "power":450, "index":7, "biome":"Lodowiec", "cash":2000, "xp":200, "bp":0}
 ]
 const DAYS = [
 	{"name":"Poczta lotnicza", "text":"Ukończ trzy loty.", "goal":3, "unit":"", "cash":1800},
@@ -454,6 +455,10 @@ func _completed(s: Dictionary) -> int:
 			done += 1
 	return done
 
+func scale_label(s) -> String:
+	var scale_dist = 1.0 if s.boss_id >= 0 else 1.0 + 0.1 * s.get("voyages", 0)
+	return "×" + String.num(scale_dist, 1).replace(".", ",")
+
 func _expedition(u, page: String) -> void:
 	var p = _page(u, "Ekspedycje")
 	var s: Dictionary = u.s
@@ -476,7 +481,10 @@ func _expedition(u, page: String) -> void:
 			_boss_rows(u, p)
 		_:
 			_row(u, p, "Cel wyprawy", Rect2(47, 192, 230, 64), 38, "hand")
-			_row(u, p, "Antarktyda  •  %s m" % u.num(u.goal()), Rect2(277, 190, 465, 65), 36, "body", BLUE, "right")
+			var destination = "Biegun  •  %s m" % u.num(u.goal())
+			if s.boss_id >= 0:
+				destination = "%s  •  %s m" % [foe, u.num(BOSSES[s.boss_id].x)]
+			_row(u, p, destination, Rect2(277, 190, 465, 65), 36, "body", BLUE, "right")
 			_row(u, p, "Najdalszy lot", Rect2(47, 255, 227, 60), 38, "hand")
 			_row(u, p, "%s m" % u.num(s.polar), Rect2(277, 254, 465, 60), 36, "body", TEAL, "right")
 			_divider(p, 325, 47, 743)
@@ -500,13 +508,12 @@ func _expedition(u, page: String) -> void:
 	u.btn(card, "Lecimy!", Rect2(35, 306, 281, 81), u.start, 55, "go")
 	var note = u.paper(Rect2(873, 487, 366, 260), -2.5, "yellow", "tape")
 	if s.boss_id < 0:
-		var scale_dist = 1.0 + 0.1 * s.get("voyages", 0)
-		_row(u, note, "Skala mapy  ×%s" % String.num(scale_dist, 1).replace(".", ","), Rect2(25, 29, 314, 54), 37, "hand", BLUE)
-		var message = "Przeleć %s m na mapie bez bossa, aby zwiększyć skalę o 0,1. Przy tej samej prędkości dotrzesz dalej." % u.num(roundi(3000.0 * scale_dist))
+		_row(u, note, "Skala mapy  " + scale_label(s), Rect2(25, 29, 314, 54), 37, "hand", BLUE)
+		var message = "Skala działa za oazą (%s m). Każdy lot bez bossa na co najmniej 3 000 m zwiększa ją o 0,1." % u.num(DATA.OASIS)
 		u.txt(note, message, Rect2(26, 87, 313, 151), 24, "body", INK)
 	else:
 		_row(u, note, "Serca   %s" % u.num(s.hearts), Rect2(24, 21, 315, 57), 38, "hand", RED)
-		u.txt(note, "Z bossem skala wynosi 1 i nie rośnie. Zdejmij go z trasy, żeby wrócić na kurs do Antarktydy.", Rect2(25, 73, 316, 112), 23, "body", INK)
+		u.txt(note, "Miń oazę i leć do morsa. Z bossem skala wynosi ×1 i nie rośnie.", Rect2(25, 73, 316, 112), 23, "body", INK)
 		u.btn(note, "Zdejmij bossa", Rect2(35, 187, 293, 56), _toggle.bind(u, "boss_id", s.boss_id, page), 30, "box")
 
 func _daily_rows(u, p) -> void:

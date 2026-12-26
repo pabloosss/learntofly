@@ -48,6 +48,8 @@ var wing_lag=0.0
 var deployment=1.0
 var throttle=0.0
 const DATA = preload("res://Data.gd")
+var arrival=preload("res://OasisArrival.gd").new()
+var impact=preload("res://BossImpact.gd").new()
 var landscape=preload("res://FlightLandscape.gd").new()
 var panel=preload("res://FlightPanel.gd").new()
 var sky=preload("res://FlightSky.gd").new()
@@ -80,6 +82,8 @@ func _ready():
 		landscape.prepare(self)
 		panel.prepare(self)
 		_characters()
+		arrival.prepare(self)
+		impact.prepare(self)
 		_cache=art
 	else:
 		art=_cache
@@ -155,30 +159,29 @@ func _mill(x:float,y:float,s:float):
 	_dot(x,y-151*s,10*s,Color("#cd8a54"),DARK,2)
 
 func _update_zone():
-	var p=float(f.x)/(DATA.OASIS if f.act==1 else 5000000.0)
-	var second=f.act==2
-	if second:
-		polar=smoothstep(.15,.55,p)
-		if not f.foes.is_empty():
-			p=maxf(.74,minf(.98,f.x/5000.0))
-			polar=.96
-		sea=1.0-smoothstep(.52,.9,p)
-		oasis=1.0-smoothstep(0,.05,p)
-		desert=0
-		zone="Ocean Południowy" if p<.45 else ("Kra lodowa" if p<.81 else "Antarktyda")
-	else:
-		polar=0
-		oasis=smoothstep(.971,.998,p)
-		desert=smoothstep(.703,.807,p)
-		sea=smoothstep(DATA.SEA_START-365,DATA.SEA_START+90,f.x)-smoothstep(DATA.SEA_END-90,DATA.SEA_END+365,f.x)
-		zone="Łąki"
-		if p>.081:zone="Pola wiatraków"
-		if p>.148:zone="Lasy"
-		if p>.273:zone="Wybrzeże"
-		if f.x>DATA.SEA_START:zone="Morze"
-		if f.x>=DATA.SEA_END:zone="Klify"
-		if p>.774:zone="Pustynia"
-		if p>.978:zone="Oaza"
+	var m=DATA.track_m(f.x,dist_scale)
+	var p=m/float(DATA.OASIS)
+	polar=0.0
+	oasis=smoothstep(.971,.998,p)
+	desert=smoothstep(.703,.807,p)
+	sea=smoothstep(DATA.SEA_START-365,DATA.SEA_START+90,m)-smoothstep(DATA.SEA_END-90,DATA.SEA_END+365,m)
+	zone="Łąki"
+	if p>.081:zone="Pola wiatraków"
+	if p>.148:zone="Lasy"
+	if p>.273:zone="Wybrzeże"
+	if m>DATA.SEA_START:zone="Morze"
+	if m>=DATA.SEA_END:zone="Klify"
+	if p>.774:zone="Pustynia"
+	if p>.978:zone="Oaza"
+	if f.act==2 and m>DATA.OASIS:
+		polar=smoothstep(DATA.SOUTH_SEA+60,DATA.ICE_SHORE,m)
+		sea=smoothstep(DATA.OASIS+70,DATA.SOUTH_SEA+100,m)-smoothstep(DATA.ICE_SHORE-150,DATA.ICE_SHORE+220,m)
+		oasis=1.0-smoothstep(DATA.OASIS+110,DATA.SOUTH_SEA+20,m)
+		desert=1.0-smoothstep(DATA.OASIS+100,DATA.SOUTH_SEA+90,m)
+		if m>=DATA.SOUTH_SEA-120:zone="Plaża"
+		if m>DATA.SOUTH_SEA:zone="Ocean Południowy"
+		if m>=DATA.ICE_SHORE-380:zone="Kra lodowa"
+		if m>=DATA.ICE_SHORE:zone="Antarktyda"
 
 # Wysokość w pikselach zachowuje dodatnie nachylenie również ponad chmurami.
 # Przejście od 34 do 18 px/m nie zatrzymuje ruchu tła na dużej wysokości.
@@ -224,7 +227,7 @@ func _rig(pitch:float,t:float,dt:float,reset:bool):
 var earlier={}
 var latest={}
 var drawn_fraction=0.0
-const TWEEN_KEYS=["t","ramp","x","y","vx","vy","speed"]
+const TWEEN_KEYS=["t","ramp","y","vx","vy","speed"]
 
 func record_step(state):
 	earlier=latest
@@ -248,6 +251,12 @@ func _sample_motion(fraction:float):
 	var sample=latest.duplicate()
 	for k in TWEEN_KEYS:
 		sample[k]=lerpf(earlier[k],latest[k],fraction)
+	# Na granicy oazy licznik przyspiesza, kamera i smuga lecą dalej
+	# w tym samym tempie, także przy nawrocie między krokami fizyki.
+	var rate=latest.scale_dist
+	var a=DATA.track_m(earlier.x,rate)
+	var b=DATA.track_m(latest.x,rate)
+	sample.x=DATA.map_m(lerpf(a,b,fraction),rate)
 	sample.angle=lerp_angle(earlier.angle,latest.angle,fraction)
 	return sample
 
@@ -287,13 +296,16 @@ func _pan(x0:float,u:float,dt:float,cut:bool):
 func _draw():
 	if f.is_empty() or !is_node_ready():return
 	clock=f.t+f.crash
+	if f.get("arrival",false) and f.crash>.23:
+		arrival.paint(self,f.crash)
+		return
 	equip=f.get("ids",["","","",""])
 	attached=f.get("lan",false) or not f.companions.is_empty()
 	dist_scale=maxf(1.0,f.scale_dist)
 	var u=clampf(f.ramp,0.0,1.0)
 	var running=u<1
 	var height=maxf(0.0,f.y)
-	var x0=f.x/dist_scale
+	var x0=DATA.track_m(f.x,dist_scale)
 	var dt=clock-previous_time
 	var cut=previous_time<0 or dt<0 or dt>.65
 	if equip[3]=="parasol":
@@ -309,6 +321,9 @@ func _draw():
 	zoom=.64
 	var elevation=_elevation(height)
 	rise=_follow_height(_lift_camera(elevation),dt,cut or running)
+	if f.over and not f.get("contact",{}).is_empty() and not f.contact.broken:
+		# Opuść kadr do ziemi tylko po niskim uderzeniu.
+		rise*=1.0-smoothstep(.22,.75,f.crash)*(1.0-smoothstep(208,376,rise))
 	# Tor jest dłuższy od kadru. Na zjeździe śledzimy deskę, a na
 	# wylocie tempo przewijania odpowiada prędkości startowej.
 	ramp_length=RAMP_LENGTH+82.0*f.get("run_level",0)
@@ -332,7 +347,7 @@ func _draw():
 		py+=12*(1-smoothstep(0,1.8,height))
 		if f.y<0:
 			py=ground-20+58*(1.0-exp(f.y/1.6))
-	if f.over:
+	if f.over and f.get("contact",{}).is_empty() and not f.get("arrival",false):
 		var finish_move=7.0 if f.get("soft",false) else 36.0
 		px+=finish_move*(1-pow(1-clampf(f.crash/.78,0,1),2))
 		# Na mecie można wciąż być w powietrzu.
@@ -366,6 +381,8 @@ func _draw():
 		draw_arc(end,9.0,0,TAU,32,DARK,4.0,true)
 		draw_arc(end,9.0,0,TAU,32,WHITE,1.9,true)
 	_hud()
+	impact.lettering(self)
+	if f.get("arrival",false):arrival.paint(self,f.crash)
 
 func _ramp_progress(u,speed):
 	var end_speed=clampf(speed*scale_x*DATA.RAMP_TIME/ramp_length,.42,2.1)
@@ -506,20 +523,27 @@ func _flag(x:float,s:String,col:Color):
 	_reset()
 
 func _target_x(meters):
-	return origin+(meters-f.x)*scale_x/dist_scale
+	return origin+(DATA.track_m(meters,dist_scale)-DATA.track_m(f.x,dist_scale))*scale_x
 
 func _course():
-	var tick=100.0 if dist_scale<=1 else pow(10.0,ceil(log(dist_scale*75)/log(10)))
-	var mark=maxf(tick,ceil((f.x-(origin+212)*dist_scale/scale_x)/tick)*tick)
-	var stride=maxf(tick,ceil(220*dist_scale/scale_x/tick)*tick)
-	for j in range(11):
-		var m=mark+j*stride
-		if m>=f.goal:break
-		if absf(m-f.record)*scale_x/dist_scale<160:continue
-		if not enemy.is_empty() and absf(m-enemy.x)*scale_x/dist_scale<161:continue
-		_flag(_target_x(m),_m(m),Color("#477887"))
-	if f.record>4 and (enemy.is_empty() or absf(f.record-enemy.x)*scale_x/dist_scale>275):
-		_flag(_target_x(f.record),"Rekord "+_m(f.record),RED)
+	# Odstęp chorągiewek zmienia się w miejscu oazy. Oba rodzaje
+	# oznaczeń mogą być w tym samym kadrze podczas przekraczania granicy.
+	var left=DATA.track_m(f.x,dist_scale)-(origin+212)/scale_x
+	var far_tick=100.0 if dist_scale<=1 else pow(10.0,ceil(log(dist_scale*75)/log(10)))
+	var tick=100.0 if left<=DATA.OASIS else far_tick
+	var mark=maxf(tick,ceil(DATA.map_m(left,dist_scale)/tick)*tick)
+	var record_x=_target_x(f.record)
+	var enemy_x=_target_x(enemy.x) if not enemy.is_empty() else INF
+	for j in 11:
+		if mark>=f.goal:break
+		var px=_target_x(mark)
+		if px>1335:break
+		if absf(px-record_x)>=160 and absf(px-enemy_x)>=161 and mark!=DATA.OASIS:
+			_flag(px,_m(mark),Color("#477887"))
+		if mark>=DATA.OASIS:tick=far_tick
+		mark=(floor(mark/tick)+1)*tick
+	if f.record>4 and absf(record_x-enemy_x)>275:
+		_flag(record_x,"Rekord "+_m(f.record),RED)
 	if ground<1226 and _target_x(f.goal)<1490:
 		var goal_x=_target_x(f.goal)
 		_line(goal_x,ground-426,goal_x,ground,DARK,5)
@@ -527,12 +551,23 @@ func _course():
 			for x in range(10):
 				_box(goal_x+x*19,ground-425+y*19,19,19,DARK if (y+x)%2==0 else WHITE)
 		_flag(goal_x,"META",Color("#327765"))
-	if f.impact>f.crash and f.next>0 and f.next<=f.foes.size():
-		var fallen=f.foes[f.next-1]
-		_enemy(fallen,_boss_x(fallen.x),1.0-(f.impact-f.crash)*2.0)
-	if not enemy.is_empty():
-		var where=_boss_x(enemy.x)
-		if where>=-610 and where<=1890:_enemy(enemy,where)
+	if f.act==2 and not f.get("duel",false):_oasis_sign(_target_x(DATA.OASIS))
+	impact.scene(self)
+
+func _oasis_sign(x:float):
+	if x< -275 or x>1520 or ground>1040:return
+	_move_canvas(x,ground,-.04)
+	_box(-9,-274,18,276,Color("#bf6731"),panel.INK,4)
+	_box(-5,-272,5,270,Color("#ffb35a"))
+	_dot(0,-274,11,panel.HONEY,panel.INK,4)
+	_poly([-98,-251,68,-251,97,-223,68,-193,-98,-193],Color("#0c9489"),panel.INK,5)
+	_line(-92,-245,69,-245,Color("#46dcb2"),5)
+	_text("OAZA", -9,-207,44,panel.IVORY,marker,1)
+	_poly([-135,-187,99,-187,132,-159,99,-128,-135,-128],panel.HONEY,panel.INK,5)
+	_line(-129,-181,99,-181,panel.IVORY,4)
+	_text("ANTARKTYDA",-10,-145,33,panel.INK,marker,1)
+	for y in [-221,-155]:_dot(-77 if y==-221 else -114,y,4,panel.INK)
+	_reset()
 
 # Olbrzym stoi dalej od kamery niż chorągiewka. Gdy gracz do niego
 # dolatuje, ostatnie metry są rzutowane bez skrótu perspektywicznego.
@@ -559,18 +594,19 @@ func _boss_top(foe,visual):
 	var focus=lerpf(350-.41*visual,actor.y-.20*visual,height)
 	return clampf(focus,limit,maxf(limit,foot))
 
-func _enemy(foe,where,breakage=-1.0):
+func _enemy(foe,where):
 	var idx=foe.index
 	var visual=_boss_size(foe)
 	var top=_boss_top(foe,visual)
 	if top>832:return
+	if f.y>foe.h:
+		# Przy minięciu czubka zostaw miejsce na całą sylwetkę i podwieszenie.
+		var gap=absf(_boss_x(foe.x)-origin)
+		top=maxf(top,actor.y+85*(1-smoothstep(105,375,gap)))
 	var base=top+visual
 	var sy=visual/320.0
 	var w=sy*260
 	var sprite=foe.get("art_id",idx)
-	if breakage>=0:
-		_shatter(sprite,where,top,w,visual,breakage)
-		return
 	if ground<825:_oval(where,ground-2,w*.43,18,Color(.18,.15,.13,.26))
 	# Podstawy widać przy locie tuż nad ziemią.
 	if base<minf(826,ground-10):
@@ -591,24 +627,6 @@ func _enemy(foe,where,breakage=-1.0):
 		_dot(where,pivot,16*sy,Color("#ffad25"),Color("#211935"),4*sy)
 		_dot(where,pivot,7*sy,Color("#874138"),Color("#211935"),2*sy)
 		_oval(where-6*sy,pivot-9*sy,5*sy,2*sy,Color("#fff896"))
-
-func _shatter(idx,x,top,w,h,t):
-	# Rozerwanie tekturowego celu po trafieniu. Odłamki są fragmentami
-	# tej samej ilustracji. Każdy obraca się wokół swojego środka.
-	var im=art["enemy"+str(idx)]
-	var cell=Vector2(w/4,h/5)
-	var tex=Vector2(im.get_size())/Vector2(4,5)
-	var fade=1-smoothstep(.22,1,t)
-	for row in 5:
-		for col in 4:
-			var id=idx*41+row*4+col
-			var spin=(2*_rand(id+58)-1)*2.1*t
-			var dir=Vector2((col-1.5)*93+(_rand(id)*146-73),-115+84*(row-2)-_rand(id+8)*140)
-			var pos=Vector2(x+(col-1.5)*cell.x,top+(row+.5)*cell.y)+dir*t+Vector2(0,285*t*t)
-			if pos.x< -230 or pos.x>1510 or pos.y< -230 or pos.y>1030:continue
-			_move_canvas(pos.x,pos.y,spin,1-.34*t)
-			draw_texture_rect_region(im,Rect2(-cell*.5,cell),Rect2(Vector2(col,row)*tex,tex),Color(Color.WHITE,fade))
-	_reset()
 
 # Ten sam sprzęt co w warsztacie. Położenie każdej części jest liczone
 # względem kurczaka przed obrotem całego zestawu.
@@ -781,6 +799,15 @@ func _hero(u):
 	var x=actor.x
 	var y=actor.y
 	var shade=Color(f.shade)
+	var hit=f.get("contact",{})
+	if not hit.is_empty() and not hit.broken:
+		impact.recoil(self,hit)
+		return
+	if f.over and (f.get("arrival",false) or (not hit.is_empty() and f.crash<.37)):
+		_move_canvas(x,y,-f.angle,zoom)
+		_pilot(shade)
+		_reset()
+		return
 	if f.over and (f.x>=f.goal and f.next>=f.foes.size() or (f.act==2 and f.foes.size()>0 and f.next>=f.foes.size())):
 		_move_canvas(x,y-26*absf(sin(f.crash*5)),0,zoom)
 		_bird(0,0,0,166,.4,1.0,shade)
@@ -837,20 +864,13 @@ func _hero(u):
 	_pilot(shade)
 	_motor(equip[2])
 	_reset()
-	if f.impact>0:
-		var w=clampf(f.impact*2,0,1)
-		for i in 15:
-			var p=actor+Vector2.from_angle(i*TAU/15.0)*(104+_rand(i)*201*(1-w))
-			_move_canvas(p.x,p.y,clock*12+i,w)
-			_poly([0,-19,5,-6,18,-8,8,3,13,16,0,9,-14,16,-8,2,-19,-7,-5,-6],Color("#ffdd45"),DARK)
-		_reset()
 
 # Bliski przelot odrywa pył lub krople od konkretnego miejsca na trasie.
 # Wysokość i prędkość decydują o sile podmuchu, kierunek o stronie smugi.
 func _wash():
 	var power=(1.0-smoothstep(.35,3.8,f.y))*smoothstep(8,30,absf(f.vx))
 	if power<.01:return
-	var x0=f.x/dist_scale
+	var x0=DATA.track_m(f.x,dist_scale)
 	var side=signf(f.vx)
 	var span=clampf(absf(f.vx)*.21,2.1,8.0)
 	var first=roundi(x0/.43)
@@ -859,7 +879,7 @@ func _wash():
 		var m=(seed+_rand(seed+48)*.7)*.43
 		var age=(x0-m)*side/span
 		if age<=0 or age>=1:continue
-		var x=_target_x(m*dist_scale)
+		var x=_target_x(DATA.map_m(m,dist_scale))
 		var water=m>landscape.start and m<landscape.end
 		var alpha=power*sin(PI*age)
 		var h=(17.0+_rand(seed+13)*38.0)*alpha
@@ -1016,11 +1036,6 @@ func _hud():
 		var kick=f.get("kicked",false)
 		_text(("Wybicie!" if kick else "E  ·  Wybij się na zielonym"),0,-3,26,Color("#136532") if f.ramp>=.68 else DARK,hand,1)
 		_reset()
-	if f.impact>0 and !f.over:
-		_move_canvas(635,151,-.07,1+(f.impact*.2))
-		draw_string_outline(marker,Vector2(-67,0),"TRAFIONY!",HORIZONTAL_ALIGNMENT_LEFT,-1,38,7,DARK)
-		_text("TRAFIONY!",-67,0,38,Color("#ffe584"),marker)
-		_reset()
 	var mode=f.get("mode",0)
 	panel.instruments(self,v,mode)
 	if clock<5.4 and !f.over and (marker_x<0 or marker_x>775):
@@ -1165,10 +1180,25 @@ func _goal_card():
 		if not indefinite and distance>clampf(absf(f.vx)*dist_scale*5.0,110.0,350.0):return
 		card_time=clock
 	var reveal=smoothstep(.0,.28,clock-card_time)
-	var who="Antarktyda" if f.act==2 else "Oaza"
+	var who="Biegun południowy" if f.act==2 else "Oaza"
+	var heading="Cel lotu"
+	var route=DATA.track_m(f.x,dist_scale)
+	if f.act==2 and not duel:
+		if route<DATA.OASIS:
+			heading="Akt II   ·   Do oazy"
+			who="Zostało"
+			distance=DATA.OASIS-f.x
+		elif route<DATA.ICE_SHORE and clock-f.get("oasis_at",-10.0)<2.1:
+			heading="Oaza za nami!"
+			who="Do lodu"
+			distance=DATA.map_m(DATA.ICE_SHORE,dist_scale)-f.x
+		elif route<DATA.ICE_SHORE:
+			heading="Akt II   ·   Dalej na południe"
+			who="Do lodu"
+			distance=DATA.map_m(DATA.ICE_SHORE,dist_scale)-f.x
 	_move_canvas(640,48-115*(1-reveal),-.009)
 	_blit("goal_note",-202,-47,404,96)
-	_text("Pojedynek na dystans" if duel else "Cel lotu",0,-13,29,panel.IVORY,hand,1)
+	_text("Pojedynek na dystans" if duel else heading,0,-13,29,panel.IVORY,hand,1)
 	_text("Jak najdalej!" if duel else who+"   ·   "+_m(distance),0,24,24,panel.INK,body,1)
 	_reset()
 

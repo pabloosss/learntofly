@@ -8,6 +8,26 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 14 • zderzenia, przylot do oazy i długa wyprawa
+
+**Uderzenie w bossa.** Za słaby cios odrzuca kurczaka do tyłu. Pod napisem „BĘC!” zobaczysz, ile siły zabrakło. Przy mocnym uderzeniu przeciwnik rozpada się na kawałki, a kurczak leci dalej. Wysokość trafienia jest liczona dokładnie w miejscu przecięcia celu, także przy nurkowaniu i powrocie z drugiej strony.
+
+**Finał Aktu I.** Po rozbiciu Faraona Piachu na 5 800 m masz jeszcze 200 m do oazy. Tam zobaczysz lądowanie obok bocianów. Gra zapisuje awans i nagrody już przy przekroczeniu mety. Animację możesz pominąć przyciskiem, spacją, Enterem lub Esc.
+
+**Akt II.** Każda wyprawa zaczyna się na farmie. Znasz już drogę nad lasem, morzem, klifami i pustynią. Tym razem miń oazę bez lądowania i leć nad Ocean Południowy. Na lodzie czekają trzy morsy. Wybierz jednego w Ekspedycjach albo leć dalej na biegun. Pokonani przeciwnicy z Aktu I pozostają za Tobą.
+
+| Cel polowania | Od farmy | Za oazą |
+| --- | ---: | ---: |
+| Pan Wąs | 7 250 m | 1 250 m |
+| Baron Kieł | 8 650 m | 2 650 m |
+| Król Lodowca | 10 100 m | 4 100 m |
+
+W swobodnym locie skala mapy rośnie dopiero za oazą. Podczas polowań każdy metr liczy się pojedynczo. Szczegóły znajdziesz w [zasadach ekspedycji](META.md).
+
+### Jak działa zderzenie
+
+[Sim.gd](game/Sim.gd) zapamiętuje trafiony cel, kierunek, wysokość, siłę i wynik zderzenia. [BossImpact.gd](game/BossImpact.gd) pobiera z ilustracji lewy i prawy obrys sylwetki. Dzięki temu punkt uderzenia wypada na brzegu postaci. Ten sam moduł rysuje odrzut, odłamki i efekty. [OasisArrival.gd](game/OasisArrival.gd) zawiera scenkę z bocianami. [Data.gd](game/Data.gd) przelicza dystans widoczny na liczniku na rzeczywisty ruch kamery i z powrotem.
+
 ## Wersja 13 • kreskówkowa obsada
 
 Dziesięciu bossów dostało nowe sylwetki. Charakter widać nawet w małym kółku na dole ekranu. Pan Słoma ma guzik zamiast oka, Dziad Borowy marszczy liściaste brwi, a Baron Kieł zerka przez monokl. W grze łopaty Dona Śmigła obracają się osobno poniżej oczu.
@@ -162,6 +182,8 @@ godot --headless --path game --script res://tests/handling.gd
 godot --headless --path game --script res://tests/controls.gd
 godot --headless --path game --script res://tests/landscape.gd
 godot --headless --path game --script res://tests/encounters.gd
+godot --headless --path game --script res://tests/impacts.gd
+godot --headless --path game --script res://tests/oasis.gd
 godot --headless --path game --script res://tests/sky.gd
 godot --headless --path game --script res://tests/equipment.gd
 godot --headless --path game --script res://tests/motion.gd
@@ -171,7 +193,7 @@ godot --headless --path game --script res://tests/camera.gd
 godot --headless --path game --script res://tests/stability.gd --fixed-fps 144
 ```
 
-W trzech próbach bez wydawania PB kurczak ukończył Akt I odpowiednio po 28, 26 i 32 lotach. Testy obejmują oba zakończenia, obroty w obu kierunkach, 19 modeli skrzydeł, 19 napędów, wszystkie poziomy rampy, lot wstecz, odbicia i powrót z kosmosu. Testy widoku sprawdzają przejścia między krainami, znaczniki wszystkich dziesięciu bossów, granice trafień i piętra nieba do 8 100 m. Próba sprzętu obejmuje osobny lot z każdą z 64 pozycji. Test ruchu tła sprawdza tempo przewijania przy 30, 60, 120 i 144 klatkach na sekundę. Dodatkowe próby sprawdzają odzyskanie sterowności po przeciągnięciu, przejście przez ±180°, prowadzenie kamery, pauzę i odbicie od wody. Test finału Aktu II korzysta z przygotowanego zapisu.
+W trzech próbach bez wydawania PB kurczak ukończył Akt I odpowiednio po 28, 26 i 32 lotach. Testy obejmują oba zakończenia, obroty w obu kierunkach, 19 modeli skrzydeł, 19 napędów, wszystkie poziomy rampy, lot wstecz, odbicia i powrót z kosmosu. Testy widoku sprawdzają przejścia między krainami, znaczniki wszystkich dziesięciu bossów, granice trafień i piętra nieba do 8 100 m. Próba sprzętu obejmuje osobny lot z każdą z 64 pozycji. Test ruchu tła sprawdza tempo przewijania przy 30, 60, 120 i 144 klatkach na sekundę. Dodatkowe próby sprawdzają odzyskanie sterowności po przeciągnięciu, przejście przez ±180°, prowadzenie kamery, pauzę i odbicie od wody. Testy zderzeń obejmują dolot z obu stron oraz trzy pełne loty od farmy do morsów. Test oazy sprawdza zakończenie i pominięcie animacji, pojedynczy zapis nagród oraz przelot nad Faraonem. Test finału Aktu II korzysta z przygotowanego zapisu.
 
 ## Eksport
 

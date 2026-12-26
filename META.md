@@ -30,9 +30,13 @@ Relikty działają od chwili znalezienia i każdy liczy się tylko raz. Skórki 
 
 ## Akt II i skala mapy
 
-Po dotarciu do oazy zakładka **Ekspedycje** łączy trasę na Antarktydę, zadania dzienne, kontrakty i bossów. Celem jest pokonanie 5 000 000 m w jednym locie. Postęp kolejnych wypraw zwiększa skalę mapy.
+Po pokonaniu Faraona Piachu i dotarciu do oazy odblokujesz **Ekspedycje**. Tu wybierzesz trasę na Antarktydę albo pojedynek z morsem i sprawdzisz zadania dzienne oraz kontrakty.
 
-Skala zaczyna się od 1. Każdy lot bez bossa na co najmniej 3 000 m przed przeliczeniem zwiększa skalę następnej wyprawy o 0,1. Przy skali 2 trzeba osiągnąć na mapie 6 000 m. Dystans po przeliczeniu liczy się do rekordu, zadań i kontraktów. Pieniądze za sam dystans i EXP wynikają z faktycznej drogi. Przy wybranym bossie skala tymczasowo wynosi 1 i nie rośnie.
+**Każdą wyprawę zaczynasz na farmie.** Na planie lotu zobaczysz kolejne krainy i cel. Znowu przelecisz nad lasem, morzem, klifami i pustynią. Siedmiu pokonanych przeciwników z Aktu I już nie wróci. Po 6 000 m miniesz oazę bez lądowania. Dalej czekają Ocean Południowy i lód. Żeby dotrzeć do mety na biegunie południowym, pokonaj na mapie **5 000 000 m w jednym locie**.
+
+Mnożnik działa **dopiero za oazą**. Zaczynasz od ×1. Każdy lot w Akcie II bez bossa na co najmniej 3 000 m podnosi mnożnik następnej wyprawy o 0,1. Próg 3 000 m wypada nad morzem, jeszcze przed pustynią. Po dziesięciu takich lotach masz ×2. Jeśli wtedy przelecisz 7 000 m, licznik pokaże 8 000 m. Gra policzy pierwsze 6 000 m zwyczajnie, a ostatni kilometr podwójnie.
+
+Dystans na mapie liczy się do rekordu, zadań i kontraktów. Pieniądze za dystans oraz EXP zależą od drogi przed przeliczeniem.
 
 ### Zadania na dziś
 
@@ -59,13 +63,13 @@ Jednocześnie można przyjąć jeden kontrakt. Zmiana lub wstrzymanie zlecenia z
 
 ### Bossowie i serca
 
-„Wyzwij” ustawia jednego morsa na trasie. Trafienie na wysokości do górnej krawędzi celu wymaga podanej siły. Pokonanie morsa kończy lot i daje jedno serce oraz premię z tabeli. Boss pozostaje wybrany do kolejnej próby. Przycisk „Zdejmij” przywraca swobodną wyprawę. Siedem przeszkód Aktu I nie daje serc.
+Wybierz **Wyzwij**, żeby ustawić na trasie jednego morsa. Plan lotu pokaże jego położenie, wysokość i wymaganą siłę uderzenia. Na czas polowania skala wynosi ×1 i nie rośnie. Pokonanie morsa kończy lot i daje jedno serce oraz premię z tabeli. Boss pozostaje wybrany do kolejnej próby. Przycisk **Zdejmij** przywraca trasę na Antarktydę i dotychczasową skalę. Siedem przeszkód Aktu I nie daje serc.
 
-| Boss | Dystans | Wysokość | Próg siły | Premia | EXP |
-| --- | --- | --- | --- | --- | --- |
-| Pan Wąs | 1 250 m | 620 m | 220 | 600 $ | 60 |
-| Baron Kieł | 2 650 m | 600 m | 320 | 1 150 $ | 115 |
-| Król Lodowca | 4 100 m | 560 m | 450 | 2 000 $ | 200 |
+| Boss | Odcinek | Od farmy | Od oazy | Wysokość | Próg siły | Premia | EXP |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Pan Wąs | Kry lodowe | 7 250 m | 1 250 m | 620 m | 220 | 600 $ | 60 |
+| Baron Kieł | Fiordy | 8 650 m | 2 650 m | 600 m | 320 | 1 150 $ | 115 |
+| Król Lodowca | Lodowiec | 10 100 m | 4 100 m | 560 m | 450 | 2 000 $ | 200 |
 
 ### Ulepszanie wyposażenia
 

@@ -44,6 +44,20 @@ Dzień w ostatniej kolumnie pochodzi z próby z samą spacją przy włączonej a
 
 Za Faraonem do oazy pozostaje 200 m. W próbie z samą spacją gracz osłabił Faraona w dniu 27, a w dniu 28 przebił się przez niego i dotarł do mety. Po rozbiciu ostatniego celu droga do oazy pozostaje wolna nawet w razie wcześniejszego lądowania.
 
+### Trasa Aktu II
+
+Po pokonaniu Faraona i dotarciu do oazy animacja pokazuje przylot do ciepłych krajów. W Akcie II każdy lot zaczyna się na tej samej rampie na farmie. Trasa prowadzi przez krainy Aktu I, w tym pustynię i oazę. Pokonani przeciwnicy pozostają poza trasą. Oaza jest teraz punktem przelotu.
+
+| Punkt trasy | Od farmy przy ×1 | Na mapie przy ×2 |
+| --- | --- | --- |
+| Oaza | 6 000 m | 6 000 m |
+| Początek Oceanu Południowego | 6 300 m | 6 600 m |
+| Lodowy brzeg | 7 100 m | 8 200 m |
+
+Celem wyprawy na Antarktydę jest **5 000 000 m na mapie w jednym locie**. Każdy lot Aktu II bez bossa na co najmniej 3 000 m zwiększa skalę następnej wyprawy o 0,1. Mnożnik obejmuje wyłącznie odcinek za oazą. Prędkość lotu, wysokość i wypłata za dystans zależą od fizyki lotu i sprzętu.
+
+Po wybraniu [polarnego bossa](META.md#bossowie-i-serca) obowiązuje stała skala ×1. Pan Wąs czeka na 7 250 m, Baron Kieł na 8 650 m, a Król Lodowca na 10 100 m. Pokonanie wybranego morsa kończy wyprawę.
+
 ### Uderzenia
 
 **Siła uderzenia** wynosi `floor(prędkość w km/h × mnożnik ładunku × mnożnik siły + premia wybuchowa)`. Liczy się pełna prędkość, łącznie z ruchem pionowym. Po pierwszym przebiciu przeszkody Petarda lub Beczka prochu traci premię do końca próby. Przykładowo przy 180 km/h Kowadło daje 315 siły. To wystarczy na Krakena, a nieuszkodzonemu Baronowi Głazowi zostanie 25 punktów.
@@ -178,7 +192,7 @@ Ciężar skraca bazowy czas szybowania. Faktyczna utrata dystansu zależy od pr�
 
 ## Kontakt z ziemią i wodą
 
-1. **Kaczki na wodzie** można robić w Akcie I między 2 120 a 3 890 m, a w Akcie II na pierwszych 52% trasy bez bossa. Potrzebujesz co najmniej 18 m/s prędkości poziomej, kąta zejścia do 17° i dzioba odchylonego od poziomu maksymalnie o 18°. Możesz odbić się trzy razy w locie. Każde odbicie zachowuje 85% prędkości poziomej.
+1. **Kaczki na wodzie** można robić w obu aktach nad morzem między 2 120 a 3 890 m. W Akcie II można też odbić się od Oceanu Południowego między 6 300 a 7 100 m przed przeliczeniem skali, również w locie z bossem. Potrzebujesz co najmniej 18 m/s prędkości poziomej, kąta zejścia do 17° i dzioba odchylonego od poziomu maksymalnie o 18°. Możesz odbić się trzy razy w locie. Każde odbicie zachowuje 85% prędkości poziomej.
 2. **Sprężyna z łóżka** działa raz w próbie. Zachowuje 82% prędkości poziomej i odbija kurczaka z prędkością pionową od 4 do 12 m/s. Udana kaczka nie zużywa sprężyny.
 3. **Nurkowanie** następuje po wejściu do wody bez odbicia. Największa głębokość z lotu liczy się do wyzwań i medali. Dopalacz gaśnie. Próba kończy się po wypłynięciu lub po około 3,5 s pod wodą.
 4. **Na lądzie** kąt zejścia powyżej 36° lub odchylenie dzioba od poziomu o ponad 38° kończy się kraksą. Przy łagodnym lądowaniu kurczak przechodzi w ślizg. Jeśli ma jeszcze rozpęd w prawo, naciśnij A lub wskaż myszą kierunek w górę, aby znów wystartować.
@@ -204,7 +218,7 @@ Za 1 500 m bazowego dystansu gracz dostaje 580 $ za samą odległość. Na tę k
 
 | Tryb | Cel i zasady wypłat |
 | --- | --- |
-| Kampania | W Akcie I pokonaj siedem celów i doleć do oazy. Akt II prowadzi na Antarktydę i dodaje kontrakty oraz polarnych bossów. |
+| Kampania | W Akcie I pokonaj siedem celów i doleć do oazy. W Akcie II wystartuj z farmy, miń oazę i leć na Antarktydę albo na spotkanie z wybranym morsem. |
 | Seria | Na sprzęcie z kampanii rozbij jak najwięcej z siedmiu celów w jednym locie. Postęp trasy i uszkodzenia z kampanii pozostają bez zmian. Nagrody pochodzą tylko z nowych wyzwań i medali. |
 | Klasyczny | Przeleć 6 km bez przeszkód. Zacznij od podstawowego zestawu i 0 $. Zarobki powiększają osobny budżet. Działają bonusy za PB. Pierwsze ukończenie daje 50 PB i 25 PB za medal. |
 | Arcade | Wybierz 1 000, 5 000 lub 25 000 $. Punkty za dystans, wysokość, prędkość i czas mają mnożniki odpowiednio 2,6, 2,2 i 1,75 zależnie od budżetu. Każde kolejne 150 punktów rekordu w danym budżecie daje 1 PB. |

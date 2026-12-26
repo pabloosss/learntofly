@@ -5,12 +5,22 @@ const RAMP_TIME = 2.15
 const OASIS = 6000
 const SEA_START = 2120.0
 const SEA_END = 3890.0
-const ICE_START = 0.52
+const SOUTH_SEA = 6300.0
+const ICE_SHORE = 7100.0
+const POLAR_GOAL = 5000000
+
+# Do oazy oba akty mają identyczną drogę. Skala wyprawy powiększa
+# licznik dopiero dalej. Kamera, ślady i brzegi zawsze używają metrów trasy.
+static func track_m(x:float,rate:float)->float:
+	return x if rate<=1.0 or x<=OASIS else OASIS+(x-OASIS)/rate
+
+static func map_m(m:float,rate:float)->float:
+	return m if rate<=1.0 or m<=OASIS else OASIS+(m-OASIS)*rate
 
 # Ten sam brzeg dla kolizji, warstwy pod postacią i znaków na trasie.
-static func over_water(act, x, goal, has_foes):
-	if act==1:return x>SEA_START and x<SEA_END
-	return not has_foes and x<goal*ICE_START
+static func over_water(act, x, _goal, _has_foes, rate=1.0):
+	var m=track_m(x,rate)
+	return (m>SEA_START and m<SEA_END) or (act==2 and m>SOUTH_SEA and m<ICE_SHORE)
 
 const FOES = [
 	{"index": 0, "name": "Pan Słoma", "x": 400, "h": 40, "power": 80, "cash": 75, "xp": 25, "bp": 5, "biome": "Farma i łąki"},

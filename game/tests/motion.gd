@@ -42,13 +42,16 @@ func ramp():
 		check(absf(v.travel-run.f.x*v.scale_x)<.00001,"Skok kadru po oderwaniu")
 		v.free()
 
-func turn(fps,scale_factor):
+func turn(fps,scale_factor,mark):
 	var v=View.new()
 	var state=flight().f
 	v.f=state
 	v.dist_scale=scale_factor
-	state.x=158.0*scale_factor
-	v._pan(158.0,1.0,0.0,true)
+	state.act=2 if scale_factor>1.0 else 1
+	state.scale_dist=scale_factor
+	var m=mark-7.0
+	state.x=Data.map_m(m,scale_factor)
+	v._pan(m,1.0,0.0,true)
 	var map=v.landscape
 	var dt=1.0/fps
 	for i in 6*fps:
@@ -56,8 +59,9 @@ func turn(fps,scale_factor):
 		state.vx=40.0-40.0*t if t<2.0 else (0.0 if t<3.0 else minf(35.0,(t-3.0)*25.0))
 		var old=v.travel
 		var distance=state.vx*dt
-		state.x+=distance*scale_factor
-		v._pan(state.x/scale_factor,1.0,dt,false)
+		m+=distance
+		state.x=Data.map_m(m,scale_factor)
+		v._pan(Data.track_m(state.x,scale_factor),1.0,dt,false)
 		var shift=v.travel-old
 		if distance==0:
 			check(shift==0.0,"Obraz płynie przy zerowej prędkości poziomej")
@@ -65,11 +69,11 @@ func turn(fps,scale_factor):
 			var ratio=shift/(distance*v.scale_x)
 			check(ratio>=.81999 and ratio<=1.18001,"Zły kierunek lub zbyt szybki ruch przy nawrocie")
 		map.locate(v)
-		check(absf(map.project(165.0,1.0)-v._target_x(165.0*scale_factor))<.00001,"Cel odrywa się od terenu")
+		check(absf(map.project(mark,1.0)-v._target_x(Data.map_m(mark,scale_factor)))<.00001,"Cel odrywa się od terenu")
 		for rate in [map.FARM,map.GROVE,map.VERGE]:
-			var x=map.project(165.0,rate)
-			check(absf(x-(map.CENTER+(165.0*v.scale_x-v.travel)*rate))<.00001,"Inna pozycja kamery w warstwie tła")
-			check(absf(map.meter(x,rate)-165.0)<.00001,"Punkt nie wraca na swoje miejsce")
+			var x=map.project(mark,rate)
+			check(absf(x-(map.CENTER+(mark*v.scale_x-v.travel)*rate))<.00001,"Inna pozycja kamery w warstwie tła")
+			check(absf(map.meter(x,rate)-mark)<.00001,"Punkt nie wraca na swoje miejsce")
 	check(v.anchor_x<v.CRUISE_X+1.0,"Kamera po powrocie do lotu w prawo")
 	v.free()
 
@@ -92,6 +96,16 @@ func between_steps():
 	v.record_step(f)
 	v.freeze_motion()
 	check(v._sample_motion(.5).x==4.0 and v.earlier.is_empty(),"Przesunięcie podczas pauzy")
+	f.scale_dist=1000.0
+	for direction in [1,-1]:
+		f.x=Data.map_m(Data.OASIS-direction, f.scale_dist)
+		v.record_step(f)
+		f.x=Data.map_m(Data.OASIS+direction, f.scale_dist)
+		v.record_step(f)
+		for fraction in [.25,.5,.75]:
+			var sample=v._sample_motion(fraction)
+			var m=Data.track_m(sample.x,f.scale_dist)
+			check(absf(m-Data.OASIS-(2*fraction-1)*direction)<.00001,"Nieciągła interpolacja w oazie")
 	var widths={}
 	for i in range(-5,25):
 		var span=v.landscape._post(v,i+1)-v.landscape._post(v,i)
@@ -103,7 +117,10 @@ func between_steps():
 func _initialize():
 	ramp()
 	for fps in [30,60,120,144]:
-		for scale_factor in [1.0,1000.0]:turn(fps,scale_factor)
+		turn(fps,1.0,165.0)
+		# W obie strony przez miejsce, w którym zmienia się licznik kilometrów.
+		for mark in [165.0,Data.OASIS,Data.SOUTH_SEA,Data.ICE_SHORE]:
+			turn(fps,1000.0,mark)
 	between_steps()
 	print("Ruch tła • %d kontroli • %d błędów • 11 ramp • 30/60/120/144 Hz • dwa kierunki i postój" % [checks,failures])
 	quit(1 if failures else 0)

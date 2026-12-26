@@ -19,23 +19,65 @@ func _coast(view,act,scale_dist,border):
 	for direction in [1,-1]:
 		var last=INF if direction==1 else -INF
 		for i in range(-400,401):
-			view.f.x=border+direction*i*.25*scale_dist
+			view.f.x=Data.map_m(border+direction*i*.25,scale_dist)
 			map.locate(view)
 			var wet=map.bounds(view)
 			var here=wet.x<view.origin and view.origin<wet.y
-			check(here==Data.over_water(act,view.f.x,view.f.goal,false),"Inny brzeg dla wody i fizyki")
-			var x=map.project(border/scale_dist,.123)
+			check(here==Data.over_water(act,view.f.x,view.f.goal,false,scale_dist),"Inny brzeg dla wody i fizyki")
+			var x=map.project(border,.123)
 			check(direction*(x-last)<0.0,"Tło odwróciło się w trakcie lotu")
-			check(absf(map.meter(x,.123)*scale_dist-border)<.001,"Nieodwracalne rzutowanie")
+			check(absf(map.meter(x,.123)-border)<.001,"Nieodwracalne rzutowanie")
 			if direction==1:outward.append(x)
 			else:check(absf(outward[400-i]-x)<.001,"Po nawrocie latarnia przesunęła się na trasie")
 			last=x
 	if act==2:
 		view.f.foes=[{}]
-		view.f.x=10.0
-		map.locate(view)
-		check(map.bounds(view)==Vector2.ZERO and not Data.over_water(2,10.0,5000000.0,true),"Woda na trasie polarnego bossa")
+		for m in [10.0,border-1,border,border+1]:
+			view.f.x=Data.map_m(m,scale_dist)
+			map.locate(view)
+			var wet=map.bounds(view)
+			var here=wet.x<view.origin and view.origin<wet.y
+			check(here==Data.over_water(2,view.f.x,view.f.goal,true,scale_dist),"Mors zmienił położenie brzegu na %d m"%m)
+			if m==10.0:check(wet.x==wet.y,"Rampa w Akcie II stoi w wodzie")
 
+func _crossing(view):
+	var map=view.landscape
+	view.origin=468.0
+	view.scale_x=map.DENSITY
+	view.f={"act":2,"x":0.0,"y":9.0,"angle":0.0,"foes":[{}],"goal":Data.POLAR_GOAL}
+	for rate in [1.0,1.7,100.0,1201.0]:
+		view.dist_scale=rate
+		for sample in [[12,"Łąki"],[1050,"Lasy"],[2150,"Morze"],[4200,"Klify"],[5400,"Pustynia"],
+				[6000,"Oaza"],[6240,"Plaża"],[6350,"Ocean Południowy"],[6800,"Kra lodowa"],[7250,"Antarktyda"]]:
+			view.f.x=Data.map_m(sample[0],rate)
+			view._update_zone()
+			check(view.zone==sample[1],"Zła kraina w Akcie II przy %d m"%sample[0])
+		for mark in [(Data.SEA_END+Data.SOUTH_SEA)*.5,Data.OASIS,Data.SOUTH_SEA,Data.ICE_SHORE]:
+			view.sky.clear_trail()
+			for i in range(-4,5):
+				var m=mark+i*.5
+				view.f.x=Data.map_m(m,rate)
+				view.clock+=.016
+				map.locate(view)
+				view.sky._trail(view,0.0,.2)
+				check(absf(view.sky.trail[-1].x-m)<.001,"Skok smugi przy %d m"%mark)
+				check(absf(map.position_m-m)<.001,"Skok terenu przy %d m"%mark)
+				var dx=view._target_x(Data.map_m(mark,rate))-view.origin
+				check(absf(dx+i*.5*view.scale_x)<.001,"Skok punktu na ziemi przy %d m"%mark)
+				for layer in 7:
+					var a=map._tone(m-.05,layer)
+					var b=map._tone(m+.05,layer)
+					check(maxf(absf(a.r-b.r),maxf(absf(a.g-b.g),absf(a.b-b.b)))<.002,"Skok koloru przy %d m"%mark)
+		# Te same wzgórza i światło w obu aktach aż po oazę.
+		for m in [10,1050,2150,3800,4200,5100,5820,6000]:
+			view.f.x=m
+			view.f.act=1
+			map.locate(view)
+			var tone=map._tone(m,4)
+			var crest=map._profile(m,.053,48,310,134,4)
+			view.f.act=2
+			map.locate(view)
+			check(tone==map._tone(m,4) and is_equal_approx(crest,map._profile(m,.053,48,310,134,4)),"Akt II zmienił krajobraz przy %d m"%m)
 
 # Zbieramy położenia zamiast rysować w teście uruchamianym bez okna.
 class Spy:
@@ -43,7 +85,12 @@ class Spy:
 	var mills=[]
 	var buoys=[]
 	var sprites=[]
+	var flags={}
 	var canvas=Transform2D.IDENTITY
+	func _flag(x:float,s:String,_col:Color):
+		flags[s]=x
+	func _oasis_sign(x:float):
+		flags[_m(DATA.OASIS)]=x
 	func _mill(x:float,y:float,s:float):
 		mills.append(x)
 		super._mill(x,y,s)
@@ -106,6 +153,33 @@ func _visibility():
 				expected=view.sprites.duplicate()
 				check(not expected.is_empty(),"Brak krajobrazu w %d m"%m)
 			else:check(view.sprites==expected,"Zmiana kształtu lub położenia obiektu w %d m"%m)
+	# Wybór morsa nie może wymazać gospodarstw, klifów ani oazy.
+	view.f.act=2
+	view.f.goal=Data.POLAR_GOAL
+	view.rise=44
+	view.origin=500.0
+	for rate in [1.0,1000.0]:
+		view.dist_scale=rate
+		view.f.foes=[{}] if rate==1 else []
+		for part in [[12,"barn",map._fields],[2077,"lighthouse",map._harbour],
+				[4190,"arch",map._headlands],[5010,"pyramid",map._headlands],
+				[6035,"palace",map._dunes],[6240,"spring",map._groves],
+				[6760,"ice",map._headlands],[7221,"station",map._outposts]]:
+			view.f.x=Data.map_m(part[0],rate)
+			map.locate(view)
+			view.sprites.clear()
+			part[2].call(view)
+			check(view.sprites.any(func(sprite):return sprite[0]==part[1] and absf(sprite[1].get_center().x-view.origin)<160),"Brak %s przy %d m w Akcie II"%[part[1],part[0]])
+	# Flaga oazy nie może zniknąć, kiedy licznik na ekranie już przyspieszył.
+	view.dist_scale=1000.0
+	view.f.merge({"record":0,"impact":0,"crash":0,"next":0,"scale_dist":view.dist_scale},true)
+	for m in [5999.0,6000.0,6001.0,6094.0]:
+		view.f.x=Data.map_m(m,view.dist_scale)
+		view.flags.clear()
+		view._course()
+		var mark=6000.0 if m<6090 else 100000.0
+		var text=view._m(mark)
+		check(view.flags.has(text) and absf(view.flags[text]-view._target_x(mark))<.001,"Brak flagi przy %s"%text)
 	view.free()
 
 func _climb():
@@ -136,13 +210,13 @@ func _climb():
 		[643,"cottage",240,map._valley],[1055,"summit",450,map._peaks],
 		[1972,"cottage",120,map._fields],[2077,"lighthouse",410,map._harbour],
 		[4190,"arch",410,map._headlands],[5010,"pyramid",240,map._headlands],
-		[6035,"palace",180,map._dunes],[3486,"station",150,map._outposts]
+		[6035,"palace",180,map._dunes],[7221,"station",150,map._outposts]
 	]:
 		var south=sample[1]=="station"
 		view.dist_scale=1000.0 if south else 1.0
 		view.f.act=2 if south else 1
 		view.f.goal=5000000 if south else Data.OASIS
-		view.f.x=sample[0]*view.dist_scale
+		view.f.x=Data.map_m(sample[0],view.dist_scale)
 		var last=Rect2()
 		var last_lift=0.0
 		for h in range(901):
@@ -195,7 +269,9 @@ func _initialize():
 	var view=View.new()
 	for edge in [Data.SEA_START,Data.SEA_END]:_coast(view,1,1.0,edge)
 	for scale_dist in [1.0,1.7,100.0,1201.0]:
-		_coast(view,2,scale_dist,5000000.0*Data.ICE_START)
+		for edge in [Data.SEA_START,Data.SEA_END,Data.SOUTH_SEA,Data.ICE_SHORE]:
+			_coast(view,2,scale_dist,edge)
+	_crossing(view)
 	# Pozycja domu zależy od miejsca i ramy kamery, a nie od historii zoomu.
 	view.f={"act":1,"goal":Data.OASIS,"x":1900.0,"foes":[]}
 	view.dist_scale=1.0

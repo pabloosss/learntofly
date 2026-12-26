@@ -127,8 +127,8 @@ func _init(state, effects=BASE, active={}, duel=false, series=false):
 		"run_speed":launch,"takeoff_slope":vertical/maxf(0.1,launch),
 		"start_h":height, "boost":false, "fuel":1.0 if volume>0 else 0.0,
 		"gear":[car.art, wing.art, engine.art, loadout.art], "record":state.record if act==1 else state.polar,
-		"act":act, "impact":0.0, "over":false, "crash":0.0, "foes":goals, "next":target_idx,
-		"goal":DATA.OASIS if act==1 else 5000000, "power":0, "shade":buffs.shade, "scale_dist":rate,
+		"act":act, "impact":0.0, "over":false, "contact":{}, "oasis_at":-10.0, "arrival":false, "crash":0.0, "foes":goals, "next":target_idx,
+		"goal":DATA.OASIS if act==1 else DATA.POLAR_GOAL, "power":0, "shade":buffs.shade, "scale_dist":rate,
 		"steering":false, "splash":0.0, "trim":0.0, "stall":false, "soft":false, "guided":false, "companions":[], "duel":duel, "active_car":car.kick>0, "mode":engine.mode, "assist":auto_aim,
 		"spins":0, "spin_flash":0.0, "speed":0.0, "cap":max_speed, "series":combo_run, "submerged":false,
 		"hud_level":buffs.get("hud",0), "drag_pct":0.0, "rotor_fuel":1.0 if rotor else 0.0,
@@ -154,9 +154,18 @@ func _end():
 	f.boost = false
 	f.fuel = clampf(f.fuel,0.0,1.0)
 
-func _hit(enemy):
+func _hit(enemy,side=1.0,contact_y=null):
 	last_force = f.power
-	if f.power < enemy.power:
+	if contact_y==null:contact_y=f.y
+	var broken=f.power>=enemy.power
+	# Zdarzenie żyje też po zatrzymaniu fizyki. Zachowujemy trafiony cel,
+	# nawet gdy licznik wskazuje już kolejnego przeciwnika.
+	f.contact={"foe":enemy,"at":f.t,"side":side,"y":contact_y,"angle":f.angle,
+		"power":last_force,"broken":broken}
+	if not broken or enemy.index==7:
+		f.x=float(enemy.x)
+		f.y=contact_y
+	if not broken:
 		f.soft = false
 		if f.act==1 and not combo_run:
 			chipped = f.power
@@ -393,7 +402,7 @@ func _bounce(jump,retained):
 
 func _touch_down():
 	f.y = 0.0
-	var water = DATA.over_water(f.act,f.x,f.goal,not f.foes.is_empty())
+	var water = DATA.over_water(f.act,f.x,f.goal,not f.foes.is_empty(),f.scale_dist)
 	var incidence = rad_to_deg(atan2(-f.vy,absf(f.vx)))
 	if water:
 		# Środek rozbryzgu zostaje w punkcie zetknięcia z wodą.
@@ -487,6 +496,8 @@ func step(dt, steer=0.0, held=false, tapped=false, kick=false, level=false):
 		return
 	time_air += dt
 	var previous = f.x
+	var previous_y = f.y
+	if not f.contact.is_empty() and f.t-f.contact.at>.72:f.contact={}
 	var enemy = f.foes[f.next] if f.next < f.foes.size() else {}
 	if submerged:
 		_underwater(dt)
@@ -500,7 +511,8 @@ func step(dt, steer=0.0, held=false, tapped=false, kick=false, level=false):
 		_glide(dt,enemy,held,tapped,attitude)
 		if f.y<=0.0:_touch_down()
 	var advance = f.vx*dt
-	f.x += advance*f.scale_dist
+	f.x = DATA.map_m(DATA.track_m(previous,f.scale_dist)+advance,f.scale_dist)
+	if f.act==2 and previous<DATA.OASIS and f.x>=DATA.OASIS:f.oasis_at=f.t
 	if advance<0.0:backwards -= advance
 	if not sliding and not submerged and f.y>0.0 and f.y<=5.0:near_ground += absf(advance)
 	f.speed = Vector2(f.vx,f.vy).length()
@@ -508,14 +520,18 @@ func step(dt, steer=0.0, held=false, tapped=false, kick=false, level=false):
 	altitude = maxf(altitude,f.y)
 	f.power = impact_power()
 	if not f.over and not submerged and not enemy.is_empty() and ((previous < enemy.x and f.x >= enemy.x) or (previous > enemy.x and f.x <= enemy.x)):
-		if f.y <= enemy.h:
-			_hit(enemy)
+		# Wysokość w chwili przecięcia celu, także przy nurkowaniu i powrocie.
+		var part=clampf((enemy.x-previous)/(f.x-previous),0.0,1.0)
+		var contact_y=lerpf(previous_y,f.y,part)
+		if contact_y <= enemy.h:
+			_hit(enemy,signf(advance),contact_y)
 		else:
 			report = "Za wysoko! %s został na trasie. Zniż lot klawiszem D." % enemy.name
-	if f.x >= f.goal:
+	if not f.over and f.x >= f.goal:
 		f.x = float(f.goal)
 		if f.next >= f.foes.size():
 			finish = true
+			f.arrival = f.act==1 and not combo_run and not f.duel
 			report = "Oaza! Bociany przecierają oczy." if f.act == 1 else "Antarktyda! Nareszcie można rozgrzać skrzydła."
 		else:
 			report = "Wróć po pominięty cel. Na trasie czeka %s." % f.foes[f.next].name
@@ -524,7 +540,7 @@ func step(dt, steer=0.0, held=false, tapped=false, kick=false, level=false):
 		_end()
 
 func results():
-	var raw = maxf(0.0,f.x / f.scale_dist)
+	var raw = maxf(0.0,DATA.track_m(f.x,f.scale_dist))
 	var payout = [floori(raw*0.32+maxf(0.0,raw-1000.0)*0.20),floori(altitude),floori(time_air),floori(peak*0.14)]
 	for i in range(4):
 		payout[i] = floori(payout[i]*buffs.pay)

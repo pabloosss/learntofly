@@ -8,7 +8,7 @@ Jesienią bociany szykują się do odlotu do ciepłych krajów. Kurczak chce pol
 
 Wybrany **wariant C** ma drobny biały tułów, długie ugięte nogi, kanciastą szyję i krótkie skrzydła z czarnymi końcówkami. Z daleka widać trzy czerwone pasma grzebienia rozwiane do tyłu. Z bliska widać wyłupiaste oczy, malutkie źrenice i lekko uniesiony kącik dzioba. Imię Ryszard jest robocze.
 
-Humor wynika z różnicy między pewnością siebie kurczaka a tym, jak krótko utrzymuje się w powietrzu. Poza pierwszą deklaracją historię można opowiedzieć gestami. W finale kurczak ląduje obok wypoczywających bocianów. Tym razem to one stoją z otwartymi dziobami. Kurczak rozwija mapę i wskazuje Antarktydę.
+Humor wynika z różnicy między pewnością siebie kurczaka a tym, jak krótko utrzymuje się w powietrzu. Poza pierwszą deklaracją historię można opowiedzieć gestami. W finale kurczak ląduje obok wypoczywających bocianów. Bociany otwierają dzioby ze zdumienia. Jeden spada z leżaka. Na kolejnym planie lotu pojawia się Antarktyda.
 
 ## Akt I – do ciepłych krajów
 
@@ -68,7 +68,7 @@ W obu aktach kosmos zaczyna się na wysokości 4 000 m. Podczas wznoszenia gracz
 
 ## Akt II – wyprawa na Antarktydę
 
-Na plaży pojawia się nowy warsztat. Gracz zachowuje rozwój postaci. Antarktyda jest odległym, osiągalnym celem na wiele miesięcy. Około roku regularnej gry to założenie do zweryfikowania. Nie wprowadzamy obowiązkowego czekania na datę w kalendarzu.
+Po lądowaniu w oazie kurczak wraca na farmę z całym sprzętem i postępami postaci. Rozbieg bierze na tej samej rampie. Lecąc nad pierwszymi krainami, gracz widzi skutki zwycięstw, bo pokonani bossowie nie blokują już drogi. Za oazą czekają ocean i lądolód. Celem długoterminowym jest biegun południowy. Około roku regularnej gry to założenie do zweryfikowania. Nie wprowadzamy obowiązkowego czekania na datę w kalendarzu.
 
 - **Zadania codzienne** dają mały cel na pojedynczą sesję. Przykładem jest długi lot z zapasem paliwa na powrót.
 - **Kontrakty** skłaniają do zmiany wyposażenia. Jedno ze zleceń wymaga dwóch lotów bez zamontowanego dopalacza.

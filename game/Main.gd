@@ -20,6 +20,8 @@ var arg_now=0
 var sim
 var view
 var pause_layer
+var flight_button
+var arrival_note=""
 var queued_press=false
 var queued_kick=false
 var queued_level=false
@@ -143,7 +145,7 @@ func target():
 	return foe
 
 func goal():
-	return Data.OASIS if s.act==1 else 5000000
+	return Data.OASIS if s.act==1 else Data.POLAR_GOAL
 
 func record():
 	return s.record if s.act==1 else s.polar
@@ -258,15 +260,15 @@ func _story(clip=-1):
 	txt(q,title,Rect2(16,87,593,104),73 if not end else 61,"marker",BLUE,"center")
 	var copy="Bociany odleciały do ciepłych krajów. Kiedy zobaczyły mój pierwszy start, ze śmiechu pogubiły pióra.\n\nMam deskę, trzy gwoździe i całą jesień. Zbuduję maszynę i dogonię je w oazie!"
 	if end:
-		copy="Bocianom opadły dzioby. Jeden nawet spadł z leżaka. Na mapie zabrakło mi tylko jednego miejsca…\n\nZabieram sprzęt na plażę. Od teraz w Ekspedycjach czekają zadania, kontrakty i bossowie."
+		copy="Bocianom opadły dzioby. Jeden nawet spadł z leżaka!\n\nWracam na farmę po rozbieg. Tym razem za pustynią i oazą polecę dalej, nad ocean i lądolód. Czas na Ekspedycje!"
 	if polar:
-		copy="Docieram do Antarktydy. Ze śniegu wystaje tabliczka. „Tu kończy się mapa”.\n\nWbijam obok własną. „Kurczaki potrafią latać”. Teraz kolej na rekordy!"
+		copy="Docieram na biegun południowy. Ze śniegu wystaje tabliczka. „Tu kończy się mapa”.\n\nWbijam obok własną. „Kurczaki potrafią latać”. Teraz kolej na rekordy!"
 	txt(q,copy,Rect2(51,195,523,267),29,"body",INK)
 	pic(q,"route",Rect2(43,459,542,89))
 	if clip>=0:
 		btn(q,"Wróć do sklepu",Rect2(115,538,401,87),go.bind("bonus",10),48,"go")
 	else:
-		btn(q,"Do warsztatu!" if not end else ("Wracam na plażę" if polar else "Na Antarktydę!"),Rect2(115,538,401,87),_story_next,48,"go")
+		btn(q,"Do warsztatu!" if not end else ("Wracam na farmę" if polar else "Na Antarktydę!"),Rect2(115,538,401,87),_story_next,48,"go")
 	var slip=paper(Rect2(106,644,410,84),-2.0,"yellow")
 	txt(slip,"Spacja   •   dalej",Rect2(12,3,382,76),38,"hand",INK,"center")
 
@@ -356,7 +358,7 @@ func _launch():
 	if s.audio:
 		air_noise=flight_loop("wind")
 		if sim.f.mode!=0:motor_noise=flight_loop("motor")
-	btn(self,"Esc",Rect2(1176,15,85,49),_pause,29,"tab")
+	flight_button=btn(self,"Esc",Rect2(1176,15,85,49),_pause,29,"tab")
 	team.flight_ui(self)
 	sound("start")
 
@@ -382,6 +384,11 @@ func _pause():
 	btn(p,"Przerwij lot",Rect2(91,231,344,65),go.bind("work"),36,"warn")
 
 func _input(ev):
+	if page=="flight" and sim.f.arrival:
+		if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode in [KEY_SPACE,KEY_ENTER,KEY_ESCAPE]:
+			get_viewport().set_input_as_handled()
+			_finish_arrival()
+		return
 	if page!="flight" or is_instance_valid(pause_layer) or sim.f.over:return
 	if ev is InputEventMouseButton:
 		if ev.button_index==MOUSE_BUTTON_LEFT:
@@ -406,6 +413,7 @@ func _physics_process(dt):
 	var boost=Input.is_key_pressed(KEY_SPACE) and not is_instance_valid(pause_layer)
 	var step_before=sim.hits
 	var was_over=sim.f.over
+	var previous_crash=sim.f.crash
 	var ramp=sim.f.ramp
 	var steer=float(up)-float(down)
 	if not up and not down and quick_turn!=0:
@@ -430,6 +438,7 @@ func _physics_process(dt):
 	var old_spins=sim.f.spins
 	var was_soft=sim.f.soft
 	sim.step(dt,steer,boost,queued_press,queued_kick,level_now)
+	if modes.mode or duo:sim.f.arrival=false
 	queued_level=false
 	quick_turn=0
 	if sim.skip_count>old_skip or sim.submerged and not was_diving:sound("water")
@@ -457,13 +466,32 @@ func _physics_process(dt):
 	queued_kick=false
 	if ramp<1.0 and sim.f.ramp>=1.0:sound("start")
 	if sim.hits>step_before:sound("smack")
-	if sim.f.over and not was_over and not sim.f.soft:sound("win" if sim.finish or sim.defeated else "smack")
+	if sim.f.over and not was_over and not sim.f.soft and not sim.f.arrival:sound("win" if sim.finish or sim.defeated else "smack")
 	team.tick(self,sim.f,dt)
 	view.record_step(sim.f)
-	if sim.f.over and sim.f.crash>=0.95:
+	if not sim.f.over:return
+	if sim.f.arrival:
+		if not was_over:
+			# Zapis w chwili dotarcia do oazy, przed pierwszą klatką scenki.
+			_land(true)
+			flight_button.hide()
+			flight_button=btn(self,"Pomiń  [Spacja]",Rect2(1045,18,211,52),_finish_arrival,27,"tab")
+		# Dźwięki są przypisane do akcji, więc pominięcie nie zostawia
+		# w tle spóźnionych efektów z animacji.
+		if previous_crash<view.arrival.TOUCH and sim.f.crash>=view.arrival.TOUCH:sound("land")
+		if previous_crash<view.arrival.STORK_FALL and sim.f.crash>=view.arrival.STORK_FALL:sound("smack")
+		if previous_crash<view.arrival.TITLE and sim.f.crash>=view.arrival.TITLE:sound("win")
+		if sim.f.crash>=view.arrival.DURATION:_finish_arrival()
+	elif sim.f.crash>=(1.24 if not sim.f.contact.is_empty() and not sim.f.contact.broken else .95):
 		_land()
 
-func _land():
+func _finish_arrival():
+	if page!="flight" or not sim.f.arrival or sim.f.crash<.4:return
+	go("results")
+	if arrival_note!="":note(arrival_note)
+	arrival_note=""
+
+func _land(show_arrival=false):
 	var r=sim.results()
 	r.day=progress.day(s)
 	result=r
@@ -519,8 +547,11 @@ func _land():
 	if not r.message:
 		r.message="Kup dłuższą rampę. Krótko stuknij A, żeby unieść dziób. Przytrzymaj, żeby zrobić obrót." if s.day==2 and s.cash>=25 else "Ustaw niewielki kąt, puść klawisz i szybuj. Dopalacz przedłuży lot."
 		if s.act==2:
-			r.message="Udane wyprawy   %s    •    Zasięg mapy   ×%.1f"%[num(s.voyages),1.0+s.voyages*0.1]
+			r.message="Wyprawy   %s    •    Za oazą   ×%.1f"%[num(s.voyages),1.0 if had_boss else 1.0+s.voyages*0.1]
 	save_game()
+	if show_arrival:
+		arrival_note=extra.strip_edges()
+		return
 	go("results")
 	if extra.strip_edges()!="":note(extra.strip_edges())
 

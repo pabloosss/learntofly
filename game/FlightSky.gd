@@ -2,7 +2,8 @@ extends RefCounted
 
 ## Each layer samples the same camera displacement in both axes.
 ## Motion is a function of distance travelled, never of frame count.
-const SPACE = preload("res://Data.gd").SPACE_HEIGHT
+const DATA = preload("res://Data.gd")
+const SPACE = DATA.SPACE_HEIGHT
 const ICE = Color("#dcf5ff")
 var trail: Array[Vector3] = []
 var outlets: Array[Vector4] = []
@@ -47,9 +48,8 @@ func paint(v,h):
 	var night=v.polar*(1.0-smoothstep(.08,.51,altitude))
 	# Każdy punkt trasy ma stałe światło. Po zawróceniu zmierzch nad
 	# piaskiem i chłodniejsze światło nad lasem wracają w tych samych miejscach.
-	var grove=0.0
-	if v.f.act==1:
-		grove=smoothstep(460,1050,v.f.x)*(1.0-smoothstep(1390,1870,v.f.x))
+	var m=DATA.track_m(v.f.x,v.dist_scale)
+	var grove=smoothstep(460,1050,m)*(1.0-smoothstep(1390,1870,m))
 	var amber=v.desert*(1.0-v.oasis*.64)
 	var high=Color("#2a87c2").lerp(Color("#4576b2"),grove)
 	var mid=Color("#8bdbef").lerp(Color("#74c4cf"),grove)
@@ -470,7 +470,7 @@ func _trail(v,amount,power):
 	# Zapamiętujemy położenia końca skrzydła i ogona z chwili przelotu.
 	# Zakręt nie obraca wstecz całej smugi. Nie ma połączeń po cięciu kamery.
 	var f=v.f
-	var px=f.x/v.dist_scale
+	var px=DATA.track_m(f.x,v.dist_scale)
 	var elevation=v._elevation(f.y)
 	var age_limit=lerpf(.37,.14,power)
 	if not trail.is_empty() and v.clock-trail[-1].z>.12:

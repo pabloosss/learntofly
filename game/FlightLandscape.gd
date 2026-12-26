@@ -42,15 +42,13 @@ func _init():
 		faces.append_array(PackedInt32Array([k-2,k-1,k,k,k-1,k+1]))
 
 func locate(v):
-	position_m = v.f.x/v.dist_scale
+	position_m = DATA.track_m(v.f.x,v.dist_scale)
 	offset = v.origin-CENTER
-	south = v.f.act==2
-	if south:
-		start = -INF
-		end = v.f.goal*DATA.ICE_START/v.dist_scale if v.f.foes.is_empty() else -INF
-	else:
-		start = DATA.SEA_START
-		end = DATA.SEA_END
+	# Zmieniamy parę brzegów w głębi pustyni, kiedy oba akweny są
+	# daleko poza kadrem wszystkich warstw, również przy locie wstecz.
+	south = v.f.act==2 and position_m>(DATA.SEA_END+DATA.SOUTH_SEA)*.5
+	start = DATA.SOUTH_SEA if south else DATA.SEA_START
+	end = DATA.ICE_SHORE if south else DATA.SEA_END
 	# Z bliska plany uciekają w dół razem z kamerą. W miarę wznoszenia
 	# patrzymy coraz dalej, więc ich ruch maleje płynnie do 35% tempa.
 	# Nie zmieniamy skali, położenia wzdłuż trasy ani poziomu kolizji.
@@ -70,11 +68,13 @@ func _cells(spacing:float,rate:float,pad:float=240.0):
 	return range(floori(meter(-pad,rate)/spacing),ceili(meter(1280.0+pad,rate)/spacing)+1)
 
 func _sea_at(m:float,width:float):
-	if south:return 1.0-smoothstep(end-width,end+width,m) if is_finite(end) else 0.0
-	return smoothstep(start-width,start+width,m)-smoothstep(end-width,end+width,m)
+	var near=maxf(DATA.OASIS,start-width) if south else start-width
+	return smoothstep(near,start+width,m)-smoothstep(end-width,end+width,m)
 
 func _tone(m:float,j:int)->Color:
-	if south:return FROST[j]
+	if south and m>DATA.OASIS:
+		if m<start:return GARDEN[j].lerp(SAND[j],smoothstep(DATA.OASIS+55,start-35,m))
+		return SAND[j].lerp(FROST[j],smoothstep(start+50,end-120,m))
 	if m<355:return MEADOW[j]
 	if m<610:return MEADOW[j].lerp(WHEAT[j],smoothstep(355,610,m))
 	if m<750:return WHEAT[j]
@@ -92,7 +92,7 @@ func _profile(m:float,rate:float,amp:float,width:float,drop:float,seed:float):
 	var a=m*rate*.136+seed
 	var deep=_sea_at(m,width)
 	var swell=sin(a)+.39*cos(a*2.7)
-	if not south and m>4200:
+	if m>4200:
 		var desert=smoothstep(4200,4690,m)-smoothstep(5710,6080,m)
 		swell=lerpf(swell,1.42*sin(a*.89)+.42*sin(a*1.78),desert)
 	return amp*swell*(1.0-deep)+drop*deep
@@ -102,8 +102,8 @@ func _ridge(v,j:int,rate:float,y:float,amp:float,width:float,drop:float,seed:flo
 	# Przesuwamy siatkę razem ze wzgórzem. Nawet przy dużej prędkości
 	# załamania linii nie przeskakują pomiędzy próbkami ekranu.
 	var span=STEP/(DENSITY*rate)
-	var gold=Color("#ffdd85") if not south else Color("#dcf5ff")
-	var shade=Color("#315866") if not south else Color("#637bba")
+	var gold=Color("#ffdd85").lerp(Color("#dcf5ff"),v.polar)
+	var shade=Color("#315866").lerp(Color("#637bba"),v.polar)
 	var first=floori(meter(0,rate)/span)-1
 	for i in SAMPLES:
 		var m=(first+i)*span
@@ -142,9 +142,9 @@ func paint(v):
 		_fieldwork(v,false)
 		_orchards(v)
 		_fields(v)
-		_dunes(v)
+	if not south or position_m<start+180:_dunes(v)
 	_ridge(v,3,GROVE,569+lift*.337,20,72,318,4)
-	if not south:_groves(v)
+	if not south or position_m<start+140:_groves(v)
 	_ridge(v,4,VERGE,618+lift*.626,15,29,270,8)
 	_haze(v)
 	_verge(v)
@@ -214,14 +214,14 @@ func _peaks(v):
 
 func _headlands(v):
 	if south:
-		if not is_finite(end) or horizon>1030:return
+		if horizon>1030:return
 		for i in _cells(130,.137):
 			var m=i*130.0
-			if m<end-930 or m>end+280:continue
+			if m<end-380 or m>end+280:continue
 			var x=project(m,.137)
 			var s=.52+.67*v._rand(i+278)
 			v._blit("ice",x-160*s,horizon+6-174*s,320*s,200*s,Color("#cae6fb"))
-		return
+		if position_m>start:return
 	if horizon>1050:return
 	for m in [3950,4046,4190,4334,4465]:
 		var x=project(m,.151)
@@ -242,14 +242,16 @@ func _headlands(v):
 			v._blit("pyramid",x-211*s,y-238*s,422*s,238*s)
 
 func _bay(m:float):
-	if south:return 1.0 if is_finite(end) else 0.0
+	if south:return smoothstep(start-220,start,m)-smoothstep(end+60,end+370,m)
 	return smoothstep(1430,1700,m)-smoothstep(4320,4620,m)
 
 func _water(v):
-	if horizon>=804 or (south and not is_finite(end)):return
+	if horizon>=804:return
 	# Zatoka zaczyna się i kończy za wzgórzami. Jej ostatni fragment
 	# odjeżdża poza kadr razem z klifami, niezależnie od kierunku lotu.
-	if not south and (meter(1280,.123)<1430 or meter(0,.123)>4620):return
+	if south:
+		if meter(1280,.123)<start-220 or meter(0,.123)>end+370:return
+	elif meter(1280,.123)<1430 or meter(0,.123)>4620:return
 	var blue=Color("#38d8d8").lerp(Color("#457896"),v.polar)
 	var deep=Color("#0d5aa2").lerp(Color("#254869"),v.polar)
 	for i in SAMPLES:
@@ -321,7 +323,7 @@ func _yachts(v):
 		v._line(x-wake*.59,y+4,x+wake*.79,y+4,Color("#34688882"),9*s)
 		if not south and i%3==0:
 			v._blit("trawler",x-129*s,y-140*s,258*s,156*s)
-		elif south and v._rand(i+76)<smoothstep(0.13,.53,m*v.dist_scale/v.f.goal):
+		elif south and v._rand(i+76)<smoothstep(start+150,end-95,m):
 			v._blit("ice",x-160*s,y-172*s,320*s,200*s)
 		else:
 			v._move_canvas(x,y,.035*sin(v.clock*1.25+i),s)
@@ -423,7 +425,7 @@ func _dunes(v):
 		if x< -180 or x>1550:continue
 		_shade(v,x,y-3,296)
 		v._blit("mesa",x-154,y-128,309,131,Color("#f9dcc4"))
-	for m in [5792,6035,6314]:
+	for m in [5792,6035,6190 if south else 6314]:
 		var x=project(m,FARM)
 		y=_farm_y(m)+39
 		if x< -240 or x>1650:continue
@@ -431,7 +433,7 @@ func _dunes(v):
 		v._blit("palace",x-202,y-214,404,217)
 	for i in _cells(31,FARM):
 		var m=i*31.0
-		if m<5720:continue
+		if m<5720 or (south and m>start-80):continue
 		var s=.44+.28*v._rand(i)
 		v._blit("palm",project(m,FARM)-88*s,_farm_y(m)+43-231*s,176*s,250*s,Color("#c7dca8"))
 
@@ -440,7 +442,7 @@ func _groves(v):
 	if y<878:
 		for i in _cells(21,GROVE):
 			var m=(i+.65*v._rand(i+208))*21
-			if m>2050 and m<3980:continue
+			if (m>2050 and m<3980) or (south and m>start-30):continue
 			var x=project(m,GROVE)
 			var mark=_grove_y(m)+12+v._rand(i+7)*24
 			var s=.35+v._rand(i+117)*.54
@@ -484,6 +486,7 @@ func _groves(v):
 		v._blit("stones",x-108*s,y-97*s,216*s,97*s)
 	var water_y=588+lift*.337
 	for m in [5820,5960,6100,6240,6380]:
+		if south and m>start-45:continue
 		var x=project(m,GROVE)
 		if x< -624 or x>1904:continue
 		v._blit("spring",x-610,water_y-17,1220,74)
@@ -512,7 +515,7 @@ func _verge(v):
 			if m<end:continue
 			var size=.52+v._rand(89+i)*.76
 			v._blit("ice",project(m,.55)-160*size,ground-173*size,320*size,200*size)
-		return
+		if position_m>start+80:return
 	for i in _cells(26,VERGE,345):
 		var m=i*26+6*v._rand(i+209)
 		if m>1820:continue
@@ -544,7 +547,7 @@ func _verge(v):
 		else:v._blit("stones",x-85*s,ground-9-75*s,170*s,77*s)
 	for i in _cells(34,VERGE):
 		var m=34*i
-		if m<4450:continue
+		if m<4450 or (south and m>start-20):continue
 		ground=_edge_y(m)+47
 		var x=project(m,VERGE)-65*v._rand(i+24)
 		var size=.43+v._rand(i+42)*.66
@@ -585,9 +588,9 @@ func _fence(v,_ground):
 		v._reset()
 
 func bounds(v):
-	if south:
-		return Vector2(0,clampf(v._target_x(end*v.dist_scale),0,1280) if is_finite(end) else 0.0)
-	return Vector2(clampf(v._target_x(start),0,1280),clampf(v._target_x(end),0,1280))
+	var left=v._target_x(DATA.map_m(start,v.dist_scale))
+	var right=v._target_x(DATA.map_m(end,v.dist_scale))
+	return Vector2(clampf(left,0,1280),clampf(right,0,1280))
 
 func _surface(v):
 	var y=v.ground-10
@@ -613,13 +616,13 @@ func _surface(v):
 	var last_m=start_m+1280/v.scale_x
 	for i in range(floori(start_m/3)-1,ceili(last_m/3)+1):
 		var m=i*3.0
-		var x=v._target_x(m*v.dist_scale)
+		var x=v._target_x(DATA.map_m(m,v.dist_scale))
 		var width=3*v.scale_x
 		var water=m+1.5>start and m+1.5<end
 		var bank=absf(m-start)<4.0 or absf(m-end)<4.0
 		var upper=_tone(m,5)
 		var lower=_tone(m,6)
-		var grass=not south and (m<1950 or m>5860 or (m>3970 and m<4370))
+		var grass=m<1950 or (m>3970 and m<4370) or (m>5860 and (not south or m<start-110))
 		v._move_canvas(x,y)
 		if grass:
 			# Źdźbła zmieniają położenie, wielkość i liczbę w kolejnych
@@ -659,20 +662,17 @@ func _surface(v):
 			v._line(dx-18,h,dx+29*v._rand(i+66),h-2,Color(v.WHITE,.46),2.3)
 			v._line(dx+4,h+7,dx+27*v._rand(i+44),h+7,Color(deep if water else lower,.48),1.9)
 		v._reset()
-	if south:
-		if is_finite(end):
-			var x=v._target_x(end*v.dist_scale)
-			if x> -210 and x<1490:
-				v._move_canvas(x,y)
-				v._poly([0,0,131,-3,93,12,76,45,24,64,-6,57,-19,35,3,21],Color("#a6d9eb"))
-				v._poly([-7,42,-10,86,-6,121,-13,183,16,183,26,44],Color("#a6d9eb"))
-				v._poly([-8,3,3,-4,45,0,65,-8,130,0,40,9,-11,11],Color("#ecfafd"))
-				v._poly([-7,0,-13,13,5,21,-19,38,-8,86,-14,142],v.CLEAR,v.WHITE,4)
-				v._reset()
-		return
 	for m in [start,end]:
-		var x=v._target_x(m)
+		var x=v._target_x(DATA.map_m(m,v.dist_scale))
 		if x< -220 or x>1500:continue
+		if south and m==end:
+			v._move_canvas(x,y)
+			v._poly([0,0,131,-3,93,12,76,45,24,64,-6,57,-19,35,3,21],Color("#a6d9eb"))
+			v._poly([-7,42,-10,86,-6,121,-13,183,16,183,26,44],Color("#a6d9eb"))
+			v._poly([-8,3,3,-4,45,0,65,-8,130,0,40,9,-11,11],Color("#ecfafd"))
+			v._poly([-7,0,-13,13,5,21,-19,38,-8,86,-14,142],v.CLEAR,v.WHITE,4)
+			v._reset()
+			continue
 		v._move_canvas(x,y)
 		var d=1 if m==start else -1
 		v._poly([-141*d,-1,-50*d,-9,0,-1,18*d,135,0,196,-88*d,168],Color("#ebc976"))

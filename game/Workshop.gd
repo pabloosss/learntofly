@@ -138,10 +138,10 @@ func _work(u) -> void:
 	_row(u, work, u.money(u.s.cash), Rect2(538, 31, 187, 61), 52, "marker", "#2a5547", "right")
 	var tip = u.paper(Rect2(10, 683, 825, 147), 1.1, "yellow", "tape")
 	u.pic(tip, "light", Rect2(22, 38, 48, 48)).rotation_degrees = -12
-	var intro = "Zapiski z plaży" if u.s.act == 2 else "Notatka na dziś"
+	var intro = "Zapiski z rampy" if u.s.act == 2 else "Notatka na dziś"
 	var base_text = TIPS[int(u.s.day - 1) % TIPS.size()]
 	if u.s.act == 2:
-		base_text = "Na długą wyprawę zabieram sprzęt z warsztatu i kanapki z plaży."
+		base_text = "Startuję z farmy. Tym razem palmom tylko pomacham z góry!"
 	elif u.s.day <= FIRST_FLIGHTS.size():
 		base_text = FIRST_FLIGHTS[int(u.s.day) - 1]
 	var note_text = u.txt(tip, base_text, Rect2(92, 40, 702, 66), 29, "thin", INK)
@@ -225,7 +225,7 @@ func _navigation(u) -> void:
 		if entry[2] == "player":
 			_row(u, b, "poz. %d" % u.level(), Rect2(206, 3, 104, step-4), 26, "body", BLUE, "right")
 	var snap = u.paper(Rect2(904, 518, 322, 281), 6, "photo", "tape")
-	u.pic(snap, "photo" if u.s.act == 1 else "oasis", Rect2(13, 14, 296, 211))
+	u.pic(snap, "photo" if u.s.act == 1 else "running", Rect2(13, 14, 296, 211))
 	_row(u, snap, "Rekord   %s m" % u.num(u.record()), Rect2(14, 223, 293, 51), 36, "hand", "#344156", "center")
 
 func _open_catalog(u, slot: int) -> void:
@@ -360,14 +360,22 @@ func _stamp(u, parent, box: Rect2) -> Label:
 
 func _plan(u) -> void:
 	var photo = u.paper(Rect2(45, 170, 459, 414), -6.3, "photo", "tape")
-	u.pic(photo, "running" if u.s.act == 1 else "oasis", Rect2(15, 17, 429, 308))
+	var polar = u.s.act == 2 and not u.duo
+	u.pic(photo, "photo" if polar else "running", Rect2(15, 17, 429, 308))
 	var shout = ["Sam widziałem.\nOn leci!", "Machaj do nich!", "A gdzie jest\nhamulec?", "Kto ostatni,\nten jajko!"][int(u.s.day - 1) % 4]
-	var lettering = u.txt(photo, shout, Rect2(25, 20, 179, 76), 29, "marker", "#fffdf9")
+	var balloon = Rect2(25, 20, 179, 76)
+	if polar:
+		shout = "Gdzie mój\nszalik?"
+		balloon = Rect2(302, 162, 135, 80)
+	var lettering = u.txt(photo, shout, balloon, 29, "marker", "#fffdf9")
 	lettering.add_theme_color_override("font_outline_color", Color("#26303b"))
 	lettering.add_theme_constant_override("outline_size", 8)
 	lettering.rotation_degrees = -2
-	var caption = "Kierunek: ciepłe kraje" if u.s.act == 1 else "Kierunek: Antarktyda"
-	if u.duo:
+	var caption = "Kierunek: ciepłe kraje"
+	if polar:
+		var target = u.target()
+		caption = "Wyprawa na Antarktydę" if target.is_empty() else "Polowanie  ·  " + target.name
+	elif u.duo:
 		caption = "Pojedynek  ·  Gracz %d" % u.duo
 	_row(u, photo, caption, Rect2(13, 332, 433, 66), 40, "hand", INK, "center")
 	var plan = u.paper(Rect2(525, 66, 674, 466), 2.4, "grid", "clip")
@@ -391,14 +399,22 @@ func _plan(u) -> void:
 	_row(u, day, str(u.progress.day(u.s)), Rect2(8, 51, 138, 72), 65, "marker", INK, "center")
 	var note = u.paper(Rect2(42, 609, 548, 157), 2, "yellow", "tape")
 	_row(u, note, "Rada od bociana", Rect2(30, 11, 468, 46), 36, "hand", RED)
+	var lesson = []
 	if u.duo or (u.s.act == 1 and u.s.cleared == 0 and not _known(u, 0)):
-		var lesson = [
+		lesson = [
 			"Stuknij A lub D, żeby zmienić kąt lotu.",
 			"Przytrzymaj klawisz, żeby zrobić obrót o 360°.",
 			"Po obrocie wyrównaj klawiszem S."
 		]
+	elif polar:
+		lesson = [
+			"Bossowie z aktu I już pokonani!",
+			"Po %s m miniesz oazę. Leć dalej!" % u.num(DATA.OASIS),
+			"Za plażą czeka Ocean Południowy."
+		]
+	if not lesson.is_empty():
 		for i in range(lesson.size()):
-			_row(u, note, lesson[i], Rect2(30, 53 + i * 31, 490, 31), 24)
+			_row(u, note, lesson[i], Rect2(30, 53 + i * 31, 490, 31), 25 if polar else 24)
 	else:
 		var tip = FLIGHT_TIPS[int(u.s.day - 1) % FLIGHT_TIPS.size()]
 		if u.s.act == 1 and u.s.cleared < u.foes.size() and _known(u, u.s.cleared):
@@ -471,13 +487,82 @@ func _expedition(u, page) -> void:
 		u.pic(page, "route", Rect2(30, 98, 605, 113))
 		var goal = "Leć jak najdalej!" if u.duo == 1 else ("Do pobicia   %s m" % u.num(u.first.distance))
 		_row(u, page, goal, Rect2(31, 222, 606, 75), 45, "hand", RED, "center")
-	else:
-		_row(u, page, "Wyprawa na Antarktydę", Rect2(31, 103, 608, 55), 42, "hand", BLUE, "center")
-		_row(u, page, "Cel   %s m" % u.num(u.goal()), Rect2(33, 161, 604, 53), 37, "body", BLUE, "center")
-		if not target.is_empty():
-			_target_stats(u, page, target)
-		else:
-			_row(u, page, "Zostaw trochę paliwa na ostatnie metry!", Rect2(24, 224, 626, 71), 32, "thin", TEAL, "center")
+		return
+	_polar_route(u, page, target)
+	_dash(page, 215, 26, 644)
+	if not target.is_empty():
+		_target_stats(u, page, target)
+		return
+	var labels = ["Oaza", "Skala za oazą", "Cel wyprawy"]
+	var values = [u.num(DATA.OASIS) + " m", u.meta.scale_label(u.s), u.num(u.goal()) + " m"]
+	for i in range(labels.size()):
+		var x = 26 + i * 206
+		_row(u, page, labels[i], Rect2(x, 227, 206, 29), 22, "body", GREY, "center")
+		_row(u, page, values[i], Rect2(x, 255, 206, 43), 33, "marker", BLUE, "center")
+
+# Szkic kolejnych krain. Odległości pod mapką liczymy zawsze od farmy.
+func _polar_route(u, page, target) -> void:
+	var stops = ["Farma", "Las", "Morze", "Pustynia", "Oaza", "Ocean", target.get("biome", "Antarktyda")]
+	var centers = [60, 149, 238, 327, 416, 505, 602]
+	var sketch = Node2D.new()
+	page.add_child(sketch)
+	sketch.draw.connect(func():
+		for i in range(stops.size()):
+			var x = centers[i]
+			sketch.draw_set_transform(Vector2(x, 138))
+			if i + 1 < stops.size():
+				var end = centers[i+1] - x - 34
+				sketch.draw_dashed_line(Vector2(33, 0), Vector2(end, 0), Color(BLUE), 2.5, 5, true, true)
+				u.Draft.polygon(sketch, [end-6,-5, end+2,0, end-6,5], Color(BLUE))
+			_route_stamp(u.Draft, sketch, i)
+		sketch.draw_set_transform(Vector2.ZERO)
+	)
+	for i in range(stops.size()):
+		var width = 114 if i == 6 else 89
+		var color = RED if i == 6 else BLUE
+		_row(u, page, stops[i], Rect2(centers[i] - width * 0.5, 170, width, 36), 23, "body", color, "center")
+
+func _route_stamp(draft, c, i: int) -> void:
+	var edge = Color("#283c48")
+	var sky = ["#bbe9f9", "#d9f4dc", "#a9e5ff", "#ffcb81", "#ffebad", "#97d4ee", "#b4d7ff"]
+	c.draw_circle(Vector2(1, 3), 29, Color("#24334735"), true, -1, true)
+	c.draw_circle(Vector2.ZERO, 29, Color("#fff9dd"), true, -1, true)
+	c.draw_circle(Vector2.ZERO, 29, edge, false, 2.4, true)
+	c.draw_circle(Vector2.ZERO, 25, Color(sky[i]), true, -1, true)
+	match i:
+		0:
+			draft.polygon(c, [-15,15, -15,-5, 0,-16, 15,-5, 15,15], Color("#eb5e46"), edge, 2)
+			draft.polygon(c, [-20,-5, 0,-20, 20,-5, 16,-1, 0,-13, -16,-1], Color("#fff6d8"), edge, 2)
+			c.draw_rect(Rect2(-7, 0, 14, 15), edge)
+			for side in [-1, 1]:
+				c.draw_line(Vector2(-5*side, 2), Vector2(5*side, 13), Color.WHITE, 2, true)
+		1:
+			for side in [1, -1]:
+				var x = side*7
+				var y = side*4
+				c.draw_line(Vector2(x, 8+y), Vector2(x, 16+y), edge, 4, true)
+				var fir = [x-13,11+y, x-6,1+y, x-10,1+y, x,-17+y, x+10,1+y, x+6,1+y, x+13,11+y]
+				draft.polygon(c, fir, Color("#6cbf46" if side == 1 else "#21a17c"), edge, 2)
+		2:
+			draft.polygon(c, [-17,6, -10,15, 11,15, 17,6], Color("#ee6345"), edge, 2)
+			draft.polygon(c, [-2,-19, -2,5, 15,1], Color.WHITE, edge, 2)
+			draft.polygon(c, [-6,-11, -6,2, -17,2], Color("#ffcd40"), edge, 2)
+		3:
+			c.draw_circle(Vector2(10, -11), 8, Color("#fff788"), true, -1, true)
+			draft.polygon(c, [-20,12, -3,-15, 20,12], Color("#fff09b"), edge, 2)
+			draft.polygon(c, [-3,-15, 20,12, 4,12], Color("#da8242"), edge, 1.8)
+		4:
+			draft.polygon(c, [-18,13, -8,8, 7,7, 18,13, 11,17, -11,17], Color("#5dc8dc"), edge, 2)
+			draft.polygon(c, [-5,11, -2,-1, 5,-10, 4,-2, 1,11], Color("#ce8050"), edge, 2)
+			draft.polygon(c, [4,-8, -16,-5, -12,-11, -4,-14, 4,-10, 13,-15, 20,-8, 12,-9, 18,-4, 17,2], Color("#64bc4d"), edge, 2)
+		5:
+			draft.polygon(c, [-22,7, -13,5, -4,-10, 6,-16, 15,-13, 20,-6, 12,-7, 7,-1, 13,6, 21,7, 12,15, -12,15], Color("#269ccd"), edge, 2)
+			draft.polygon(c, [-10,4, -2,-9, 6,-13, 13,-11, 6,-8, 1,-3, -1,4, -4,1], Color.WHITE)
+			c.draw_line(Vector2(-7,10), Vector2(9,10), Color("#80e7ee"), 3, true)
+		6:
+			draft.polygon(c, [-20,12, -7,-16, 2,0, 10,-9, 21,12], Color.WHITE, edge, 2.4)
+			draft.polygon(c, [-7,-11, -8,10, 15,10, 10,-5, 2,4], Color("#65b5ee"))
+			c.draw_line(Vector2(-13,16), Vector2(12,16), Color("#3988b3"), 3, true)
 
 func _results(u) -> void:
 	var r = u.result
