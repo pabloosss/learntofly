@@ -2,6 +2,7 @@ extends RefCounted
 
 # Wszystkie odległości w metrach, czas w sekundach, prędkości wewnętrzne w m/s.
 const DATA = preload("res://Data.gd")
+const LEVEL_RATE = deg_to_rad(300.0)
 const BASE = {"speed":1.0, "power":1.0, "lift":1.0, "fuel":1.0, "pay":1.0, "shade":"#ffffff"}
 var f: Dictionary
 var car
@@ -104,7 +105,9 @@ func _init(state, effects=BASE, active={}, duel=false, series=false):
 	# 10% różnicy między nosem a wektorem szybowania na klatkę
 	# przy 33 Hz to stała -33*ln(0,9) ≈ 3,48 na sekundę.
 	paper = wing.id == "napkin"
-	control = -33.0*log(0.9)
+	# Na papierze działa mały zakres steru. Skracamy czas odpowiedzi
+	# w tym zakresie, bez przyspieszania samego obrotu kurczaka.
+	control = 5.85 if paper else -33.0*log(0.9)
 	if wing.art != "kite":control += 11.5*sqrt(wing_grade)
 	# Liczba stopni obrotu na sekundę przy prędkości znamionowej.
 	spin_speed = 66.0*(0.7 if paper else (1.2 if wing.art=="kite" else 1.65))
@@ -244,7 +247,7 @@ func _pitch(dt,steer,level):
 	if leveling or (mouse_pitch!=null and steer==0.0):
 		var target = 0.0 if leveling else mouse_pitch
 		var delta = angle_difference(f.trim,target)
-		var limit = (deg_to_rad(300.0) if leveling else maxf(rate_limit,deg_to_rad(190.0)))*dt
+		var limit = (LEVEL_RATE if leveling else maxf(rate_limit,deg_to_rad(190.0)))*dt
 		var gain = 24.0 if leveling else 17.0
 		f.trim += clampf(delta*(1.0-exp(-dt*gain)),-limit,limit)
 		if absf(delta)<deg_to_rad(0.35):f.trim = target
@@ -288,11 +291,22 @@ func _glide(dt,enemy,held,tapped,attitude):
 	# Dopalacz dodaje pęd w osi maszyny, nawet przy locie do tyłu.
 	impulse *= buffs.get("thrust",1.0) * (1.0-0.04*maxf(0.0,nose.y))
 	velocity += nose*impulse
+	# Po przeciągnięciu poziomo ustawione skrzydło musi znów złapać
+	# strugę. Część opadania trafia do wektora odchylanego przez
+	# skrzydło. Suma air_y - fall zostaje w tym miejscu bez zmian.
+	var excess = fall - maxf(3.0,sink*1.2)
+	if excess>0.0 and not rotor:
+		var low = 1.0-smoothstep(stall_speed,full_lift*.82,velocity.length())
+		var recovery = 1.0-smoothstep(.04,.4,nose.y)
+		var transfer_rate = low*recovery*(2.15+1.6*maxf(0.0,-nose.y))
+		var shifted = excess*(1.0-exp(-transfer_rate*dt))
+		velocity.y -= shifted
+		fall -= shifted
 	var speed = velocity.length()
 	var heading = velocity.angle()
 	# Papier pozwala na niewielką korektę toru. Przy pionowym ustawieniu
 	# składa się w strudze powietrza, pozostawiając rozpęd do obrotu.
-	var aim = 0.0 if leveling else attitude
+	var aim = attitude
 	if paper:
 		var area = 1.0-smoothstep(deg_to_rad(27.0),deg_to_rad(73.0),absf(aim))
 		aim = deg_to_rad(12.0)*tanh(aim/deg_to_rad(14.0))*area
@@ -317,9 +331,17 @@ func _glide(dt,enemy,held,tapped,attitude):
 	f.drag_pct = 100.0*(1.0-exp(-resistance))
 	speed *= exp(-dt*resistance)
 	speed += dive_angle*(9.0+0.28*speed+0.40*maxf(fall,0.0))*dt
-	# Kierunek reaguje również przy trzymanym klawiszu. Zwolnienie
-	# zatrzymuje obrót dzioba bez zmiany fizyki skrzydła.
-	heading += slip*(1.0-exp(-dt*(maxf(8.0,control) if leveling else control)))
+	# Szybki szybowiec zakreśla szerszy łuk. Przy 44 m/s osiąga
+	# 63% zmiany kierunku w ok. 0,15 s zamiast gwałtownie odbijać.
+	var rate = control
+	if not rotor and wing.art!="kite":
+		rate = lerpf(rate,6.6,smoothstep(12.0,44.0,speed))
+	# Wyrównanie także śledzi aktualny dziób. Prędkość kątowa
+	# skrętu jest ograniczona do tempa wyprowadzania dzioba przez S.
+	if leveling:rate = maxf(9.0,rate)
+	var turn = slip*(1.0-exp(-dt*rate))
+	var limit = LEVEL_RATE*dt
+	heading += clampf(turn,-limit,limit)
 	velocity = Vector2.from_angle(heading)*speed
 	# Odwzorowanie krzywej nośności oryginalnego wskaźnika. Nawet przy
 	# umiarkowanym nadmiarze prędkości skrzydło odzyskuje część nośności.
@@ -374,6 +396,8 @@ func _touch_down():
 	var water = DATA.over_water(f.act,f.x,f.goal,not f.foes.is_empty())
 	var incidence = rad_to_deg(atan2(-f.vy,absf(f.vx)))
 	if water:
+		# Środek rozbryzgu zostaje w punkcie zetknięcia z wodą.
+		f.splash_x = f.x
 		f.splash = 0.65
 		if skip_count < 3 + buffs.get("bounce",0) and absf(f.vx)>=18.0 and incidence<=17.0 and absf(f.trim)<=deg_to_rad(18.0):
 			skip_count+=1

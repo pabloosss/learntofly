@@ -8,16 +8,20 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
-## Co zmienia wersja 9
+## Co zmienia wersja 10
 
-- **[62 nowe modele sprzętu i dwa symbole pustych miejsc](MODELE.md)** w warsztacie, na planie lotu, w ulepszeniach i w kreatorze zestawu. Wybierz wannę z gumową kaczką, Ważkę, Rakietę na miód i Beczkę prochu, żeby zobaczyć wszystkie cztery części podczas jednej próby.
-- **Podgląd przed zakupem.** W katalogu najedź na przedmiot po prawej stronie. Na lewej stronie zobaczysz powiększony model, opis i parametry. Po odsunięciu kursora wraca aktualnie założony sprzęt.
-- **Nowe animacje w locie.** Wirniki mają ruchome łopaty, parasolka otwiera się w trakcie opadania, a z dysz wydobywają się bąbelki, powietrze, iskry albo płomień w kolorze napędu.
-- Sterowanie, przyspieszenie, ceny, statystyki i zapis pozostają zgodne z v8. Zobacz [pomiary ruchu tła](PROBA.md#ruch-tła-w-v8), [porównanie sterowania](PROBA.md#porównanie-sterowania) i [różnice w działaniu części względem Learn to Fly 2](SPRZET.md).
+- **Sterowanie.** Krótkie naciśnięcie A na papierze szybciej podnosi tor lotu. Przy dużej prędkości szybowce zataczają szerszy łuk. S wyrównuje dziób, a skrzydło stopniowo wyprowadza kurczaka z zakrętu.
+- **Kamera.** Gdy kurczak zaczyna się wznosić lub nurkować, kamera podąża za nim z lekkim opóźnieniem. Przy szybkim locie widać więcej trasy z przodu. Na progu zostaje sam pojazd, a nad kurczakiem rozwija się skrzydło.
+- **Krajobraz.** Wokół wiatraków i stodół ciągną się pola i pastwiska. Za doliną widać pasma gór. Nad morzem można minąć wyspy, latarnie i żaglówki. Dalsze obiekty przesuwają się wolniej. Po nawrocie wracasz w te same miejsca.
+- **Prędkość.** Wiatr zmienia ton podczas rozpędzania i nurkowania. Tuż nad ziemią kurczak wznieca pył, a nad falami porywa krople wody. Po odbiciu rozbryzg zostaje na powierzchni.
+
+Zobacz [porównanie sterowania v9 i v10](PROBA.md#sterowanie-w-v9-i-v10), [pomiary kamery](PROBA.md#kamera-i-krajobraz-w-v10), [modele sprzętu](MODELE.md) i [różnice względem Learn to Fly 2](SPRZET.md). Ceny, wyposażenie i format zapisu pozostają bez zmian.
 
 ## Pierwszy lot
 
 Wybierz **Lecimy!** i **Start!**. Po wybiciu krótko naciśnij **←** albo **A**. Na pierwszych skrzydłach 0,1 s wystarczy na około 6° korekty. Aby zrobić **pełny obrót**, trzymaj **←** albo **→** przez około 3,2 s. Kiedy zobaczysz „360°”, puść klawisz i naciśnij **S**, żeby wyrównać. Na papierowym skrzydle da się też zrobić dwa obroty pod rząd.
+
+**Czerwona strzałka i liczba** pokazują kąt dzioba. **Niebieski trójkąt** wskazuje rzeczywisty kierunek lotu. Jeśli po wznoszeniu trójkąt opada, wyrównaj dziób lub skieruj go lekko w dół, żeby odzyskać prędkość.
 
 Dziób reaguje szybciej niż tor lotu. W czasie szybkiego obrotu kurczak zachowuje rozpęd. Jeśli utrzymasz dziób wysoko, zaczniesz tracić prędkość i siłę nośną. Nurkowanie pozwala się rozpędzić. Dopalacz działa w kierunku dzioba, więc po odwróceniu można lecieć wstecz. Czerwone pole prędkościomierza oznacza większy opór.
 
@@ -112,9 +116,11 @@ godot --headless --path game --script res://tests/sky.gd
 godot --headless --path game --script res://tests/equipment.gd
 godot --headless --path game --script res://tests/motion.gd
 godot --headless --path game --script res://tests/models.gd
+godot --headless --path game --script res://tests/glide.gd
+godot --headless --path game --script res://tests/camera.gd
 ```
 
-Trzy próby Aktu I bez wydawania PB zajęły 28, 26 i 31 lotów. Testy obejmują oba zakończenia, obroty w obu kierunkach, 19 modeli skrzydeł, 19 napędów, wszystkie poziomy rampy, lot wstecz, odbicia i powrót z kosmosu. Testy widoku sprawdzają przejścia między krainami, znaczniki wszystkich dziesięciu bossów, granice trafień i piętra nieba do 8 100 m. Próba sprzętu obejmuje osobny lot z każdą z 64 pozycji. Test ruchu tła sprawdza tempo przewijania przy 30, 60, 120 i 144 klatkach na sekundę. Test finału Aktu II korzysta z przygotowanego zapisu.
+W trzech próbach bez wydawania PB kurczak ukończył Akt I odpowiednio po 28, 26 i 32 lotach. Testy obejmują oba zakończenia, obroty w obu kierunkach, 19 modeli skrzydeł, 19 napędów, wszystkie poziomy rampy, lot wstecz, odbicia i powrót z kosmosu. Testy widoku sprawdzają przejścia między krainami, znaczniki wszystkich dziesięciu bossów, granice trafień i piętra nieba do 8 100 m. Próba sprzętu obejmuje osobny lot z każdą z 64 pozycji. Test ruchu tła sprawdza tempo przewijania przy 30, 60, 120 i 144 klatkach na sekundę. Dodatkowe próby sprawdzają odzyskanie sterowności po przeciągnięciu, przejście przez ±180°, prowadzenie kamery, pauzę i odbicie od wody. Test finału Aktu II korzysta z przygotowanego zapisu.
 
 ## Eksport
 

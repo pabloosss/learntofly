@@ -41,7 +41,11 @@ var passed_time=-1.0
 var target_side=0.0
 var marker_x=-1.0
 var rotor_phase=0.0
-var camera_vy=0.0
+var last_lift=0.0
+var lift_lag=0.0
+var last_pitch=0.0
+var wing_lag=0.0
+var deployment=1.0
 var throttle=0.0
 const DATA = preload("res://Data.gd")
 var landscape=preload("res://FlightLandscape.gd").new()
@@ -193,6 +197,34 @@ func _lift_camera(elevation:float):
 	var z=(elevation-278.0)/64.0
 	return 64.0*(maxf(0,z)+log(1.0+exp(-absf(z))))
 
+# Dokładny filtr przesunięcia przy stałej prędkości między próbkami.
+# Czas pochodzi z symulacji, więc dodatkowe rysowanie w pauzie nic nie zmienia.
+func _lag(old:float,step:float,dt:float,rate:float):
+	if dt<=0.0:return old
+	var a=rate*dt
+	var remain=exp(-a)
+	return old*remain+step*(1.0-remain)/a
+
+func _follow_height(base:float,dt:float,reset:bool):
+	var step=base-last_lift
+	last_lift=base
+	if reset or (dt<=0 and absf(step)>.001):
+		lift_lag=0.0
+	else:
+		lift_lag=clampf(_lag(lift_lag,step,dt,4.2),-220.0,220.0)
+	# Przy ziemi widać miejsce lądowania. W locie zostaje zapas na
+	# rozpędzenie, łuk na szczycie i gwałtowne nurkowanie.
+	var room=104.0 if lift_lag>0 else 89.0
+	return base-room*tanh(lift_lag/room)*smoothstep(0.0,210.0,base)
+
+func _rig(pitch:float,t:float,dt:float,reset:bool):
+	# Skrzydło ulega naciągowi linek. Dziób wciąż pokazuje dokładny kąt sterowania.
+	var turn=angle_difference(last_pitch,pitch)
+	last_pitch=pitch
+	wing_lag=0.0 if reset else clampf(_lag(wing_lag,turn,dt,17.0),-.116,.116)
+	var a=clampf((t-DATA.RAMP_TIME)/.29,0.0,1.0)
+	deployment=.31+.69*(1.0-pow(1.0-a,3))+.09*sin(PI*a)
+
 # Symulacja działa w 60 Hz. Widok przechowuje tylko dwa ostatnie stany.
 # Pozycję kurczaka, kamery i wszystkie plany próbkujemy w tej samej chwili.
 # Bez kopiowania tekstur, słowników celów i listy gości w LAN.
@@ -237,7 +269,8 @@ func _pan(x0:float,u:float,dt:float,cut:bool):
 	var step=absf(x0-last_m)*scale_x
 	last_m=x0
 	var reverse=smoothstep(1.0,24.0,-f.vx)
-	var target=lerpf(CRUISE_X,760.0,reverse)
+	var lead=96.0*smoothstep(16.0,62.0,absf(f.vx))*smoothstep(DATA.RAMP_TIME+.04,DATA.RAMP_TIME+1.1,f.t)
+	var target=lerpf(CRUISE_X-lead,760.0+lead,reverse)
 	if cut or u<1.0:
 		anchor_x=target
 	elif step>0.0:
@@ -273,15 +306,12 @@ func _draw():
 		var rate=smoothstep(0,.035,f.get("rotor_fuel",1.0))
 		rotor_phase=fmod(rotor_phase+maxf(0,dt)*rate,TAU)
 	camera_speed=absf(f.vx)
-	camera_vy=lerpf(camera_vy,0.0 if running or f.over else f.vy,1.0 if cut else 1.0-exp(-dt*5.5))
+	_rig(f.angle,f.t,dt,cut or running)
 	throttle=lerpf(throttle,1.0 if f.boost else 0.0,1.0 if cut else 1.0-exp(-dt*8.0))
 	scale_x=landscape.DENSITY
-	zoom=.585
+	zoom=.64
 	var elevation=_elevation(height)
-	# Podczas wznoszenia kurczak najpierw podnosi się w kadrze.
-	# Przy opadaniu widać tę samą zmianę w przeciwnym kierunku.
-	var drift=54.0*tanh(camera_vy/23.0)
-	rise=_lift_camera(elevation)-smoothstep(6,21,height)*drift
+	rise=_follow_height(_lift_camera(elevation),dt,cut or running)
 	# Tor jest dłuższy od kadru. Na zjeździe śledzimy deskę, a na
 	# wylocie tempo przewijania odpowiada prędkości startowej.
 	ramp_length=RAMP_LENGTH+82.0*f.get("run_level",0)
@@ -297,7 +327,9 @@ func _draw():
 	var px=camera.x
 	var py=ground-height*ppm-32
 	if !running:
-		py-=9*(1-smoothstep(DATA.RAMP_TIME,DATA.RAMP_TIME+.25,f.t))
+		var deck=(228.0-Model.FOOT_Y.get(equip[0],165))*CAR_SCALE
+		var lift=(deck*cos(rail_pitch)+64.0)*zoom
+		py-=(lift-32.0)*(1.0-smoothstep(DATA.RAMP_TIME,DATA.RAMP_TIME+.4,f.t))
 		if f.vy<0 or f.get("soft",false):
 			py+=12*(1-smoothstep(0,1.8,height))
 		if f.y<0:
@@ -319,18 +351,14 @@ func _draw():
 	sky.paint(self,height)
 	landscape.paint(self)
 	_track(ramp_length)
+	if not running:_release()
 	_course()
 	if not running and not f.over and not f.soft and not f.get("submerged",false):sky.rush(self)
+	if not running and not f.over and not f.soft and not f.submerged:_wash()
 	_others()
 	_hero(roll)
 	sky.water_view(self)
-	if f.get("splash",0.0)>0:
-		var age=0.65-f.splash
-		for k in range(13):
-			var d=1.0-age/0.65
-			var x=actor.x-20-age*(95+_rand(k)*220)
-			var y=ground-4-sin(age*PI/0.65)*(13+_rand(k*3)*68)
-			_oval(x,y,d*7+1,d*3+1,Color(.89,.99,1,d))
+	if f.get("splash",0.0)>f.crash:_splash()
 	if f.get("pointer")!=null and not f.over and not running and not f.get("soft",false):
 		var ray=Vector2.from_angle(-f.pointer)
 		for j in range(5):
@@ -552,6 +580,25 @@ const WING_SCALE=.66
 const ENGINE_SCALE=.293
 var umbrella=0.0
 
+func _release():
+	# Koła zatrzymują się na progu. Pojazd zostaje w świecie również po nawrocie.
+	if ramp_lip< -125 or ramp_lip>1520 or _rail(1)>965:return
+	var age=maxf(0.0,f.t-DATA.RAMP_TIME)
+	var q=1.0-52.0*smoothstep(.0,.42,age)/ramp_length
+	var x=ramp_lip-(1.0-q)*ramp_length
+	var y=_rail(q)
+	_move_canvas(x,y,_slope(q),zoom)
+	_vehicle(equip[0])
+	_reset()
+	if age>.46:return
+	for i in 12:
+		var t=clampf((age-.05*_rand(130+i))/.4,0,1)
+		var d=-1.0 if i%2 else 1.0
+		var px=ramp_lip+d*t*(20+_rand(50+i)*94)
+		var py=_rail(1)-8-t*(_rand(30+i)*60+28)+31*t*t
+		var r=3+9*t
+		_oval(px,py,r,r*.75,Color(1.0,.95,.81,.72*sin(PI*t)*(1.0-t)))
+
 func _vehicle(id):
 	var corner=Vector2(-220,-228)*CAR_SCALE
 	Model.paint(self,id,Rect2(corner,Model.CELL*CAR_SCALE))
@@ -728,7 +775,9 @@ func _hero(u):
 	var angle=-f.angle
 	_move_canvas(x,y,angle,zoom)
 	if equip[3]=="parasol":_payload(equip[3])
+	_move_canvas(x,y,angle+wing_lag,zoom*deployment)
 	_wing(equip[1])
+	_move_canvas(x,y,angle,zoom)
 	if equip[3]!="parasol":_payload(equip[3])
 	var idx=7
 	if f.get("stall",false) or f.vy< -9 and f.y<9:
@@ -750,6 +799,42 @@ func _hero(u):
 			_move_canvas(p.x,p.y,clock*12+i,w)
 			_poly([0,-19,5,-6,18,-8,8,3,13,16,0,9,-14,16,-8,2,-19,-7,-5,-6],Color("#ffdd45"),DARK)
 		_reset()
+
+# Bliski przelot odrywa pył lub krople od konkretnego miejsca na trasie.
+# Wysokość i prędkość decydują o sile podmuchu, kierunek o stronie smugi.
+func _wash():
+	var power=(1.0-smoothstep(.35,3.8,f.y))*smoothstep(8,30,absf(f.vx))
+	if power<.01:return
+	var x0=f.x/dist_scale
+	var side=signf(f.vx)
+	var span=clampf(absf(f.vx)*.21,2.1,8.0)
+	var first=roundi(x0/.43)
+	for j in 20:
+		var seed=first-j*side
+		var m=(seed+_rand(seed+48)*.7)*.43
+		var age=(x0-m)*side/span
+		if age<=0 or age>=1:continue
+		var x=_target_x(m*dist_scale)
+		var water=m>landscape.start and m<landscape.end
+		var alpha=power*sin(PI*age)
+		var h=(17.0+_rand(seed+13)*38.0)*alpha
+		var tint=Color("#e3fbff") if water else Color("#ffeeae").lerp(WHITE,polar)
+		_oval(x,ground-9-h,2.0+3.0*alpha,1.3+2.6*alpha,Color(tint,alpha*.90))
+		if water:_line(x-11,ground-3,x+14,ground-5,Color(WHITE,alpha*.67),2.5)
+
+func _splash():
+	var center=_target_x(f.splash_x)
+	if center< -210 or center>1490:return
+	var age=clampf(1.0-(f.splash-f.crash)/.65,0,1)
+	var spread=9+155*age
+	for side in [-1,1]:
+		var x=center+side*spread
+		_line(x,ground-6,x-side*39,ground-9,Color(WHITE,.88*(1.0-age)),4)
+	for k in 21:
+		var x=center+spread*(_rand(3*k)-.5)*2.1
+		var y=ground-9-4.0*age*(1.0-age)*(19+_rand(70+k)*76)
+		var r=2+(1.0-age)*(2+5*_rand(47+k))
+		_oval(x,y,r,r*.79,Color(.89,.99,1,1.0-age))
 
 func _touchdown(x,t,shade):
 	var settle=smoothstep(.03,.54,t)
@@ -1118,13 +1203,12 @@ func _goal_card():
 	_reset()
 
 func _attitude():
-	# Side-view pitch. The small blue marker is the requested trim, the
-	# two-colour pointer follows the actual beak without any display lag.
+	# Czerwona wskazówka i liczba pokazują dziób, niebieski klin pokazuje tor.
 	var x=914.0
 	var y=724.0
 	var in_air=f.ramp>=1 and !f.over and !f.get("soft",false)
 	var pitch=wrapf(f.angle,-PI,PI) if in_air else 0.0
-	var trim=wrapf(f.get("trim",pitch),-PI,PI) if in_air else 0.0
+	var course=atan2(f.vy,f.vx) if in_air and f.speed>.5 else pitch
 	var stall=in_air and f.get("stall",false)
 	var rim=Color("#b93b2f") if stall else Color("#646363")
 	_poly([855,810,860,751,962,743,976,742,992,806],Color("#ab9170"),DARK,3.8)
@@ -1140,15 +1224,15 @@ func _attitude():
 		for j in [-1,1]:
 			var inner=39 if i%2==0 else 42
 			draw_line(Vector2(x,y)+direction*j*46,Vector2(x,y)+direction*j*inner,DARK,1.8,true)
-	_move_canvas(x,y,-trim)
-	_poly([39,0,48,-5,48,5],Color("#3688ac"),DARK,1.3)
+	_move_canvas(x,y,-course)
+	_poly([37,0,49,-7,49,7],Color("#159fc5"),DARK,1.5)
 	_move_canvas(x,y,-pitch)
 	_poly([-29,-3,21,-3,20,-7,37,0,20,7,21,3,-29,3],Color("#fff6e3"),DARK,2.5)
 	_poly([4,-2,23,-2,22,-5,34,0,23,5,23,2,4,2],Color("#b54236"))
 	_reset()
 	_dot(x,y,4.7,DARK)
 	_box(x-27,y+42,54,26,DARK,Color("#605c4b"))
-	_text("%d°"%roundi(rad_to_deg(trim)),x,y+62,20,WHITE,body,1)
+	_text("%d°"%roundi(rad_to_deg(pitch)),x,y+62,20,WHITE,body,1)
 	if stall:
 		_move_canvas(1094,598-145*smoothstep(762,850,marker_x),-.028)
 		_poly([-167,-26,157,-22,153,25,-171,20],Color("#b73828"),DARK,2.5)
@@ -1172,11 +1256,6 @@ func _landmark_art():
 	<path d="M20 88Q9 63 34 44Q31 13 52 6Q69 5 76 37Q65 26 54 46Q39 53 44 74Q32 92 44 106Q22 94 20 119Q5 104 20 88Z" fill="#aec95c" stroke="none"/>
 	<path d="M17 130Q39 163 58 121Q89 121 77 85L91 91Q106 105 93 127Q106 153 72 172L45 175Q10 169 17 130Z" fill="#477655" stroke="none"/>
 	<path d="M57 183L53 72M54 129L33 109M57 150L79 128M53 94L66 79" stroke="#405c45" stroke-width="4"/>
-	""")
-	_svg("cloud",342,156,"""
-	<path d="M7 111Q14 91 51 94C50 66 69 49 95 57Q112 27 156 36C182 -18 266 6 265 59Q294 51 306 81C340 74 350 108 319 113C294 123 269 117 255 124Q216 142 189 127Q158 139 114 119C92 126 36 113 9 113Z" fill="#fffffa" stroke="none"/>
-	<path d="M9 108Q35 99 52 106Q58 91 71 93Q76 108 105 109Q130 94 152 114Q184 108 192 116Q222 102 243 107Q252 85 268 86Q260 89 257 98Q299 106 317 97L336 100Q331 124 261 121Q220 145 187 128Q159 138 111 119Q73 126 9 113Z" fill="#dbe4ef" stroke="none"/>
-	<path d="M9 112Q15 91 51 94C50 66 69 49 95 57Q112 27 156 36C182 -18 266 6 265 59Q294 51 306 81C340 74 350 108 319 113M265 59Q265 73 250 74M90 56Q102 56 103 66M118 120Q159 140 189 127Q223 145 259 122" stroke="#688494" stroke-width="1.5"/>
 	""")
 	_svg("barn",213,154,"""
 	<path d="M11 144V84L45 31L147 22L191 76V140Z" fill="#ac5841" stroke="#81483b"/>

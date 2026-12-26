@@ -437,11 +437,17 @@ func _physics_process(dt):
 	if sim.f.soft and not was_soft:sound("land")
 	if is_instance_valid(air_noise):
 		var airspeed=Vector2(sim.f.vx,sim.f.vy).length()
-		var gust=clampf((airspeed-5.0)/86.0,0.0,1.0)
-		var dive=smoothstep(1.2,28,-sim.f.vy)
-		var db=-63.0 if sim.f.over or sim.sliding or sim.submerged else lerpf(-32.0,-13.5,sqrt(gust))+2.0*dive
-		air_noise.volume_db = lerpf(air_noise.volume_db,db,1.0-exp(-dt*5.0))
-		air_noise.pitch_scale = lerpf(air_noise.pitch_scale,.76+.64*gust+.13*dive,1.0-exp(-dt*7))
+		# Wiatr buduje się już na papierze. Przy rosnącym kącie natarcia
+		# dochodzi krótki szum, który gaśnie wraz z odzyskaniem prędkości.
+		var gust=clampf((airspeed-2.0)/74.0,0.0,1.0)
+		var dive=smoothstep(1.2,25,-sim.f.vy)
+		var slip=angle_difference(sim.f.angle,atan2(sim.f.vy,sim.f.vx))
+		var buffet=smoothstep(.19,1.1,absf(slip))*smoothstep(3,14,airspeed) if sim.f.ramp>=1 else 0.0
+		var db=lerpf(-37.0,-14.5,pow(gust,.37))+2.6*dive+3.0*buffet
+		if sim.f.over or sim.sliding or sim.submerged:db=-63.0
+		var pitch=.68+.78*sqrt(gust)+.13*dive-.10*buffet
+		air_noise.volume_db = lerpf(air_noise.volume_db,db,1.0-exp(-dt*6.0))
+		air_noise.pitch_scale = lerpf(air_noise.pitch_scale,pitch,1.0-exp(-dt*7))
 		if is_instance_valid(motor_noise):
 			var active=sim.f.boost and not sim.f.over and not sim.submerged
 			var base=[1.0,.88,1.48,1.13][sim.f.mode]

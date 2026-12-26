@@ -12,7 +12,7 @@ W dwóch dodatkowych próbach gracz po 0,25 s w powietrzu wychyla ster na 0,20 s
 | --- | --- | --- |
 | Sama spacja | 28 | — |
 | Spacja, krótko A, potem S | 26 | 2 dni wcześniej |
-| Spacja, krótko D, potem S | 31 | 3 dni później |
+| Spacja, krótko D, potem S | 32 | 4 dni później |
 
 ## Dziennik lotów z samą spacją
 
@@ -60,7 +60,7 @@ Zakupy odbywają się przed startem, według ustalonej listy. Liczby przy długo
 
 Na trasie pozostał tylko Faraon. Zestaw testowy to Bocian Express, skrzydła Omega • Orzeł, napęd Omega • Plazma i Fragment meteorytu. Długość rozbiegu, wysokość rampy i bak są na poziomie 10.
 
-Przytrzymaj spację i skieruj dziób **72° w górę**. Po osiągnięciu 4 020 m zanurkuj pod kątem 57° i naciśnij **S**, gdy wrócisz na wysokość 1 200 m. W symulacji kurczak dotarł na wysokość **4 048 m**, pokonał Faraona i dotarł do oazy w jednym locie. W osobnej próbie z Rakietą na miód osiągnął 1 033 m i też ukończył trasę.
+Przytrzymaj spację i skieruj dziób **72° w górę**. Po osiągnięciu 4 020 m zanurkuj pod kątem 57° i naciśnij **S**, gdy wrócisz na wysokość 1 200 m. W symulacji kurczak dotarł na wysokość **4 055 m**, pokonał Faraona i dotarł do oazy w jednym locie. W osobnej próbie z Rakietą na miód osiągnął 1 035 m i też ukończył trasę.
 
 ## Porównanie sterowania
 
@@ -137,3 +137,51 @@ godot --headless --path game --script res://tests/motion.gd
 Pierwszy skrypt symuluje loty w 60 Hz. Wypisuje dziennik głównej próby, sprawdza trafienia, nagrody i bilans zakupów. W wariantach z korektą sprawdza też utrzymanie kąta po puszczeniu klawisza i wyrównanie klawiszem S. Drugi skrypt obejmuje między innymi obroty i powrót z kosmosu.
 
 Planowany zakres to **5–7 prób do pierwszego celu i 25–42 do mety**. Wynik poza zakresem powoduje ostrzeżenie w teście. Gra nie ma limitu liczby dni. Te pomiary dotyczą jednej listy zakupów i trzech sposobów sterowania. Do oceny trudności dla początkujących potrzebne są jeszcze próby z udziałem graczy.
+
+## Sterowanie w v9 i v10
+
+**Na papierze krótkie naciśnięcie szybciej zmienia tor lotu.** Przy zwykłych 60 Hz po 100 ms trzymania ← dziób uniósł się w obu wersjach o około 6,2°. Kierunek ruchu kurczaka w v9 nadal opadał o 0,25° względem chwili naciśnięcia, a w v10 podniósł się o 0,13°. Po kolejnych 100 ms bez sterowania zmiana wynosiła odpowiednio +0,14° i +0,99°. Na latawcu obie wersje reagowały tak samo w tych próbach.
+
+Do tabeli wykorzystałem [wcześniejszy pomiar SWF w Ruffle](#porównanie-sterowania). W v9 i v10 powtórzyłem próby w Godot bez ulepszeń i napędu. Po wybiciu odczekałem 11 kroków po 1/33 s i przytrzymałem strzałkę przez 3 albo 33 kroki. Liczby pokazują zmianę kąta od wciśnięcia do puszczenia klawisza. **Tor lotu** uwzględnia opadanie pod wpływem grawitacji.
+
+| Sprzęt | Ster | Czas | Dziób w SWF | Dziób v9 → v10 | Tor lotu v9 → v10 |
+| --- | :---: | ---: | ---: | ---: | ---: |
+| Papier | ← | 90,91 ms | +5,63° | +5,65° → +5,65° | −0,38° → −0,12° |
+| Papier | → | 90,91 ms | −5,63° | −5,65° → −5,65° | −1,31° → −1,57° |
+| Papier | ← | 1 s | +68,03° | +68,02° → +68,01° | −2,34° → −3,51° |
+| Papier | → | 1 s | −67,62° | −67,33° → −67,35° | −12,71° → −11,55° |
+| Latawiec | ← | 90,91 ms | +11,04° | +11,26° → +11,26° | +0,35° → +0,35° |
+| Latawiec | → | 90,91 ms | −11,03° | −11,12° → −11,12° | −1,81° → −1,81° |
+| Latawiec | ← | 1 s | +148,34° | +147,80° → +147,80° | +96,31° → +96,31° |
+| Latawiec | → | 1 s | −118,13° | −116,92° → −116,92° | −93,32° → −93,32° |
+
+Przy długim przytrzymaniu papier pozwala na mniejszą korektę niż w v9. Po sekundzie trzymania ← **kierunek szybowania przed doliczeniem opadania** zmienił się o 0° u manekina bez skrzydeł w SWF, +5,09° na papierze w v9 i +3,91° w v10. Na latawcu było to +102,46° w SWF oraz +101,98° w obu wersjach Kurczaka.
+
+### Wyrównanie i wyjście z przeciągnięcia
+
+W teście [glide.gd](game/tests/glide.gd) ustaw wysokość rampy na poziom 10. Użyj zwykłej deski bez silnika i ładunku. Poniższe wyniki dotyczą fizyki 60 Hz. W obu wersjach powtórzono te same ruchy.
+
+| Manewr | Pomiar | v9 | v10 |
+| --- | --- | ---: | ---: |
+| Latawiec, po 1,5 s przy −145° naciśnij S | Zmiana kierunku szybowania w pierwszym kroku | 17,58° | 0,58° |
+| Omega • Orzeł, ten sam manewr | Zmiana kierunku szybowania w pierwszym kroku | 32,03° | 0,00° |
+| Latawiec, 1⅓ s z dziobem 65° w górę, potem 3 s poziomo | Prędkość do przodu po wyrównaniu | 1,45 m/s | 6,64 m/s |
+| Ten sam lot na latawcu | Prędkość opadania po wyrównaniu | 21,86 m/s | 7,28 m/s |
+
+Po wytraceniu prędkości kurczak nadal traci wysokość. W v10 może wykorzystać część opadania do odzyskania prędkości poziomej. Test sprawdza też, czy w czasie wyprowadzania skrzydło bez napędu nie zyskuje wysokości.
+
+## Kamera i krajobraz w v10
+
+[Próba kamery](game/tests/camera.gd) wykorzystuje układ współrzędnych 1280 × 800. W locie nad farmą zestaw ma indeksy części `[8, 13, 16, 6]` i poziomy ulepszeń `[6, 2, 3]`. Przy 60 Hz trzymaj dopalacz do kroku 295 od początku zjazdu. Ustaw mysz na +25°, a po kroku 303 przestaw ją na −15°. Oś Y rośnie w dół. Pomiary dotyczą klatek fizyki bez interpolacji.
+
+| Moment | Położenie kurczaka w v9 (X, Y) | Położenie kurczaka w v10 (X, Y) |
+| --- | ---: | ---: |
+| Krok 178, wysokość 33 m | 500, 323 | 470, 287 |
+| Krok 295, wznoszenie na 82,6 m | 500, 316 | 409, 277 |
+| Krok 375, opadanie na 83,3 m | 500, 391 | 404, 410 |
+
+W tym locie obie wersje osiągnęły te same pozycje w świecie. Przy prawie tej samej wysokości podczas wznoszenia i opadania przesunięcie kurczaka w pionie wzrosło z około 74 do 134 pikseli. W najszybszym fragmencie gracz widział około 96 pikseli więcej trasy z przodu.
+
+Próby nad morzem zaczynają się po ustawieniu dystansu tuż po starcie na 2 028 m dla przejścia przez brzeg oraz 2 140 m dla odbicia. W drugim przypadku mysz wskazuje −6,5° przez cały manewr. Test sprawdza, czy po odbiciu kurczak leci dalej, a rozbryzg pozostaje we współrzędnych miejsca uderzenia.
+
+Kamera korzysta z czasu symulacji. Podczas pauzy nie przesuwa świata. Profil ruchu w pionie porównano dla 30, 60, 120 i 144 Hz. Warstwy terenu korzystają ze wspólnej odległości od rampy. Położenie budynków zależy od tego samego profilu zbocza, po którym biegnie droga. Chmury mają stałą głębokość, więc zmiana prędkości nie przenosi ich na inny plan.

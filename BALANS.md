@@ -1,6 +1,6 @@
 # Balans lotu i katalog sprzętu
 
-**Cel pierwszej wyprawy** to rozbicie siedmiu przeszkód i dotarcie do oazy na 6 000 m. W [trzech próbach przejścia](PROBA.md) zajęło to 26–31 lotów. Test uwzględnia wypłaty za wyzwania. Gracz nie wydaje PB ani punktów postaci i leci bez reliktów oraz pomocy partnera.
+**Cel pierwszej wyprawy** to rozbicie siedmiu przeszkód i dotarcie do oazy na 6 000 m. W [trzech próbach przejścia](PROBA.md) zajęło to od 26 do 32 lotów. Test uwzględnia wypłaty za wyzwania. Gracz nie wydaje PB ani punktów postaci i leci bez reliktów oraz pomocy partnera.
 
 Ceny i parametry części pochodzą z [Data.gd](game/Data.gd). [Sim.gd](game/Sim.gd) oblicza lot co 1/60 s. [Progression.gd](game/Progression.gd) prowadzi wyzwania, medale i sklep bonusowy. [Modes.gd](game/Modes.gd) rozlicza dodatkowe tryby, a [Meta.gd](game/Meta.gd) odpowiada za postać i polarną część gry.
 
@@ -16,6 +16,7 @@ W kampanii Aktu I pokonany przeciwnik znika na stałe, a słabsze uderzenie obni
 - Po puszczeniu klawisza dziób utrzymuje ustawienie. Podczas szybkiego obrotu maszyna zachowuje rozpęd, po czym stopniowo zmienia tor lotu. **S** lub **prawy przycisk myszy** płynnie wyrównuje dziób w prawo i zeruje niedokończony obrót. Kolejna korekta przerywa wyrównanie.
 - Przytrzymaj **lewy przycisk myszy** i wskazuj kierunek wokół pilota. Gdy przestajesz poruszać myszą, kąt pozostaje stały mimo ruchów kamery. Możesz celować także za siebie. **Spacja** uruchamia dopalacz w kierunku dzioba.
 - Obrót zaczyna się w pierwszym kroku sterowania. Zależy od prędkości i rodzaju skrzydeł. Na papierze wpływ prędkości jest mały. Powyżej 70° papier składa się i łatwiej dokończyć obrót. Na latawcu kierunek szybowania nadrabia 10% różnicy względem poprzedniego kąta dzioba na każde 1/33 s. Silnik gry przelicza ten współczynnik na używany krok symulacji.
+- W v10 po naciśnięciu S kierunek szybowania podąża za obracającym się dziobem. W jednym kroku przy 60 Hz korekta wynikająca z samego steru wynosi najwyżej 5°. Grawitacja, ciąg i zderzenia osobno wpływają na tor lotu. Po przeciągnięciu ustaw skrzydło poziomo albo lekko opuść dziób. Wysokość potrzebna do odzyskania sterowności zależy od prędkości. Zobacz [próby na papierze, latawcu i Orle](PROBA.md#sterowanie-w-v9-i-v10).
 - Pełny obrót na początkowym sprzęcie zajmuje około 3,2 s. W [pomiarach](PROBA.md#porównanie-sterowania) oddzielamy obrót dzioba, zmianę kierunku szybowania oraz rzeczywisty ruch po uwzględnieniu opadania.
 - **Asysta** pomaga obniżyć lot tylko na neutralnym sterze, po upływie 1,35 s od ostatniej ręcznej korekty. Działa przy locie w prawo, gdy do najbliższego celu pozostało mniej niż 5 s i kurczak jest powyżej 65% wysokości celu. Kieruje go na 53% tej wysokości. Można ją wyłączyć w ustawieniach.
 
@@ -103,7 +104,7 @@ Bazowy czas szybowania służy do obliczenia tempa opadania. Faktyczna długoś�
 
 - Punkt wyjścia to **7,8 s**. Dodaj czas skrzydeł z tabeli i 0,95 s za każdy poziom wysokości rampy. Pomnóż sumę przez mnożnik siły nośnej i korektę ładunku. Parasolka dodatkowo mnoży wynik przez 1,15.
 - Tabela pokazuje dodatek `1,24 × glide` zaokrąglony do 0,1 s. W obliczeniach gra używa pełnej wartości, a `glide` oznacza parametr skrzydeł z `Data.gd`.
-- Przy standardowym kącie rampy początkowa prędkość pionowa w m/s wynosi `8,5 + 0,11 × glide + 0,14 × poziom wysokości rampy`. Wznoszenie po wybiciu stopniowo wygasa.
+- Przy standardowym kącie rampy początkowa prędkość pionowa w m/s wynosi `3,18 + 0,052 × glide + 0,06 × poziom wysokości rampy`. Wznoszenie po wybiciu stopniowo wygasa.
 - **Czerwone pole prędkościomierza** zaczyna się przy limicie założonych skrzydeł. Możesz go przekroczyć, ale opór szybko rośnie. Nurkowanie pozwala odzyskać prędkość. Po wytraceniu rozpędu słabnie siła nośna i pojawia się ostrzeżenie o przeciągnięciu.
 - **Wirnik** ma własny zapas energii. Wystarcza na 72% bazowego czasu szybowania pomnożone przez współczynnik paliwa postaci. Po wyczerpaniu zapasu siła wirnika maleje jeszcze przez 1,4 s. Pasek „Wirnik” pokazuje zapas niezależnie od baku dopalacza.
 

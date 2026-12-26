@@ -5,6 +5,10 @@ extends RefCounted
 const SPACE = preload("res://Data.gd").SPACE_HEIGHT
 const ICE = Color("#dcf5ff")
 var trail: Array[Vector3] = []
+var outlets: Array[Vector4] = []
+var last_travel=0.0
+var last_rise=0.0
+var flow_dir=Vector2.RIGHT
 var dots = PackedVector3Array()
 var was_in_space = false
 var entered = -10.0
@@ -13,11 +17,12 @@ func _init():
 	# Stable near and far reference points, kept separate from simulation RNG.
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 71946
-	for i in 235:
+	for i in 298:
 		dots.append(Vector3(rng.randf(),rng.randf(),rng.randf()))
 
 func clear_trail():
 	trail.clear()
+	outlets.clear()
 	was_in_space=false
 	entered=-10.0
 
@@ -40,17 +45,23 @@ func paint(v,h):
 	var twilight=smoothstep(.36,.86,altitude)
 	var orbit=smoothstep(.76,1.08,altitude)
 	var night=v.polar*(1.0-smoothstep(.08,.51,altitude))
-	var high=v.SKY.lerp(Color("#73b5c8"),v.sea).lerp(Color("#78b3cf"),v.desert)
-	var low=Color("#eaf5e6").lerp(Color("#fdf0be"),v.desert)
-	high=high.lerp(Color("#2489c3"),clear).lerp(Color("#154e9b"),upper)
-	low=low.lerp(Color("#d3f0fc"),clear).lerp(Color("#a9e3f1"),upper)
-	high=high.lerp(Color("#142748"),night).lerp(Color("#16275c"),twilight).lerp(Color("#080e27"),orbit)
+	# Światło odbite od pól, morza albo lodu tworzy miękką linię
+	# horyzontu. Wysokości stref zmieniają barwy bez wymiany sceny.
+	var high=Color("#419ecd").lerp(Color("#238dbd"),v.sea).lerp(Color("#65acd1"),v.desert)
+	var mid=Color("#9ad9e8").lerp(Color("#84dce5"),v.sea).lerp(Color("#ebdbb3"),v.desert)
+	var low=Color("#fff4d1").lerp(Color("#e1fbf3"),v.sea).lerp(Color("#ffcf8f"),v.desert)
+	high=high.lerp(Color("#2283c2"),clear).lerp(Color("#124887"),upper)
+	mid=mid.lerp(Color("#75c6e8"),clear).lerp(Color("#357fc1"),upper)
+	low=low.lerp(Color("#d7eff8"),clear).lerp(Color("#a9e3f1"),upper)
+	high=high.lerp(Color("#142748"),night).lerp(Color("#111f50"),twilight).lerp(Color("#070c23"),orbit)
+	mid=mid.lerp(Color("#38608c"),night).lerp(Color("#22477e"),twilight).lerp(Color("#152455"),orbit)
 	low=low.lerp(Color("#5487aa"),night).lerp(Color("#489dd5"),twilight).lerp(Color("#223369"),orbit)
-	var mid=high.lerp(low,.57-.28*twilight)
-	v._grad(0,460,high,mid)
-	v._grad(460,340,mid,low)
+	var line=468+237*smoothstep(0,7700,v.rise)+94*upper
+	v._grad(0,line*.56,high,mid)
+	v._grad(line*.56,line*.44,mid,low)
+	v._grad(line,804-line,low,low.lerp(Color("#fdf0be"),.08*(1.0-upper)))
 	if night>.001:_aurora(v,night)
-	var sun=(.82*clear+.18*v.desert)*(1.0-night)*(1.0-smoothstep(.40,.81,altitude))
+	var sun=(.98-.19*upper)*(1.0-night)*(1.0-smoothstep(.35,.76,altitude))
 	if sun>.002:_sun(v,altitude,sun)
 	var stars=maxf(night,smoothstep(.53,1.02,altitude))
 	if twilight>.002:_galaxy(v,twilight,orbit)
@@ -67,19 +78,23 @@ func paint(v,h):
 		was_in_space=true
 
 func _sun(v,altitude,a):
-	# Delikatny blask, bez rozbłysków w osi gracza.
-	var x=1020-86*sin(v.travel*.000012)-241*v.polar
-	var y=134+163*smoothstep(.025,.73,altitude)
-	var size=55+9*v.desert
-	v._blit("sky_glow",x-300,y-300,600,600,Color(1,.93,.58,.54*a))
-	v._blit("sky_rays",x-873,y+30,920,650,Color(1,.97,.78,.20*a))
-	v._dot(x,y,size+12,Color(1,.95,.66,.30*a))
-	v._dot(x,y,size,Color(1,.98,.85,a))
+	# Źródło światła jest dużo dalej niż góry i obłoki. Przemierza
+	# niebo tylko o ułamek szerokości ekranu w całym pierwszym akcie.
+	var x=1022-104*atan(v.travel/105000.0)
+	var y=125+55*smoothstep(0,13300,v.rise)+127*smoothstep(.16,.76,altitude)
+	var size=42+10*v.desert
+	v._blit("sky_glow",x-725,y-560,1450,1120,Color(1,.93,.69,.52*a))
+	v._blit("sky_rays",x-819,y+16,906,590,Color(1,.98,.84,.12*a))
+	v._blit("sky_glow",x-214,y-214,428,428,Color(1,.96,.68,.86*a))
+	v._dot(x,y,size+23,Color(1,.98,.77,.13*a))
+	v._dot(x,y,size+6,Color(1,.95,.71,.37*a))
+	v._dot(x,y,size,Color(1,.99,.88,a))
 
 func _galaxy(v,dusk,orbit):
-	# Mgławica dryfuje wolniej niż poszczególne gwiazdy.
-	var y=155+65*sin(v.rise*.000042)+24*sin(v.travel*.000019)
-	var x=440+230*sin(v.travel*.000026)
+	# Kąt widzenia odległych obiektów zmienia się monotonnie. Nawet przy
+	# bardzo długim locie poziomym nie zawracają ani nie falują w pionie.
+	var y=112+125*atan(v.rise/135000.0)
+	var x=633-157*atan(v.travel/156000.0)
 	v._move_canvas(x,y,-.36,1.0)
 	v._blit("nebula",-1300,-288,2600,576,Color(1,1,1,.22*dusk+.36*orbit))
 	v._reset()
@@ -110,10 +125,10 @@ func _aurora(v,opacity):
 func _flock(v,opacity):
 	var ink=Color(v.DARK,opacity)
 	for j in 3:
-		var bx=fposmod(1104-v.travel*.16-v.clock*18+j*61+80,1580)-80
-		var by=193+29*j+sin(v.clock*3+j)*6+v.rise*.48
+		var bx=fposmod(1104-v.travel*.133-v.clock*21+j*59+80,2710)-80
+		var by=179+23*j+sin(v.clock*3+j)*6+v.rise*.133
 		if by>840:continue
-		v._move_canvas(bx,by,.06,1-j*.1)
+		v._move_canvas(bx,by,.06,.84-j*.08)
 		var sy=sin(5.15*v.clock+j*.94)*11-4
 		v._poly([-26,2,-14,0,-10,-4,-3,-5,2,-2,18,3,7,2,2,5,-11,4],Color("#fffef1",opacity),ink,1.0)
 		v._poly([-21,-1,-35,2,-20,1],Color("#d77442",opacity))
@@ -123,44 +138,63 @@ func _flock(v,opacity):
 # Dalekie grzbiety nie zmieniają położenia przy przekraczaniu granic stref.
 # Znikają za bliższymi pagórkami i chmurami albo pod dolną krawędzią.
 func _horizon(v,night,low):
-	if 341+v.rise*.008>800:return
-	var haze=low.lerp(Color("#fef9dd"),.23*(1.0-night))
-	var top=431+v.rise*.016
-	v._grad(top-116,165,Color(haze,0),Color(haze,.56))
-	v._grad(top+49,270,Color(haze,.56),Color(haze,0))
-	var clarity=(.20+.80*smoothstep(0,2600,v.rise))*(1.0-.82*v.sea)
+	if 270+v.rise*.008>800:return
+	var haze=low.lerp(Color("#fff4d1"),.32*(1.0-night))
+	var top=423+v.rise*.016
+	v._grad(top-114,177,Color(haze,0),Color(haze,.49))
+	v._grad(top+63,262,Color(haze,.49),Color(haze,0))
+	# Rozległe, oświetlone od góry wypiętrzenia. Ich kształty,
+	# rozmiary i odstępy wynikają z położenia w świecie.
+	var tower_tint=Color.WHITE.lerp(Color("#fdd999"),.34*v.desert).lerp(Color("#6488bc"),night)
+	var rate=.031
+	var d=v.travel*rate
+	if v.rise*rate<710:
+		for i in range(floori((d-703)/706),floori((d+1390)/706)+1):
+			var k=i*23+792
+			var x=i*706-d-107+260*v._rand(k)
+			var w=465+210*v._rand(k+1)
+			var h=179+126*v._rand(k+4)
+			var y=446-h+v.rise*rate+v._rand(k+2)*36
+			if x+w>0 and x<1280 and y<800:
+				v._blit("tower" if i%2==0 else "bank",x,y,w,h,Color(tower_tint,.74-.26*night))
+	var clarity=(.72+.24*smoothstep(0,2300,v.rise))*(1.0-.82*v.sea)
 	var color=Color.WHITE.lerp(Color("#ffc68c"),v.desert*.84).lerp(Color("#557aa8"),night)
 	for j in 2:
-		var rate=.008+.006*j
-		var y=341+54*j+v.rise*rate
+		var speed=.008+.010*j
+		var y=270+30*j+v.rise*speed
 		if y>800:continue
-		var width=700+187*j
-		var x=fposmod(517*j-v.travel*rate,width)-width
-		var alpha=clarity*(.50+.18*j)
+		var width=1250+395*j
+		var dist=v.travel*speed+671*j
+		var first=floori(dist/width)
+		var x=width*first-dist
+		var alpha=clarity*(.57+.20*j)
 		while x<1280:
-			v._blit("alps",x,y,width,275,Color(color,alpha))
+			v._blit("alps" if j==0 else "spurs",x,y,width,277,Color(color,alpha))
 			x+=width
-		# Podnóża zanurzają się we mgle, bez prostokątnego końca tekstury.
-		if y+275<800:
-			var foot=color*Color("#709bbd")
-			v._grad(y+275,108,Color(foot,alpha),Color(foot,0))
-	var ridge=Color("#78acac").lerp(Color("#d4ae83"),v.desert)
+		if y+277<800:
+			var foot=color*Color("#91bdc9")
+			v._grad(y+277,95,Color(foot,alpha),Color(foot,0))
+		# Doliny są bardziej zamglone niż grzbiety.
+		v._grad(y+103,164,Color(haze,0),Color(haze,.29*clarity))
+		v._grad(y+267,97,Color(haze,.29*clarity),Color(haze,0))
+	var ridge=Color("#65a6a2").lerp(Color("#d4ae83"),v.desert)
 	ridge=ridge.lerp(Color("#73b0c1"),v.sea).lerp(Color("#638fb1"),v.polar)
 	var relief=1.0-.76*v.sea+.64*v.polar
-	for j in 3:
-		var rate=.027+.018*j
-		var baseline=464+j*64+v.rise*rate
-		if baseline>895:continue
+	for j in 2:
+		var speed=.029+.014*j
+		var baseline=437+j*41+v.rise*speed
+		if baseline>897:continue
 		var pts=PackedVector2Array()
-		var tint=low.lerp(ridge,.54+.15*j).lerp(Color("#355882"),night*.85)
+		var tint=low.lerp(ridge,.56+.26*j).lerp(Color("#355882"),night*.85)
 		for x in range(-12,1308,12):
-			var q=(x+v.travel*rate)/(147.0-21*j)+j*8
+			var q=(x+v.travel*speed)/(147.0-21*j)+j*8
 			var valley=.71*sin(q)+.32*sin(q*2.7+1.9)+.12*sin(q*5.2)
 			var edge=baseline+relief*(28+6*j)*valley
 			pts.append(Vector2(x,edge))
 		pts.append(Vector2(1296,985))
 		pts.append(Vector2(-12,985))
-		v.draw_colored_polygon(pts,Color(tint,.53+.09*j))
+		v.draw_colored_polygon(pts,Color(tint,.64+.16*j))
+
 
 # Pokład chmur przecina zbocza. Wyżej spłaszcza się, a za jego grzbietem
 # widać łuk Ziemi, zanim ostatnia ławica opuści dół ekranu.
@@ -170,7 +204,7 @@ func _deck(v,altitude,night):
 	var distant=Color("#bde0ef").lerp(Color("#658dc0"),thin).lerp(Color("#446a94"),night)
 	var close=Color("#fffcf0").lerp(Color("#c8e3ff"),thin).lerp(Color("#6893b5"),night)
 	var base=534+85*(1.0-exp(-v.rise/13000.0))+239*smoothstep(.56,.96,altitude)
-	var a=smoothstep(-600,2400,v.rise)*(1.0-.62*smoothstep(.57,.97,altitude))
+	var a=smoothstep(650,2890,v.rise)*(1.0-.62*smoothstep(.57,.97,altitude))
 	for j in 3:
 		var rate=[.018,.046,.091][j]
 		var width=[780,1020,1350][j]
@@ -209,7 +243,7 @@ func _clouds(v,altitude,night):
 	# oraz górną granicę pasma w układzie kamery.
 	var puffs=Vector4(0,0,_lift(v,.091*SPACE),_lift(v,.34*SPACE))
 	var wisps=Vector4(_lift(v,25),_lift(v,160),_lift(v,.46*SPACE),_lift(v,.79*SPACE))
-	_cloud_layer(v,puffs,Vector2(.115,.19),641,459,119,Vector2(.44,.74),light*.64,41)
+	_cloud_layer(v,puffs,Vector2(.092,.16),818,523,102,Vector2(.43,.75),light*.63,41)
 	_flyby(v,"balloon",2450,.29,1390,88,0,.06*sin(v.clock*1.6),.82,.91*(1.0-night))
 	_flyby(v,"airship",2130,.128,1180,352,10,.018*sin(v.clock*.8),.9,.89*light)
 	_flyby(v,"airliner",2270,.07,-465,SPACE*.242,138,-.11,1.05,.86*light)
@@ -217,13 +251,13 @@ func _clouds(v,altitude,night):
 	# Pasmo średnie i pierwsze bliskie obłoki można mijać już nad rampą.
 	puffs.x=_lift(v,5)
 	puffs.y=_lift(v,16)
-	_cloud_layer(v,puffs,Vector2(.343,.475),997,598,235,Vector2(.79,1.13),light*.77,851)
-	_cloud_layer(v,puffs,Vector2(.56,.77),1610,876,46,Vector2(1.16,1.55),light*.30,607)
-	_cloud_layer(v,wisps,Vector2(.13,.21),728,330,351,Vector2(.65,1.00),light*.59,53,true)
-	_cloud_layer(v,wisps,Vector2(.32,.51),977,449,105,Vector2(1.04,1.41),light*.49,301,true)
+	_cloud_layer(v,puffs,Vector2(.294,.425),1274,659,182,Vector2(.84,1.17),light*.79,851)
+	_cloud_layer(v,puffs,Vector2(.56,.71),1772,958,1,Vector2(1.29,1.68),light*.33,607)
+	_cloud_layer(v,wisps,Vector2(.112,.19),843,272,236,Vector2(.54,.79),light*.58,53,true)
+	_cloud_layer(v,wisps,Vector2(.32,.51),1120,511,154,Vector2(1.08,1.63),light*.56,301,true)
 	wisps.x=_lift(v,6)
 	wisps.y=_lift(v,18)
-	_cloud_layer(v,wisps,Vector2(.70,.92),1400,706,190,Vector2(1.46,1.91),light*.26,207,true)
+	_cloud_layer(v,wisps,Vector2(.70,.89),1530,704,158,Vector2(1.51,2.1),light*.25,207,true)
 
 # Głębokość przypisana do konkretnego rzędu obłoków wyznacza rozmiar
 # i współczynnik przesunięcia w obu osiach. Zmiana prędkości nie przesuwa
@@ -260,7 +294,12 @@ func _cloud_layer(v,band,flow,space_x,space_y,start,sizes,alpha,seed_id,wisp=fal
 			var a=alpha*(1.0-smoothstep(band.z,band.w,level))*(.73+.27*v._rand(k+4))
 			if band.y>0:a*=smoothstep(band.x,band.y,level)
 			if a<.002:continue
-			var shape="cirrus" if wisp else ("cloud" if v._rand(k+7)<.61 else "tuft")
+			var pick=v._rand(k+7)
+			var shape="cloud" if pick<.5 else "tuft"
+			if wisp:
+				shape="cirrus" if pick<.72 else "feather"
+			elif pick>.83:
+				shape="tower" if pick>.94 else "bank"
 			v._blit(shape,x-width*.5,y-height*.5,width,height,Color(tint,a))
 
 func _stars(v,a):
@@ -348,8 +387,8 @@ func _belt(v,center,radius,key,offset,a,scale):
 
 func _orbit(v,h):
 	var a=smoothstep(.78,.995,h)
-	var x=955+159*sin(v.travel*.00003)
-	var y=114+143*smoothstep(.78,1.93,h)+31*sin(v.travel*.000012)
+	var x=1070-143*atan(v.travel/123000.0)
+	var y=114+143*smoothstep(.78,1.93,h)
 	var r=62+24*smoothstep(.83,1.37,h)
 	v._blit("sky_glow",x-2*r,y-2*r,4*r,4*r,Color(.81,.87,1,.28*a))
 	v._blit("moon",x-r,y-r,2*r,2*r,Color(1,1,1,a))
@@ -367,34 +406,43 @@ func rush(v):
 	var speed=Vector2(f.vx,f.vy).length()
 	var power=smoothstep(14,100,speed)
 	var boost=v.throttle
-	var visibility=clampf(.36*smoothstep(7,28,speed)+.39*power+.20*boost,0,1)
-	var streaks=smoothstep(11,54,speed)*(.55+.35*power)+.25*boost
-	if streaks>.01 and speed>1.0:
+	var load_factor=smoothstep(.01,.085,absf(v.wing_lag))
+	var visibility=clampf(.50*smoothstep(4,23,speed)+.28*power+.14*boost+.18*load_factor,0,1)
+	var streaks=smoothstep(5,32,speed)*(.56+.36*power)+.14*boost
+	# Ślad cząstek jest równoległy do ich rzeczywistej drogi na ekranie.
+	# Na szczycie łuku kamera może jeszcze podążać w górę.
+	if trail.is_empty() or v.clock-trail[-1].z>.12:
 		var yscale=(v._elevation(f.y+.05)-v._elevation(f.y))/.05
-		var dir=Vector2(f.vx*v.landscape.DENSITY,-f.vy*yscale).normalized()
+		flow_dir=Vector2(f.vx*v.scale_x,-f.vy*yscale).normalized()
+	elif v.clock>trail[-1].z:
+		var step=Vector2(v.travel-last_travel,last_rise-v.rise)
+		if step.length_squared()>.0001:flow_dir=step.normalized()
+	last_travel=v.travel
+	last_rise=v.rise
+	if streaks>.01 and speed>1.0:
 		var tint=v.WHITE.lerp(ICE,smoothstep(.37,.95,f.y/SPACE))
-		_streaks(v,dir,tint,streaks,power,speed)
+		_streaks(v,flow_dir,tint,streaks,power,speed)
 	_trail(v,visibility,power)
 
 func _streaks(v,dir,tint,streaks,power,speed):
 	# Jeden bufor dla całego ekranu. Wyższe prędkości wydłużają
 	# odcinek rozmycia, aby ruch był płynny również w 30 kl./s.
-	var length=10+(.64*minf(speed,205))*(.74+.26*power)+17*v.throttle
+	var length=14+(.86*minf(speed,180))*(.74+.26*power)+17*v.throttle
 	var pts=PackedVector2Array()
 	var cols=PackedColorArray()
 	var faces=PackedInt32Array()
-	for i in 35:
+	for i in 51:
 		var p=dots[i]
-		var depth=.24+p.z*.55
+		var depth=.34+p.z*.53
 		var x=fposmod(1680*p.x-v.travel*depth,1680)-200
 		var y=fposmod(1200*p.y+v.rise*depth,1200)-200
 		var head=Vector2(x,y)
 		var tail=head+dir*length*(.50+.67*p.z)
 		var d=Geometry2D.get_closest_point_to_segment(v.actor,head,tail).distance_to(v.actor)
-		var alpha=streaks*(.23+.40*p.z)*smoothstep(107,273,d)
+		var alpha=streaks*(.30+.43*p.z)*smoothstep(142,315,d)
 		alpha*=smoothstep(100,256,head.distance_to(Vector2(116,83)))
 		if alpha<.012:continue
-		var n=dir.orthogonal()*(1.15+.95*p.z)
+		var n=dir.orthogonal()*(1.35+1.07*p.z)
 		var bright=Color(tint,alpha)
 		var clear=Color(tint,0)
 		var k=pts.size()
@@ -405,46 +453,40 @@ func _streaks(v,dir,tint,streaks,power,speed):
 		RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),faces,pts,cols)
 
 func _trail(v,amount,power):
-	# A historical sample keeps world coordinates. Always project it
-	# through today's camera, including the nonlinear height scale.
+	# Zapamiętujemy położenia końca skrzydła i ogona z chwili przelotu.
+	# Zakręt nie obraca wstecz całej smugi. Nie ma połączeń po cięciu kamery.
 	var f=v.f
-	var pos=Vector2(f.x/v.dist_scale,f.y)
-	var age_limit=lerpf(.38,.17,power)
+	var px=f.x/v.dist_scale
+	var elevation=v._elevation(f.y)
+	var age_limit=lerpf(.37,.14,power)
 	if not trail.is_empty() and v.clock-trail[-1].z>.12:
 		trail.clear()
-	while not trail.is_empty() and v.clock-trail[0].z>age_limit:trail.pop_front()
+		outlets.clear()
+	while not trail.is_empty() and v.clock-trail[0].z>age_limit:
+		trail.pop_front()
+		outlets.pop_front()
 	if trail.is_empty() or v.clock>trail[-1].z:
-		trail.append(Vector3(pos.x,pos.y,v.clock))
+		var wing=Vector2(-106,-107).rotated(-f.angle+v.wing_lag)*v.zoom*v.deployment
+		var tail=Vector2(-79,13).rotated(-f.angle)*v.zoom
+		outlets.append(Vector4(wing.x,wing.y,tail.x,tail.y))
+		trail.append(Vector3(px,elevation,v.clock))
 	if amount<.01 or trail.size()<3:return
-	var path=PackedVector2Array([v.actor])
-	var strength=PackedFloat32Array([1.0])
-	var elevation=v._elevation(pos.y)
-	for j in range(trail.size()-2,-1,-1):
-		var p=trail[j]
-		var point=v.actor+Vector2((p.x-pos.x)*v.scale_x,elevation-v._elevation(p.y))
-		if path[-1].distance_squared_to(point)<.25:continue
-		path.append(point)
-		strength.append(1.0-(v.clock-p.z)/age_limit)
-	if path.size()<3:return
-	# Shared normals remove the gaps between consecutive segments during
-	# tight turns. Blend across adjacent points before offsetting the wake.
-	var left=PackedVector2Array()
-	var right=PackedVector2Array()
+	var high=PackedVector2Array()
+	var low=PackedVector2Array()
 	var colors=PackedColorArray()
-	for i in range(path.size()):
-		var prev=path[maxi(0,i-1)]
-		var next=path[mini(path.size()-1,i+1)]
-		var center=path[i]
-		if i>0 and i<path.size()-1:
-			center=(prev+center*4+next)/6
-		var q=strength[i]
-		var n=(next-prev).normalized().orthogonal()*(8+10*(1-q))
-		left.append(center+n)
-		right.append(center-n)
-		colors.append(Color(ICE,amount*q*q*.86))
-	var width=1.65+power*.78
-	v.draw_polyline_colors(left,colors,width,true)
-	v.draw_polyline_colors(right,colors,width,true)
+	for i in range(trail.size()-1,-1,-1):
+		var p=trail[i]
+		var point=v.actor+Vector2((p.x-px)*v.scale_x,elevation-p.y)
+		var anchors=outlets[i]
+		var tip=point+Vector2(anchors.x,anchors.y)
+		if not high.is_empty() and high[-1].distance_squared_to(tip)<.25:continue
+		high.append(tip)
+		low.append(point+Vector2(anchors.z,anchors.w))
+		var q=1.0-(v.clock-p.z)/age_limit
+		colors.append(Color(ICE,amount*q*q*.92))
+	if high.size()<3:return
+	v.draw_polyline_colors(high,colors,2.1+power*.92,true)
+	v.draw_polyline_colors(low,colors,1.4+power*.68,true)
 
 func prepare(v):
 	v._svg("sky_glow",300,300,"""
@@ -465,11 +507,22 @@ func prepare(v):
 	<ellipse cx="381" cy="175" rx="151" ry="86"/><ellipse cx="665" cy="101" rx="200" ry="77"/></g>
 	<g stroke="none" fill="url(#mist)"><ellipse cx="525" cy="100" rx="219" ry="88"/>
 	<ellipse cx="622" cy="192" rx="233" ry="91"/><ellipse cx="203" cy="125" rx="182" ry="83"/></g>""",1.0)
-	v._svg("alps",824,258,"""
+	# Daleki, zaśnieżony łańcuch gór i bliższa warstwa skał mają
+	# różne długości panoramy. Na styku kafli zgadza się profil i kolor.
+	v._svg("alps",1250,277,"""
 	<g stroke="none">
-	<path d="M0 204L88 124L111 132L218 42L260 67L337 136L386 117L418 142L451 79L486 83L546 8L593 75L608 71L685 158L753 139L824 204V258H0Z" fill="#709bbd"/>
-	<path d="M57 155L88 124L62 178L218 42L182 122L201 125L127 208L243 132L337 136L301 176L386 117L352 213L451 79L444 155L546 8L511 107L528 104L452 216L546 173L608 71L595 140L623 156L588 224L753 139L708 245H0V204Z" fill="#a5cbda"/>
-	<path d="M147 101L218 42L260 67L303 107L232 78L229 101L206 84L163 121L185 88ZM486 83L546 8L593 75L605 72L624 90L599 89L605 110L559 69L565 86L534 58L499 104L517 68Z" fill="#f3fbff"/>
+	<path d="M0 166L27 142L57 144L97 96L142 84L219 15L238 49L271 57L305 93L353 107L382 82L438 137L454 129L482 148L534 132L550 105L583 91L611 42L634 46L684 112L729 94L754 107L790 81L837 83L876 56L901 71L930 42L949 52L1000 9L1051 74L1095 88L1123 122L1135 120L1161 142L1195 102L1250 166V277H0Z" fill="#709bbd"/>
+	<path d="M44 195L114 133L145 87L217 16L191 81L199 102L236 69L214 136L171 171L208 162L145 202ZM273 159L373 92L352 154L307 174ZM398 196L457 131L449 167ZM479 207L554 125L545 154L593 96L609 50L626 48L644 83L613 70L598 147L666 121L641 163L587 160L528 202ZM717 159L766 118L791 86L771 140L837 86L874 59L866 104L851 111L843 138L809 132ZM838 175L913 127L949 79L999 10L993 81L972 133L1007 110L1031 117L969 149L930 155L871 212ZM1135 184L1195 103L1183 154L1220 166Z" fill="#9fc6d7"/>
+	<path d="M86 147L141 85L219 15L238 49L271 57L305 93L289 85L274 89L248 64L244 81L219 48L192 83L199 57L164 98L153 95L121 124L121 117ZM337 134L382 82L413 112L390 101L384 116L376 96ZM539 125L583 91L611 42L634 46L673 99L631 72L624 58L615 84L602 71L579 112L572 103ZM772 95L790 81L837 83L876 56L901 71L930 42L949 52L1000 9L1051 74L1095 88L1070 91L1031 64L1035 80L998 37L986 53L995 68L978 56L947 88L951 62L921 79L931 59L901 96L887 85L883 105L872 75L849 98L843 89L821 116L813 93ZM1160 144L1195 102L1216 127L1197 118L1189 132L1186 122Z" fill="#fffdf0"/>
+	<path d="M219 15L238 49L271 57L305 93L276 74L273 67L240 60ZM612 43L633 46L672 98L632 61ZM1000 9L1051 74L1095 88L1048 82L1019 56Z" fill="#ffefc2"/>
+	<path d="M0 199L53 177L121 200L246 143L296 137L437 206L529 190L632 128L692 147L774 133L901 193L963 153L1053 151L1162 207L1250 199V277H0Z" fill="#91bdc9"/>
+	</g>""",.92)
+	v._svg("spurs",1370,277,"""
+	<g stroke="none">
+	<path d="M0 214L53 147L88 144L112 110L191 53L232 96L250 91L289 113L327 111L398 178L463 159L501 177L573 130L609 123L681 55L712 67L753 49L792 89L814 88L835 112L887 151L910 148L942 171L1002 128L1045 133L1099 78L1151 32L1166 57L1194 70L1234 129L1260 141L1306 120L1332 164L1370 214V277H0Z" fill="#75a7bd"/>
+	<path d="M12 218L111 112L191 53L162 120L191 115L127 174ZM149 209L224 139L232 96L250 91L269 118L228 159ZM276 163L327 111L319 164L305 147ZM432 208L463 159L501 177L530 158L478 209ZM538 208L609 123L681 55L652 129L667 117L624 182ZM658 177L712 67L753 49L727 122L759 104L713 164ZM823 163L814 88L835 112L887 151L847 139ZM951 229L1002 128L1045 133L1019 147L1043 157ZM1012 201L1099 78L1151 32L1131 108L1152 97L1092 176ZM1241 216L1306 120L1296 176Z" fill="#a2c6cb"/>
+	<path d="M106 119L191 53L232 96L202 81L201 96L188 79L178 100L169 92L149 116L157 96ZM578 145L681 55L712 67L753 49L792 89L767 81L750 63L745 83L727 77L701 104L713 78L676 70L658 104L660 87L636 112L644 95ZM1072 116L1099 78L1151 32L1166 57L1194 70L1219 110L1184 83L1175 86L1150 62L1141 81L1133 71L1119 95L1121 76Z" fill="#e1f4ef"/>
+	<path d="M0 229L78 189L206 172L237 164L302 169L414 218L507 191L588 196L689 145L753 142L807 179L918 210L1155 131L1200 184L1244 180L1370 229V277H0Z" fill="#91bdc9"/>
 	</g>""",1.0)
 	v._svg("cloudbank",1024,230,"""
 	<g stroke="none">
@@ -510,17 +563,52 @@ func prepare(v):
 	<path d="M44 152H71L68 171H47Z" fill="#c29151" stroke="#694039" stroke-width="3"/>
 	""")
 	v._svg("crescent",88,88,'<path d="M56 3A43 43 0 1 0 85 57A39 39 0 0 1 56 3Z" fill="white" stroke="none"/>')
+	# Cumulus, jego podświetlone krawędzie i zimne podbrzusze są
+	# jedną teksturą. W trakcie ruchu nie trzeba przeliczać geometrii.
+	v._svg("cloud",342,156,"""
+	<g stroke="none">
+	<path d="M8 116Q22 103 51 108Q51 76 81 85Q84 47 127 61Q130 24 164 30C189 -6 241 10 238 50Q270 42 277 83Q297 80 302 101L337 113L286 118Q245 144 202 128Q129 144 104 127L40 125L78 119Z" fill="#fffdf2"/>
+	<path d="M13 115L53 110Q54 93 76 91Q78 110 107 93Q128 95 120 77C113 50 177 24 174 75Q191 59 210 81Q206 61 227 57Q215 90 256 84Q255 68 272 68L277 87Q301 85 302 103L329 113L279 118Q254 139 201 127Q130 142 104 127L40 125L78 119Z" fill="#daedf4"/>
+	<path d="M58 120L97 113Q119 90 144 113Q161 97 172 110Q210 91 227 112Q256 93 267 113L308 114L271 120Q253 135 205 125Q148 139 122 124Z" fill="#bddbe9"/>
+	<path d="M158 38Q188 3 216 27Q204 21 191 31Q174 25 158 38ZM251 58Q266 56 269 77Q262 64 251 69ZM62 86Q82 83 90 105Q81 96 62 100Z" fill="#fff4d8"/>
+	<path d="M25 135L92 130L130 135ZM213 139L267 132L306 134L229 138ZM249 31Q263 16 269 35Z" fill="#e1f2f8"/>
+	</g>""",1.48)
 	v._svg("tuft",342,156,"""
-	<path d="M5 117Q5 104 36 102Q44 72 77 84C63 28 142 -9 169 56Q217 34 234 76Q272 64 288 98Q337 95 339 116Q323 128 257 123Q218 152 165 136Q151 149 98 127Q26 137 5 117Z" fill="#fffcf5" stroke="#7392a4" stroke-width="1.25"/>
-	<path d="M7 117Q36 128 78 114Q84 134 132 112Q155 130 190 116Q203 127 252 112L281 116L338 115Q316 128 256 123Q215 152 165 136Q147 150 98 127Q26 137 7 117Z" fill="#d0e3f4" stroke="none"/>
-	<path d="M75 82Q82 93 98 91M165 51Q174 59 169 73M229 69Q236 81 234 86" stroke="#7191a2" stroke-width="1.2"/>
-	""")
+	<g stroke="none">
+	<path d="M5 110L29 98Q31 75 54 74Q57 42 93 44C98 11 141 21 146 41Q177 35 191 71Q212 60 226 80Q243 55 268 88Q290 78 298 100L334 113L284 121L314 126L216 128Q188 138 150 134L84 127L12 122L60 114Z" fill="#fffdf0"/>
+	<path d="M10 109L38 100Q38 77 63 81Q64 51 94 54Q107 38 116 49Q86 85 132 94Q152 74 168 86Q178 79 174 54Q201 101 214 86Q238 80 248 101Q264 84 289 99L263 105L325 113L271 119L314 125L216 128Q188 138 150 134L84 127L12 122L60 114Z" fill="#deedf2"/>
+	<path d="M38 113Q72 81 98 105Q131 85 151 107Q166 98 178 114Q200 103 225 116L291 120L224 125Q171 137 149 130L84 124L52 123L105 119Z" fill="#c1dfec"/>
+	<path d="M29 66Q32 47 51 64ZM71 65Q77 39 115 56Q99 49 93 67ZM155 80Q164 101 194 104Q163 111 155 80Z" fill="#fff8e4"/>
+	<path d="M38 132L135 130L101 135ZM221 135L273 130L301 135Z" fill="#dbeef6"/>
+	</g>""",1.48)
+	v._svg("tower",560,270,"""
+	<g stroke="none">
+	<path d="M3 215Q27 187 97 186Q82 139 146 152Q149 113 190 117Q158 65 212 56C201 6 288 1 286 32Q307 19 317 54Q353 53 341 94Q375 109 349 130Q388 91 424 141Q455 136 456 170Q489 162 498 196L559 210L475 218Q436 243 353 225Q265 270 150 231L27 233L101 222Z" fill="#fffdf1"/>
+	<path d="M8 215L109 198Q90 165 156 168Q153 118 201 134Q226 112 202 90Q250 58 223 42C272 23 292 57 272 91Q329 50 329 116Q324 160 374 136Q375 164 400 153Q428 143 438 180Q455 174 475 206L542 209L460 219L326 227Q249 244 151 229L34 232L96 220Z" fill="#e1f0f3"/>
+	<path d="M74 221Q176 162 202 201Q228 131 293 165Q310 128 348 197Q387 171 411 205L487 216L319 226L174 232Z" fill="#c3dfeb"/>
+	<path d="M197 110Q229 97 211 72Q227 82 245 75C278 77 304 123 278 144Q290 109 259 108Q230 96 229 133Q219 113 197 110ZM280 140Q321 146 311 116Q325 145 336 145C387 114 410 156 394 170Q386 151 362 170Q336 147 310 167Q305 150 280 140ZM115 216L188 191Q188 177 216 180Q219 160 266 179L221 189L151 217Z" fill="#f3f8f2"/>
+	<path d="M33 224L257 219L99 229ZM288 203L498 195L436 202ZM149 242L231 239L295 242ZM364 243L486 235L527 241Z" fill="#fffde7"/>
+	</g>""",1.12)
+	v._svg("bank",560,270,"""
+	<g stroke="none">
+	<path d="M8 222L84 188Q53 157 118 137Q113 111 154 118Q145 74 192 82Q202 35 238 62Q275 47 276 98Q342 83 333 153Q359 109 398 140Q389 93 437 103Q488 87 479 145Q498 127 509 178L548 199L483 211L545 218Q414 245 362 224Q258 248 142 231Z" fill="#fffbee"/>
+	<path d="M67 214Q122 145 172 164Q138 106 198 127C182 86 230 57 254 110Q224 114 250 140Q281 121 306 160Q327 184 338 169Q359 124 401 145Q404 99 448 121Q423 163 472 161Q491 155 505 186L546 199L470 206L494 220Q433 237 351 220L201 231Z" fill="#d9edf3"/>
+	<path d="M38 221L148 194Q174 140 237 193Q249 169 288 202Q389 153 402 203L475 220L315 224L219 238Z" fill="#c1dfec"/>
+	<path d="M15 228L283 218L162 231ZM167 191L288 177L316 182L195 190ZM273 239L426 226L555 232Z" fill="#fffef0"/>
+	</g>""",1.12)
 	v._svg("star_dot",10,10,'<circle cx="5" cy="5" r="4" fill="white" stroke="none"/>')
 	v._svg("spark",18,22,'<path d="M9 0L11 9L18 11L11 13L9 22L7 13L0 11L7 9Z" fill="#fffade" stroke="none"/>')
 	v._svg("cirrus",306,41,"""
-	<path d="M2 28Q45 16 81 20L131 15Q138 8 155 12Q185 -4 230 14L298 18L257 21L305 26L201 29Q139 42 94 32Z" fill="#fffffa" stroke="none"/>
-	<path d="M41 36L172 35L143 40ZM4 18L25 16L69 16Z" fill="#d2e7fb" stroke="none"/>
-	""")
+	<g stroke="none">
+	<path d="M2 32Q85 17 141 17Q194 1 257 9Q193 10 179 19L286 16L245 22L305 25L158 29L167 26Q74 30 2 32Z" fill="#fffffa"/>
+	<path d="M19 37L126 27L219 29L116 34ZM58 15L99 13L166 8L107 16ZM189 37L258 31L307 33Z" fill="#d2e7fb"/>
+	<path d="M118 24Q142 3 217 3Q168 9 154 20ZM228 10Q253 9 281 4L261 9Z" fill="#fffdf2"/>
+	</g>""",1.3)
+	v._svg("feather",306,41,"""
+	<g stroke="none">
+	<path d="M4 23Q44 21 86 13L139 9L111 15Q175 4 216 15L256 16L233 22L303 24Q211 29 163 22L44 25Z" fill="#fffdf3"/>
+	<path d="M84 33Q147 24 247 26L149 33L175 29ZM10 27L69 25L102 27ZM117 12L190 3L205 7Z" fill="#d4ecfa"/>
+	</g>""",1.3)
 	v._svg("coast",1660,465,"""
 	<g stroke="#bce9bf" stroke-width="9" fill="#6dbf9a">
 	<path d="M92 37L126 16L279 4L367 15L384 32L482 23L605 47L692 82L669 98L594 92L564 135L482 140L470 161L396 167L354 209L275 195L296 229L336 225L361 291L423 325L458 440L296 457L250 376L181 348L200 272L155 258L187 209L127 159L160 114L103 116L121 102L70 85Z"/>
