@@ -43,7 +43,7 @@ Od pierwszego lotu gracz zdobywa EXP, rozwija poziom i stałe statystyki. Już w
 ### Sterowanie w locie
 
 - **Spacja** otwiera plan z warsztatu i rozpoczyna próbę z planszy. W ustawieniach można pominąć plan w grze solo. Samo otwarcie planszy nie zużywa dnia.
-- **A lub ←** podnosi dziób. **D lub →** opuszcza dziób. Krótkie naciśnięcie daje małą poprawkę, dłuższe przyspiesza obrót i pozwala wykonać pełne 360° nawet na pierwszych skrzydłach. Po puszczeniu zostaje wybrany kąt. **S** poziomuje dziób. W aktywnych pojazdach **E** na końcu rampy daje dodatkowe przyspieszenie.
+- **A lub ←** podnosi dziób. **D lub →** opuszcza dziób. Krótka korekta działa od razu. Trzymając klawisz, można wykonać pełne 360° nawet na pierwszych skrzydłach. Papier obraca się z zachowaniem rozpędu, a latawiec mocniej zmienia kierunek lotu. Po puszczeniu zostaje wybrany kąt. **S** poziomuje dziób. W aktywnych pojazdach **E** na końcu rampy daje dodatkowe przyspieszenie.
 - **Lewy przycisk myszy** pozwala wskazać dowolny kierunek wokół kurczaka, a prawy wyrównuje lot. Sterowanie z klawiatury od razu przejmuje kontrolę.
 - **Spacja w powietrzu** uruchamia wybrany dopalacz. Rakiety działają tylko przy wciśniętej spacji. Fajerwerki z młyna wypalają się po jednym zapłonie. Napęd impulsowy zużywa jeden ładunek na naciśnięcie.
 - **Esc** zamyka bieżącą kartkę. Podczas lotu otwiera pauzę w grze solo. W sesji sieciowej otwarcie opcji nie zatrzymuje innych graczy.

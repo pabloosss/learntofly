@@ -43,14 +43,17 @@ class Spy:
 	var mills=[]
 	var buoys=[]
 	var sprites=[]
-	func _mill(x:float,_y:float,_s:float):
+	var canvas=Transform2D.IDENTITY
+	func _mill(x:float,y:float,s:float):
 		mills.append(x)
+		super._mill(x,y,s)
 	func _tree(_x:float,_y:float,_s:float,_shade:float):
 		pass
 	func _blit(key,x,y,w,h,_col=Color.WHITE):
-		sprites.append([key,Rect2(x,y,w,h)])
+		sprites.append([key,canvas*Rect2(x,y,w,h)])
 	func _move_canvas(x,y,_rot=0,_sc=1.0):
 		buoys.append(Vector2(x,y))
+		canvas=Transform2D(_rot,Vector2(_sc,_sc),0,Vector2(x,y))
 	func _poly(_p:Array,_col:Color,_outline:Color=CLEAR,_thick:float=1.6):
 		pass
 	func _dot(_x,_y,_r,_col,_edge=CLEAR,_width=1.6):
@@ -60,7 +63,7 @@ class Spy:
 	func _box(_x,_y,_w,_h,_col,_edge=CLEAR,_thick=1.6):
 		pass
 	func _reset():
-		pass
+		canvas=Transform2D.IDENTITY
 
 func _visibility():
 	var view=Spy.new()
@@ -105,6 +108,67 @@ func _visibility():
 			else:check(view.sprites==expected,"Zmiana kształtu lub położenia obiektu w %d m"%m)
 	view.free()
 
+func _climb():
+	var view=Spy.new()
+	var map=view.landscape
+	view.origin=500.0
+	view.dist_scale=1.0
+	view.f={"act":1,"goal":Data.OASIS,"x":0.0,"foes":[]}
+	# Ten sam kadr podczas wznoszenia i nurkowania, z pułapem
+	# w metrach przeliczonym dokładnie tak jak w trakcie rozgrywki.
+	var frames=[]
+	for h in range(901):
+		view.rise=view._lift_camera(view._elevation(h))
+		map.locate(view)
+		if h>0:
+			var dy=map.horizon-frames[h-1]
+			check(dy>0 and dy<3.0,"Skok horyzontu na %d m"%h)
+		frames.append(map.horizon)
+	for h in range(900,-1,-1):
+		view.rise=view._lift_camera(view._elevation(h))
+		map.locate(view)
+		check(map.horizon==frames[h],"Horyzont przesunięty po nawrocie na %d m"%h)
+	# Punkt trasy, ilustracja, minimalny pułap widoczności i plan.
+	for sample in [
+		[494,"poplar",33,map._verge],[1068,"pines",38,map._verge],
+		[5032,"cactus",25,map._verge],
+		[504,"barn",120,map._fields],[558,"mill",165,map._fields],
+		[643,"cottage",240,map._valley],[1055,"summit",450,map._peaks],
+		[1972,"cottage",120,map._fields],[2077,"lighthouse",410,map._harbour],
+		[4190,"arch",410,map._headlands],[5010,"pyramid",240,map._headlands],
+		[6035,"palace",180,map._dunes],[3486,"station",150,map._outposts]
+	]:
+		var south=sample[1]=="station"
+		view.dist_scale=1000.0 if south else 1.0
+		view.f.act=2 if south else 1
+		view.f.goal=5000000 if south else Data.OASIS
+		view.f.x=sample[0]*view.dist_scale
+		var last=Rect2()
+		var last_lift=0.0
+		for h in range(901):
+			view.rise=view._lift_camera(view._elevation(h))
+			view.ground=view.FLOOR_Y+view.rise
+			map.locate(view)
+			view.sprites.clear()
+			view.buoys.clear()
+			sample[3].call(view)
+			var current=Rect2()
+			for sprite in view.sprites:
+				if sprite[0]!=sample[1]:continue
+				var rect=sprite[1]
+				if absf(rect.get_center().x-view.origin)<160:current=rect
+			if not current.has_area() or current.position.y>=800:
+				check(h>sample[2],"Za wcześnie zniknął %s na %d m"%[sample[1],h])
+				check(last.position.y>793,"Ucięcie %s na %d m"%[sample[1],h])
+				break
+			if last.has_area():
+				var dy=current.position.y-last.position.y
+				var step=map.lift-last_lift
+				check(current.position.x==last.position.x and current.size.is_equal_approx(last.size) and dy>0 and dy<step*.7,"Skok %s na %d m"%[sample[1],h])
+			last=current
+			last_lift=map.lift
+	view.free()
+
 func _transitions(view):
 	var map=view.landscape
 	view.f={"act":1,"x":0.0,"foes":[]}
@@ -144,6 +208,7 @@ func _initialize():
 		check(view.landscape.project(1934,.123)==house,"Zmiana prędkości przesunęła dom")
 	_transitions(view)
 	_visibility()
+	_climb()
 	view.free()
-	if failures==0:print("PASS  •  ciągłość krain, wiatraki, boje, brzegi, nawrót i lód w Akcie II")
+	if failures==0:print("PASS  •  ciągłość krain, wznoszenie i nurkowanie, wiatraki, boje, brzegi, nawrót i lód w Akcie II")
 	quit(1 if failures else 0)

@@ -19,9 +19,8 @@ var rotor = false
 var stall_speed = 0.0
 var full_lift = 0.0
 var control = 0.0
-var turn_time = 0.0
-var last_turn = 0.0
-var rapid_roll = 0.0
+var spin_speed = 0.0
+var paper = false
 var leveling = false
 var guidance = 0.0
 var impulse = 0.0
@@ -104,8 +103,11 @@ func _init(state, effects=BASE, active={}, duel=false, series=false):
 	full_lift = 14.0 + wing_grade*15.0
 	# 10% różnicy między nosem a wektorem szybowania na klatkę
 	# przy 33 Hz to stała -33*ln(0,9) ≈ 3,48 na sekundę.
-	control = 3.48 + 11.5*sqrt(wing_grade)
-	if wing.art == "kite":control = 3.48 + 7.0*sqrt(wing_grade)
+	paper = wing.id == "napkin"
+	control = -33.0*log(0.9)
+	if wing.art != "kite":control += 11.5*sqrt(wing_grade)
+	# Liczba stopni obrotu na sekundę przy prędkości znamionowej.
+	spin_speed = 66.0*(0.7 if paper else (1.2 if wing.art=="kite" else 1.65))
 	if rotor:control = 2.65 + wing_grade*1.3
 	rotor_duration = length*0.72*buffs.fuel
 	var decay = 0.58
@@ -212,9 +214,25 @@ func _thrust(dt, held, tapped):
 # Ster działa na dziób. Prędkość kątowa maleje przy szybkim locie.
 # Krótkie dotknięcie klawisza służy do precyzyjnego celowania.
 func _turn_rate():
-	var spin = 165.0 if rotor else (142.0 if wing.art=="kite" else 151.0)
+	# 2° na krok przy 33 Hz. Ruch od pierwszego kroku, bez licznika
+	# przytrzymania. Szybciej kręcimy się po utracie prędkości.
 	var ratio = f.speed/max_speed
-	return deg_to_rad(spin*clampf(1.0+1.25*(0.9-ratio),0.70,1.75))
+	if paper:
+		# Przy złożonym papierze zmiany prędkości mają mniejszy wpływ.
+		ratio = lerpf(0.73,ratio,0.28)
+	elif wing.art=="kite":
+		# Skrzydło mocniej reaguje przy stromym wznoszeniu. W nurkowaniu
+		# wzrost prędkości ogranicza wychylenie.
+		ratio += 0.06*cos(f.trim) - 0.23*maxf(0.0,sin(f.trim))
+	var factor = clampf(1.0+1.25*(1.0-ratio),0.70,2.0)
+	var rate = spin_speed*factor
+	if paper:
+		var tilt = absf(f.trim)
+		rate += 7.5*smoothstep(0.0,deg_to_rad(30.0),tilt)
+		# Po przejściu przez pion łatwiej dokończyć obrót bez zmiany
+		# czułości małych korekt ani zwłoki przy zmianie kierunku.
+		rate = lerpf(rate,242.0,smoothstep(deg_to_rad(70.0),deg_to_rad(102.0),tilt))
+	return deg_to_rad(rate)
 
 func _pitch(dt,steer,level):
 	# S wystarczy nacisnąć raz. Ręczna korekta przerywa wyrównanie.
@@ -224,34 +242,17 @@ func _pitch(dt,steer,level):
 	var before = f.trim
 	var rate_limit = _turn_rate()
 	if leveling or (mouse_pitch!=null and steer==0.0):
-		turn_time = 0.0
 		var target = 0.0 if leveling else mouse_pitch
 		var delta = angle_difference(f.trim,target)
-		var limit = (deg_to_rad(300.0) if leveling else rate_limit)*dt
+		var limit = (deg_to_rad(300.0) if leveling else maxf(rate_limit,deg_to_rad(190.0)))*dt
 		var gain = 24.0 if leveling else 17.0
 		f.trim += clampf(delta*(1.0-exp(-dt*gain)),-limit,limit)
 		if absf(delta)<deg_to_rad(0.35):f.trim = target
 		if leveling:roll_arc = 0.0
 	elif steer != 0.0:
-		if signf(steer)!=signf(last_turn):turn_time = 0.0
-		turn_time += dt
-		# Krótkie stuknięcie, zwykły skręt i dopiero potem akrobacja.
-		var normal = clampf(rate_limit*0.49,deg_to_rad(62.0),deg_to_rad(104.0))
-		var rate = lerpf(deg_to_rad(49.0),normal,smoothstep(0.05,0.18,turn_time))
-		rate = lerpf(rate,rate_limit,smoothstep(0.24,0.46,turn_time))
-		f.trim += rate*dt*steer
-	else:
-		turn_time = 0.0
+		f.trim += rate_limit*dt*steer
 	f.trim = wrapf(f.trim,-PI,PI)
 	var change = angle_difference(before,f.trim)
-	# Po puszczeniu klawisza dziób trzyma zadany kąt, ale skrzydło
-	# stopniowo odzyskuje sterowność. Małą korektę myszą odróżniamy
-	# od akrobacji po kącie między celem a bieżącym wektorem szybowania.
-	var spin = smoothstep(0.50,0.90,absf(change)/(rate_limit*dt)) if not leveling else 0.0
-	if mouse_pitch!=null and steer==0.0:
-		var offset = absf(angle_difference(Vector2(f.vx,air_y).angle(),mouse_pitch))
-		spin *= smoothstep(deg_to_rad(27.0),deg_to_rad(70.0),offset)
-	rapid_roll = lerpf(rapid_roll,spin,1.0-exp(-dt/(0.048 if spin>rapid_roll else 0.16)))
 	if not leveling and not sliding and not submerged:
 		# Liczymy pełny obrót od ostatniej zmiany kierunku. S nie nabija wyniku.
 		if change!=0.0:
@@ -261,10 +262,8 @@ func _pitch(dt,steer,level):
 				f.spins += 1
 				f.spin_flash = 1.15
 				roll_arc -= signf(roll_arc)*TAU
-	# Wyrównaj kąt po zejściu z rampy także przy wciśniętym sterze.
-	f.angle = wrapf(rotate_toward(f.angle,f.trim,deg_to_rad(300.0)*dt),-PI,PI)
+	f.angle = f.trim
 	if is_zero_approx(f.trim):leveling = false
-	last_turn = steer
 	aid_delay = 1.35 if f.steering else maxf(0.0,aid_delay-dt)
 
 func _guide(dt,enemy):
@@ -280,18 +279,25 @@ func _guide(dt,enemy):
 	if manual and absf(guidance)<0.001:guidance = 0.0
 	f.guided = not manual and guidance < -0.5
 
-func _glide(dt,enemy,held,tapped):
+func _glide(dt,enemy,held,tapped,attitude):
 	impulse = 0.0
 	_thrust(dt,held,tapped)
 	boosted = boosted or f.boost
-	var nose = Vector2.from_angle(f.trim)
+	var nose = Vector2.from_angle(attitude)
 	var velocity = Vector2(f.vx,air_y)
 	# Dopalacz dodaje pęd w osi maszyny, nawet przy locie do tyłu.
 	impulse *= buffs.get("thrust",1.0) * (1.0-0.04*maxf(0.0,nose.y))
 	velocity += nose*impulse
 	var speed = velocity.length()
 	var heading = velocity.angle()
-	var slip = angle_difference(heading,0.0 if leveling else f.trim)
+	# Papier pozwala na niewielką korektę toru. Przy pionowym ustawieniu
+	# składa się w strudze powietrza, pozostawiając rozpęd do obrotu.
+	var aim = 0.0 if leveling else attitude
+	if paper:
+		var area = 1.0-smoothstep(deg_to_rad(27.0),deg_to_rad(73.0),absf(aim))
+		aim = deg_to_rad(12.0)*tanh(aim/deg_to_rad(14.0))*area
+		nose = Vector2.from_angle(aim)
+	var slip = angle_difference(heading,aim)
 	var pitch = asin(clampf(nose.y,-1.0,1.0))
 	# Opór w czerwonym polu narasta z nadmiarem prędkości. Zapas ciągu
 	# pozwala na chwilę przekroczyć prędkość znamionową skrzydła.
@@ -303,19 +309,17 @@ func _glide(dt,enemy,held,tapped):
 	var climb = maxf(0.0,nose.y)
 	var dive_angle = maxf(0.0,-nose.y)
 	var climb_drag = climb*(0.17+0.56*climb)
+	if wing.art=="kite" and not paper:
+		climb_drag += 1.30*climb*smoothstep(0.35,0.65,climb)
 	if rotor:climb_drag *= 0.72
 	if impulse>0:climb_drag *= 0.12
 	var resistance = loss + turn_loss + climb_drag
 	f.drag_pct = 100.0*(1.0-exp(-resistance))
 	speed *= exp(-dt*resistance)
-	speed += dive_angle*(9.0+0.28*speed+0.40*maxf(fall,0.0))*dt*(1.0-0.85*rapid_roll)
-	# Przy dużym kącie natarcia w szybkim obrocie słabnie nośność.
-	# Pęd poziomy zostaje, także w locie wstecz.
-	var tumbling = rapid_roll*smoothstep(0.5,1.3,absf(slip))
-	heading = lerp_angle(heading,PI if velocity.x<0.0 else 0.0,1.0-exp(-dt*3.2*tumbling))
-	var max_turn = deg_to_rad(165.0+95.0*wing_grade)
-	var turn = slip*(1.0-exp(-dt*control))
-	heading += max_turn*dt*tanh(turn/(max_turn*dt))*lerpf(1.0,0.035,rapid_roll)
+	speed += dive_angle*(9.0+0.28*speed+0.40*maxf(fall,0.0))*dt
+	# Kierunek reaguje również przy trzymanym klawiszu. Zwolnienie
+	# zatrzymuje obrót dzioba bez zmiany fizyki skrzydła.
+	heading += slip*(1.0-exp(-dt*(maxf(8.0,control) if leveling else control)))
 	velocity = Vector2.from_angle(heading)*speed
 	# Odwzorowanie krzywej nośności oryginalnego wskaźnika. Nawet przy
 	# umiarkowanym nadmiarze prędkości skrzydło odzyskuje część nośności.
@@ -360,8 +364,6 @@ func _bounce(jump,retained):
 	guidance = 0.0
 	f.trim = 0.0
 	f.angle = 0.0
-	rapid_roll = 0.0
-	turn_time = 0.0
 	leveling = false
 	f.y = 0.06
 	f.stall = false
@@ -448,7 +450,9 @@ func step(dt, steer=0.0, held=false, tapped=false, kick=false, level=false):
 			f.kicked = true
 		f.vx = (launch + (car.kick * buffs.speed / 3.6 if kicked else 0.0)) * f.ramp
 		var track = lerpf(-0.25,0.26,pow(f.ramp,4))
-		f.angle = lerp_angle(track,atan2(vertical,f.vx),smoothstep(0.82,1.0,f.ramp))
+		# Wózek jedzie po krzywiźnie rampy. Skrzydło rozkłada się w poziomie
+		# jeszcze przed odłączeniem. Pionowy impuls pochodzi z toru.
+		f.angle = lerp_angle(track,0.0,smoothstep(0.82,1.0,f.ramp))
 		if f.ramp >= 1.0:
 			fall = -vertical
 			f.vy = vertical
@@ -465,8 +469,11 @@ func step(dt, steer=0.0, held=false, tapped=false, kick=false, level=false):
 	elif sliding:
 		_slide(dt,steer,held,level)
 	else:
+		# Najpierw pęd z poprzedniego kroku, następnie nowy kąt dzioba.
+		# Nie ma dodatkowej zwłoki przy puszczaniu lub zmianie strony.
+		var attitude = f.trim
 		_pitch(dt,steer,level)
-		_glide(dt,enemy,held,tapped)
+		_glide(dt,enemy,held,tapped,attitude)
 		if f.y<=0.0:_touch_down()
 	var advance = f.vx*dt
 	f.x += advance*f.scale_dist

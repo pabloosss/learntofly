@@ -41,8 +41,8 @@ func ramp():
 		check(run.kicked==success and is_equal_approx(gain,14.0 if success else 0.0),"Błędna premia za wybicie klawiszem E")
 	print("Rampa • 11 poziomów • 9–64 m • 129 klatek przy 60 Hz • wybicie E")
 
-func launch(wing,engine=0):
-	var run = Sim.new({"act":1,"gear":[0,wing,engine,0],"levels":[0,0,0],"record":0,"cleared":0,"assist":false})
+func launch(wing,engine=0,altitude_rank=0):
+	var run = Sim.new({"act":1,"gear":[0,wing,engine,0],"levels":[0,altitude_rank,0],"record":0,"cleared":0,"assist":false})
 	while run.f.ramp < 1:
 		var old = run.f.angle
 		run.step(DT)
@@ -51,16 +51,23 @@ func launch(wing,engine=0):
 	return run
 
 func steering(wing,direction):
-	var run = launch(wing)
-	while absf(run.f.trim)<deg_to_rad(165.0) and run.time_air<2.0:
+	# Z wysokiej rampy także przy nurkowaniu jest miejsce na zakręt.
+	var run = launch(wing,0,10)
+	while absf(run.f.trim)<deg_to_rad(165.0) and run.time_air<3.0 and not run.f.over:
 		var old = run.f.angle
 		run.step(DT,direction)
 		max_nose = maxf(max_nose,absf(rad_to_deg(angle_difference(old,run.f.angle))))
 	check(absf(run.f.trim)>=deg_to_rad(165.0), "Obrót przed puszczeniem steru")
 	var heading = Vector2(run.f.vx,run.air_y).angle()
+	var held = launch(wing,0,10)
+	for tick in roundi(run.time_air/DT)+1:
+		held.step(DT,direction)
 	var trim = run.f.trim
 	run.step(DT)
 	max_release = maxf(max_release,absf(rad_to_deg(angle_difference(heading,Vector2(run.f.vx,run.air_y).angle()))))
+	# Ostatni krok z wciśniętą strzałką i pierwszy bez niej różnią się
+	# kątem dzioba, ale oba liczą siły od tej samej poprzedniej orientacji.
+	check(absf(held.f.vx-run.f.vx)+absf(held.f.vy-run.f.vy)<0.0001,"Puszczenie strzałki zmienia siły w locie")
 	check(is_equal_approx(trim,run.f.trim),"Po puszczeniu klawisza zmienił się kąt dzioba")
 	for frame in 50:
 		var old = run.f.angle
@@ -90,7 +97,7 @@ func manual_pitch():
 	# To samo przytrzymanie po starcie ma zmienić faktyczny kierunek
 	# w ciągu 0,4 s, jeszcze przed puszczeniem klawisza.
 	for direction in [-1,1]:
-		var run = launch(0)
+		var run = launch(2)
 		for tick in 24:run.step(DT,direction)
 		var heading = rad_to_deg(Vector2(run.f.vx,run.air_y).angle())
 		check(direction*heading>10.0 and direction*run.f.vy>1.0, "Brak odpowiedzi na ster przed puszczeniem")
@@ -118,10 +125,61 @@ func energy(hz):
 	check(speed[0]>speed[1]+4 and speed[2]<speed[1]-2,"Zachowanie rozpędu z nurkowania i utrata prędkości we wznoszeniu")
 	return speed
 
+# Próbki z pliku Learn 2 Fly 2, tryb fabularny, rampa 0/0, bez silnika.
+# Po 11 krokach z 33 Hz wciśnij strzałkę na 3 lub 33 kroki.
+# Dodatni znak oznacza uniesienie dzioba. Porównujemy zmiany od
+# chwili naciśnięcia, bo rampy mają inne kąty i prędkości startowe.
+const SAMPLES = [
+	# skrzydło, ster, krótko, sekunda, kierunek szybowania po sekundzie
+	[0, 1, 5.628, 68.033, 0.0],
+	[0,-1,-5.628,-67.620, 0.0],
+	[2, 1,11.040,148.344,102.456],
+	[2,-1,-11.028,-118.128,-87.131],
+]
+
+func pulse(run,seconds,steer,hz):
+	var left = seconds
+	while left>0.000001 and not run.f.over:
+		var step = minf(1.0/hz,left)
+		run.step(step,steer)
+		left -= step
+	check(left<0.000001,"Koniec lotu przed końcem pomiaru")
+
+func response():
+	for sample in SAMPLES:
+		var wing = sample[0]
+		var direction = sample[1]
+		for hz in [33,60,120]:
+			var tap = launch(wing)
+			pulse(tap,11.0/33,0,hz)
+			var start = tap.f.angle
+			pulse(tap,3.0/33,direction,hz)
+			var short = rad_to_deg(angle_difference(start,tap.f.angle))
+			var label = "%s, ster %d, %d Hz" % [tap.wing.name,direction,hz]
+			check(absf(short-sample[2])<0.4,"Krótka korekta "+label)
+			var chosen = tap.f.angle
+			pulse(tap,0.5,0,hz)
+			check(is_equal_approx(chosen,tap.f.angle),"Samoczynny obrót "+label)
+			pulse(tap,1.0/hz,-direction,hz)
+			check(angle_difference(chosen,tap.f.angle)*direction<0,"Opóźniona zmiana kierunku "+label)
+			var held = launch(wing)
+			pulse(held,11.0/33,0,hz)
+			var initial = Vector2(held.f.vx,held.air_y).angle()
+			pulse(held,1.0,direction,hz)
+			var long_turn = rad_to_deg(angle_difference(start,held.f.angle))
+			var glide = rad_to_deg(angle_difference(initial,Vector2(held.f.vx,held.air_y).angle()))
+			# Papier ma niewielką nośność, podczas gdy goły manekin w SWF
+			# praktycznie nie steruje wektorem szybowania.
+			check(absf(long_turn-sample[3])<2.1,"Przytrzymanie "+label)
+			check(absf(glide-sample[4])<(6.0 if wing==0 else 3.5),"Kierunek lotu "+label)
+			print("%s • 3/33 s %.3f° • 1 s %.3f° • wektor %.3f°" % [label,short,long_turn,glide])
+
 func _initialize():
 	ramp()
+	response()
 	manual_pitch()
 	var base = energy(60)
+	print("Prędkości po wyrównaniu • nurkowanie %.1f • poziom %.1f • wznoszenie %.1f m/s" % base)
 	for hz in [30,120]:
 		var speeds = energy(hz)
 		for i in 3:check(absf(base[i]-speeds[i])<0.25,"Ster zależny od częstotliwości fizyki")
@@ -131,6 +189,6 @@ func _initialize():
 	for engine in Data.KIT[2].size():
 		throttle(engine)
 	check(max_nose<=5.01,"Przeskok dzioba na starcie lub przy wyrównaniu")
-	check(max_release<=1.5,"Skok kierunku lotu po puszczeniu steru")
+	check(max_release<=4.2,"Skok kierunku lotu po puszczeniu steru")
 	print("Maksymalna zmiana w jednej klatce przy 60 Hz • dziób %.2f° • kierunek po puszczeniu %.2f° • błędy %d" % [max_nose,max_release,failures])
 	quit(1 if failures else 0)

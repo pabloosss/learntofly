@@ -1,6 +1,6 @@
 # Balans lotu i katalog sprzętu
 
-**Cel pierwszej wyprawy** to rozbicie siedmiu przeszkód i dotarcie do oazy na 6 000 m. W [trzech próbach przejścia](PROBA.md) zajęło to 27–30 lotów. Test uwzględnia wypłaty za wyzwania. Gracz nie wydaje PB ani punktów postaci i leci bez reliktów oraz pomocy partnera.
+**Cel pierwszej wyprawy** to rozbicie siedmiu przeszkód i dotarcie do oazy na 6 000 m. W [trzech próbach przejścia](PROBA.md) zajęło to 26–31 lotów. Test uwzględnia wypłaty za wyzwania. Gracz nie wydaje PB ani punktów postaci i leci bez reliktów oraz pomocy partnera.
 
 Ceny i parametry części pochodzą z [Data.gd](game/Data.gd). [Sim.gd](game/Sim.gd) oblicza lot co 1/60 s. [Progression.gd](game/Progression.gd) prowadzi wyzwania, medale i sklep bonusowy. [Modes.gd](game/Modes.gd) rozlicza dodatkowe tryby, a [Meta.gd](game/Meta.gd) odpowiada za postać i polarną część gry.
 
@@ -15,7 +15,8 @@ W kampanii Aktu I pokonany przeciwnik znika na stałe, a słabsze uderzenie obni
 - **A, W, ← lub ↑** obracają maszynę w lewo, **D, → lub ↓** w prawo. Krótkie naciśnięcie koryguje kąt. Przytrzymanie pozwala robić kolejne obroty o **360°** nawet na Papierze po maśle. Licznik pojawia się pod wysokością.
 - Po puszczeniu klawisza dziób utrzymuje ustawienie. Podczas szybkiego obrotu maszyna zachowuje rozpęd, po czym stopniowo zmienia tor lotu. **S** lub **prawy przycisk myszy** płynnie wyrównuje dziób w prawo i zeruje niedokończony obrót. Kolejna korekta przerywa wyrównanie.
 - Przytrzymaj **lewy przycisk myszy** i wskazuj kierunek wokół pilota. Gdy przestajesz poruszać myszą, kąt pozostaje stały mimo ruchów kamery. Możesz celować także za siebie. **Spacja** uruchamia dopalacz w kierunku dzioba.
-- Klawiatura zaczyna od 49°/s. Do 0,18 s przyspiesza zwykły skręt. Od 0,24 s do 0,46 s przechodzi w obrót akrobatyczny. Potem szybkość obrotu zależy od skrzydeł i prędkości. Przy 90% limitu wynosi 142°/s dla latawców, 151°/s dla pozostałych szybowców i 165°/s dla wirników. Przy wolnym locie łatwiej obrócić maszynę.
+- Obrót zaczyna się w pierwszym kroku sterowania. Zależy od prędkości i rodzaju skrzydeł. Na papierze wpływ prędkości jest mały. Powyżej 70° papier składa się i łatwiej dokończyć obrót. Na latawcu kierunek szybowania nadrabia 10% różnicy względem poprzedniego kąta dzioba na każde 1/33 s. Silnik gry przelicza ten współczynnik na używany krok symulacji.
+- Pełny obrót na początkowym sprzęcie zajmuje około 3,2 s. W [pomiarach](PROBA.md#porównanie-sterowania) oddzielamy obrót dzioba, zmianę kierunku szybowania oraz rzeczywisty ruch po uwzględnieniu opadania.
 - **Asysta** pomaga obniżyć lot tylko na neutralnym sterze, po upływie 1,35 s od ostatniej ręcznej korekty. Działa przy locie w prawo, gdy do najbliższego celu pozostało mniej niż 5 s i kurczak jest powyżej 65% wysokości celu. Kieruje go na 53% tej wysokości. Można ją wyłączyć w ustawieniach.
 
 ### Znacznik przeciwnika i pułap lotu

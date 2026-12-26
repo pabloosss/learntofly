@@ -8,16 +8,15 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
-## Co zmienia wersja 6
+## Co zmienia wersja 7
 
-- Kamera prowadzi kurczaka po długim drewnianym torze. Rozbieg trwa 2,15 s. Wysokość wybicia rośnie z 9 do 64 m wraz z rozbudową rampy.
-- W zwykłym zakręcie maszyna szybciej podąża za dziobem. Po nurkowaniu zachowuje rozpęd. Dłuższe przytrzymanie klawisza pozwala przejść do pełnej pętli.
-- Bossowie mają czterokrotnie większy zasięg w pionie. [Tabela celów](BALANS.md#cele-aktu-i) podaje pułap trafienia, dystans i wytrzymałość.
-- Na wybrzeżu spójrz na latarnie, na klifach wypatruj łuków skalnych. Powyżej chmur wysokość pomagają ocenić balon, sterowiec, samolot i sonda. Kreski skali po prawej przesuwają się co 10 m, liczby co 50 m.
+- **Ster reaguje od razu.** Po puszczeniu strzałki dziób trzyma wybrany kąt. Na latawcu kierunek szybowania podąża za dziobem także podczas dłuższego skrętu. [Zobacz porównanie z Learn to Fly 2](PROBA.md#porównanie-sterowania).
+- **Papier po maśle** pozwala delikatnie korygować tor i obracać kurczaka z zachowaniem rozpędu. **Latawiec** pozwala ciasno skręcić. Strome wznoszenie szybciej wytraca prędkość.
+- **Widok z góry** zmienia się płynnie. Za pierwszym wzgórzem widać zabudowania po drugiej stronie doliny. Wiatraki, las i latarnie zjeżdżają w dół razem z terenem. Wyżej góry chowają się w chmurach, a nad nimi odsłania się łuk Ziemi. Balon, sterowiec, samolot i sonda pozostają widoczne przy mijaniu kurczaka.
 
 ## Pierwszy lot
 
-Wybierz **Lecimy!** i **Start!**. Na pierwszych skrzydłach spróbuj tylko musnąć **A**. Przy kącie około 3° kurczak leci dalej niż w poziomie. Żeby zrobić **pełny obrót**, po wybiciu trzymaj **A** albo **D** przez około dwie sekundy, puść klawisz i naciśnij **S**. Możesz też kontynuować obrót. Na papierowym skrzydle da się zrobić dwa pod rząd.
+Wybierz **Lecimy!** i **Start!**. Po wybiciu krótko naciśnij **←** albo **A**. Na pierwszych skrzydłach 0,1 s wystarczy na około 6° korekty. Aby zrobić **pełny obrót**, trzymaj **←** albo **→** przez około 3,2 s. Kiedy zobaczysz „360°”, puść klawisz i naciśnij **S**, żeby wyrównać. Na papierowym skrzydle da się też zrobić dwa obroty pod rząd.
 
 Dziób reaguje szybciej niż tor lotu. W czasie szybkiego obrotu kurczak zachowuje rozpęd. Jeśli utrzymasz dziób wysoko, zaczniesz tracić prędkość i siłę nośną. Nurkowanie pozwala się rozpędzić. Dopalacz działa w kierunku dzioba, więc po odwróceniu można lecieć wstecz. Czerwone pole prędkościomierza oznacza większy opór.
 
@@ -109,7 +108,7 @@ godot --headless --path game --script res://tests/encounters.gd
 godot --headless --path game --script res://tests/sky.gd
 ```
 
-Trzy próby Aktu I bez wydawania PB zajęły 28, 27 i 30 lotów. Testy obejmują oba zakończenia, obroty w obu kierunkach, 19 modeli skrzydeł, 19 napędów, wszystkie poziomy rampy, lot wstecz, odbicia i powrót z kosmosu. Ostatnie trzy skrypty sprawdzają przejścia między krainami, znaczniki wszystkich dziesięciu bossów, granice trafień i piętra nieba do 8 100 m. Test finału Aktu II korzysta z przygotowanego zapisu.
+Trzy próby Aktu I bez wydawania PB zajęły 28, 26 i 31 lotów. Testy obejmują oba zakończenia, obroty w obu kierunkach, 19 modeli skrzydeł, 19 napędów, wszystkie poziomy rampy, lot wstecz, odbicia i powrót z kosmosu. Ostatnie trzy skrypty sprawdzają przejścia między krainami, znaczniki wszystkich dziesięciu bossów, granice trafień i piętra nieba do 8 100 m. Test finału Aktu II korzysta z przygotowanego zapisu.
 
 ## Eksport
 

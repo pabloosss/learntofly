@@ -89,22 +89,22 @@ func _controls(base):
 	for direction in [1,-1]:
 		var loop=launch()
 		var upside=false
-		for i in 200:
+		for i in 240:
 			loop.step(DT,direction)
 			if absf(loop.f.angle)>deg_to_rad(170):
 				upside=true
 				check(loop.f.vx>0,"Podczas obrotu maszyna ma zachować pęd")
 			if loop.f.spins>0:break
-		check(upside and loop.f.spins==1 and loop.time_air<2.5,"Obrót na początkowym sprzęcie")
+		check(upside and loop.f.spins==1 and 3.0<loop.time_air and loop.time_air<3.45,"Obrót na początkowym sprzęcie")
 		print("Obrót %d° w %.2f s" % [360*direction,loop.time_air])
 		loop.step(DT,0,false,false,false,true)
 		fly(loop,1000)
 		check(loop.f.soft and loop.f.spins==1 and loop.f.over,"Lądowanie po wyrównaniu")
-	var two=launch()
-	for i in 320:
-		two.step(DT,1.0)
-		if two.f.spins==2:break
-	check(two.f.spins==2,"Dwa pełne obroty bez puszczania klawisza")
+		var two=launch()
+		for i in 420:
+			two.step(DT,direction)
+			if two.f.spins==2 or two.f.over:break
+		check(two.f.spins==2 and two.f.y>0,"Dwa pełne obroty bez puszczania klawisza")
 	var partial=launch()
 	fly(partial,70,1.0)
 	partial.step(DT,0,false,false,false,true)
@@ -113,7 +113,7 @@ func _controls(base):
 	fly(tap,4,1.0)
 	var selected=tap.f.trim
 	fly(tap,50)
-	check(is_equal_approx(tap.f.trim,selected) and absf(rad_to_deg(selected)-3.27)<0.2,"Krótka korekta steru i utrzymanie kąta")
+	check(is_equal_approx(tap.f.trim,selected) and absf(rad_to_deg(selected)-4.17)<0.2,"Krótka korekta steru i utrzymanie kąta")
 	fly(tap,1000)
 	check(tap.results().distance>base.distance+6,"Płaski lot ma wydłużać zasięg")
 	var aim=launch()
@@ -134,7 +134,7 @@ func _controls(base):
 	hard.mouse_pitch=deg_to_rad(-55)
 	fly(hard,500)
 	check(hard.f.over and not hard.f.soft and not hard.report.is_empty(),"Strome uderzenie")
-	var slow=launch()
+	var slow=launch(2)
 	slow.mouse_pitch=deg_to_rad(55)
 	for i in 300:
 		slow.step(DT)

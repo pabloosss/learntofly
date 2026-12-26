@@ -47,7 +47,11 @@ func locate(v):
 	else:
 		start = DATA.SEA_START
 		end = DATA.SEA_END
-	lift = v.rise
+	# Z bliska plany uciekają w dół razem z kamerą. W miarę wznoszenia
+	# patrzymy coraz dalej, więc ich ruch maleje płynnie do 35% tempa.
+	# Nie zmieniamy skali, położenia wzdłuż trasy ani poziomu kolizji.
+	var rise=maxf(0.0,v.rise)
+	lift = rise*(.35+.65/(1.0+rise/490.0))
 	horizon = 512.0+lift*.105
 
 func project(m:float, rate:float):
@@ -115,6 +119,7 @@ func paint(v):
 	_ridge(v,0,.053,463+lift*.085,38,310,134,4)
 	_peaks(v)
 	_ridge(v,1,.099,503+lift*.104,32,208,108,.4)
+	if not south:_valley(v)
 	_water(v)
 	if not south:_harbour(v)
 	_headlands(v)
@@ -127,9 +132,48 @@ func paint(v):
 	_ridge(v,3,.375,580+lift*.32,18,72,318,4)
 	if not south:_groves(v)
 	_ridge(v,4,.556,619+lift*.54,19,29,270,8)
-	if v.ground>1090:return
+	_haze(v)
 	_verge(v)
 	if v.ground<=846:_surface(v)
+
+# Widok na drugą stronę doliny odsłania się za pierwszym grzbietem.
+# Paralaksa całej wioski jest zgodna ze zboczem, na którym stoi.
+func _valley(v):
+	var base=552+lift*.104
+	if base>930:return
+	for i in _cells(103,.099):
+		var m=i*103.0+42*v._rand(i+391)
+		if m>1630:continue
+		var x=project(m,.099)
+		var y=base+.58*_profile(m,.099,32,208,108,.4)+12*v._rand(i+603)
+		var forest=m>825 and m<1480
+		var s=.16+.08*v._rand(i+91)+(.12 if forest else 0.0)
+		var tint=Color("#b7d6debf")
+		v._blit("pines",x-130*s,y-245*s,326*s,245*s,tint)
+		if forest or i%3!=0:v._blit("pines",x-367*s,y-201*s,270*s,201*s,tint)
+		if forest or i%3==2:continue
+		if i%4==0:
+			v._blit("barn",x+12,y-50,76,54,Color("#dce8dfcf"))
+		else:
+			v._blit("cottage",x+13,y-43,61,46,Color("#dce8dfcf"))
+			if i%3!=0:v._blit("cottage",x+65,y-32,49,35,Color("#dce8dfcf"))
+
+# Kolory oddalającej się ziemi łagodnie przechodzą w barwę powietrza.
+# Warstwa wyjeżdża dołem kadru razem z ostatnią widoczną granią.
+func _haze(v):
+	if lift<220 or lift>5580:return
+	var top=226.0+.048*lift
+	var a=.32*smoothstep(220,1900,lift)+.45*smoothstep(1900,3620,lift)
+	a*=1.0-smoothstep(4200,5580,lift)
+	var tint=Color("#d4f1f3").lerp(Color("#648fb6"),v.polar)
+	v._grad(top,800-top,Color(tint,0),Color(tint,a))
+	# Smugi przechodzą przed ostatnimi szczytami, gdy chmury są już
+	# widoczne w prześwitach. Zachowują położenie po zmianie kierunku.
+	for i in _cells(153,.133,300):
+		var x=project(i*153.0,.133)
+		var y=481+lift*.059+92*v._rand(i+815)
+		var s=1.04+.72*v._rand(i+314)
+		v._blit("cirrus",x-153*s,y,306*s,41*s,Color(tint,a*.65))
 
 # Na dużej wysokości wciąż widać grzbiet gór za bliższymi zboczami.
 func _peaks(v):
@@ -235,10 +279,12 @@ func _harbour(v):
 		v._poly([31,-71,49,-71,91,-35,118,-37,162,-7,68,-9,65,-40],Color("#a0b0aa"))
 		v._poly([-77,-54,-36,-64,-23,-79,33,-79,63,-68,74,-57,35,-64,-28,-65],Color("#93ac63"),Color("#6c825e"))
 		if light:
+			v._poly([39,-59,116,-60,125,-56,132,-32,163,-16,112,-19,101,-36,74,-40],Color("#8da16c"),Color("#6c825e"))
 			v._blit("lighthouse",-53,-255,108,186)
 			v._blit("cottage",31,-124,98,71)
 			v._dot(0,-222,4.0+1.6*sin(v.clock*2),Color("#fff6b8"))
 		if town:
+			v._poly([-166,-19,-136,-50,-65,-46,-38,-77,89,-79,101,-47,143,-45,164,-17,116,-27,62,-34,27,-59,-18,-61,-50,-34,-127,-37],Color("#8da16c"),Color("#6c825e"))
 			v._blit("cottage",-135,-121,109,80)
 			v._blit("cottage",-43,-172,139,104)
 			v._blit("cottage",52,-109,95,70)
@@ -344,7 +390,10 @@ func _outposts(v):
 		v._blit("station",x-175,y-184,350,189)
 
 func _verge(v):
-	var ground=v.ground
+	# Drzewa i płot stoją na bliższym stoku. Sam tor lotu, rampa
+	# i linia brzegu zostają przypięte do fizycznego poziomu ziemi.
+	var ground=v.FLOOR_Y+lift*.68
+	if ground>1090:return
 	if south:
 		for i in _cells(39,.55):
 			var m=39*i

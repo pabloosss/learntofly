@@ -35,7 +35,7 @@ func zone_at(h:float,land:String)->String:
 
 func paint(v,h):
 	var altitude=h/float(SPACE)
-	var clear=smoothstep(8,105,h)
+	var clear=smoothstep(60,2280,v.rise)
 	var upper=smoothstep(.04,.40,altitude)
 	var twilight=smoothstep(.36,.86,altitude)
 	var orbit=smoothstep(.76,1.08,altitude)
@@ -55,11 +55,11 @@ func paint(v,h):
 	var stars=maxf(night,smoothstep(.53,1.02,altitude))
 	if twilight>.002:_galaxy(v,twilight,orbit)
 	if stars>.001:_stars(v,stars)
-	if altitude>.63:_earth(v,altitude)
+	if altitude>.56:_earth(v,altitude)
 	if altitude>.78:_orbit(v,altitude)
-	_horizon(v,h,night,low)
-	if altitude<.84:_clouds(v,h,altitude,night)
-	var flock=(1.0-smoothstep(48,85,h))*(1.0-smoothstep(.35,.8,v.polar))
+	_horizon(v,night,low)
+	if altitude<.96:_clouds(v,altitude,night)
+	var flock=1.0-smoothstep(.35,.8,v.polar)
 	if flock>.002:_flock(v,flock)
 	v.zone=zone_at(h,v.zone)
 	if h>=SPACE and not was_in_space:
@@ -68,7 +68,7 @@ func paint(v,h):
 
 func _sun(v,altitude,a):
 	# Delikatny blask, bez rozbłysków w osi gracza.
-	var x=1020-86*sin(v.travel*.000012)
+	var x=1020-86*sin(v.travel*.000012)-241*v.polar
 	var y=134+163*smoothstep(.025,.73,altitude)
 	var size=55+9*v.desert
 	v._blit("sky_glow",x-300,y-300,600,600,Color(1,.93,.58,.54*a))
@@ -120,21 +120,36 @@ func _flock(v,opacity):
 		v._poly([-4,-2,4,sy-2,21,sy-3,7,sy+3,0,2],Color(v.WHITE,opacity),ink,1.2)
 		v._reset()
 
-# These ridges sit beyond the last hills of the playable landscape.
-# Angular relief fades into haze over the sea and sharpens over polar ice.
-func _horizon(v,h,night,low):
-	var fade=smoothstep(4,17,h)*(1.0-smoothstep(87,215,h))
-	if fade<.001:return
+# Dalekie grzbiety nie zmieniają położenia przy przekraczaniu granic stref.
+# Znikają za bliższymi pagórkami i chmurami albo pod dolną krawędzią.
+func _horizon(v,night,low):
+	if 341+v.rise*.008>800:return
+	var haze=low.lerp(Color("#fef9dd"),.23*(1.0-night))
+	var top=431+v.rise*.016
+	v._grad(top-116,165,Color(haze,0),Color(haze,.56))
+	v._grad(top+49,270,Color(haze,.56),Color(haze,0))
+	var clarity=(.20+.80*smoothstep(0,2600,v.rise))*(1.0-.82*v.sea)
+	var color=Color.WHITE.lerp(Color("#ffc68c"),v.desert*.84).lerp(Color("#557aa8"),night)
+	for j in 2:
+		var rate=.008+.006*j
+		var y=341+54*j+v.rise*rate
+		if y>800:continue
+		var width=700+187*j
+		var x=fposmod(517*j-v.travel*rate,width)-width
+		var alpha=clarity*(.50+.18*j)
+		while x<1280:
+			v._blit("alps",x,y,width,275,Color(color,alpha))
+			x+=width
+		# Podnóża zanurzają się we mgle, bez prostokątnego końca tekstury.
+		if y+275<800:
+			var foot=color*Color("#709bbd")
+			v._grad(y+275,108,Color(foot,alpha),Color(foot,0))
 	var ridge=Color("#78acac").lerp(Color("#d4ae83"),v.desert)
 	ridge=ridge.lerp(Color("#73b0c1"),v.sea).lerp(Color("#638fb1"),v.polar)
 	var relief=1.0-.76*v.sea+.64*v.polar
-	var haze=low.lerp(Color("#fef9dd"),.23*(1.0-night))
-	var top=431+v.rise*.034
-	v._grad(top-116,165,Color(haze,0),Color(haze,.56*fade))
-	v._grad(top+49,270,Color(haze,.56*fade),Color(haze,0))
 	for j in 3:
-		var rate=.022+.021*j
-		var baseline=443+j*64+v.rise*rate
+		var rate=.027+.018*j
+		var baseline=464+j*64+v.rise*rate
 		if baseline>895:continue
 		var pts=PackedVector2Array()
 		var tint=low.lerp(ridge,.54+.15*j).lerp(Color("#355882"),night*.85)
@@ -145,106 +160,95 @@ func _horizon(v,h,night,low):
 			pts.append(Vector2(x,edge))
 		pts.append(Vector2(1296,985))
 		pts.append(Vector2(-12,985))
-		v.draw_colored_polygon(pts,Color(tint,fade*(.53+.09*j)))
+		v.draw_colored_polygon(pts,Color(tint,.53+.09*j))
 
-# Oddzielne grzbiety, potem prześwity i fale chmur widziane z góry.
-# Odległy pokład spłaszcza się. Jego przesunięcie nie zależy od zoomu.
-func _deck(v,h,altitude,night):
-	var a=smoothstep(38,135,h)*(1.0-smoothstep(.64,.84,altitude))
-	if a<.002:return
+# Pokład chmur przecina zbocza. Wyżej spłaszcza się, a za jego grzbietem
+# widać łuk Ziemi, zanim ostatnia ławica opuści dół ekranu.
+func _deck(v,altitude,night):
 	var high=smoothstep(.04,.59,altitude)
 	var thin=smoothstep(.42,.83,altitude)
 	var distant=Color("#bde0ef").lerp(Color("#658dc0"),thin).lerp(Color("#446a94"),night)
 	var close=Color("#fffcf0").lerp(Color("#c8e3ff"),thin).lerp(Color("#6893b5"),night)
-	var base=545+56*high+56*thin+18*tanh((v.rise-2050)/2300.0)
-	var peaks=a*(1.0-smoothstep(.052,.185,altitude))*(1.0-v.sea*.72)
-	if peaks>.002:
-		var y=base+75+95*smoothstep(230,780,h)
-		for j in 2:
-			var width=700+187*j
-			var start=fposmod(517*j-v.travel*(.012+.011*j),width)-width
-			var color=Color.WHITE.lerp(Color("#557aa8"),night)
-			var x=start
-			while x<1280:
-				v._blit("alps",x,y-260+61*j,width+1,275,Color(color,peaks*(.42+.26*j)))
-				x+=width
+	var base=534+85*(1.0-exp(-v.rise/13000.0))+239*smoothstep(.56,.96,altitude)
+	var a=smoothstep(-600,2400,v.rise)*(1.0-.62*smoothstep(.57,.97,altitude))
 	for j in 3:
 		var rate=[.018,.046,.091][j]
 		var width=[780,1020,1350][j]
 		var x=fposmod(294*j-v.travel*rate,width)-width
 		var height=(165+62*j)*(1.0-high*.58)
 		var y=base+(69+high*10)*j-.37*height
+		if y>800:continue
 		var tint=distant.lerp(close,.5*j)
-		# Krawędzie są przezroczyste jedynie od góry. Dół warstwy
-		# wypełnia kolor cienia, aż do kolejnej fali lub brzegu ekranu.
 		while x<1280:
-			v._blit("cloudbank",x,y,width+.6,height,Color(tint,a))
+			v._blit("cloudbank",x,y,width,height,Color(tint,a))
 			x+=width
 		if y+height<800:
 			var shade=tint*Color("#c1d9ec")
 			v._grad(y+height,801-y-height,Color(shade,a),Color(shade,a))
 
-# Samoloty i balony noszą własne kolory, ale pozostają w głębi kadru.
-# Wygaszamy sylwetkę, gdy minęłaby kurczaka albo wskaźnik wysokości.
+# Obiekty mają własny pułap i ten sam współczynnik paralaksy w obu osiach.
+# Pilot oraz zegary są rysowane później i naturalnie zasłaniają sylwetki.
+func _lift(v,level):
+	return v._lift_camera(v._elevation(level))
+
 func _flyby(v,key,span,rate,phase,level,drift,angle,scale,opacity):
 	if opacity<.002:return
 	var size=v.art[key].get_size()/1.6*scale
 	var edge=size.length()*.54
 	var x=fposmod(phase-v.travel*rate+v.clock*drift,span)-edge
-	var y=315+(v.rise-v._elevation(level))*rate+10*sin(.65*v.clock)
+	var y=315+(v.rise-_lift(v,level))*rate+10*sin(.65*v.clock)
 	if x>1280+edge or y< -edge or y>800+edge:return
-	var fade=smoothstep(74,232,Vector2(x,y).distance_to(v.actor))
-	fade*=smoothstep(127,266,Vector2(x-123,y-82).length())
-	if fade<.002:return
 	v._move_canvas(x,y,angle)
-	v._blit(key,-.5*size.x,-.5*size.y,size.x,size.y,Color(1,1,1,opacity*fade))
+	v._blit(key,-.5*size.x,-.5*size.y,size.x,size.y,Color(1,1,1,opacity))
 	v._reset()
 
-# Rzadkie pasma wysokich chmur poruszają się względem rozległej ławicy.
-# Część przecina kadr od dołu przy nurkowaniu, inne giną w perspektywie.
-func _clouds(v,h,altitude,night):
+func _clouds(v,altitude,night):
 	var light=1.0-.65*night
-	var puffs=1.0-smoothstep(.091,.34,altitude)
-	var wisps=smoothstep(35,148,h)*(1.0-smoothstep(.46,.79,altitude))
-	_deck(v,h,altitude,night)
-	_cloud_layer(v,.082,625,455,138,.44,.51,puffs*light*.84,41)
-	if h<215:
-		var a=smoothstep(16,53,h)*(1.0-smoothstep(144,215,h))*(1.0-night)
-		_flyby(v,"balloon",2450,.165,1390,88,0,.06*sin(v.clock*1.6),.82,a)
-	if h>124 and h<680:
-		var a=smoothstep(124,253,h)*(1.0-smoothstep(450,680,h))*light
-		_flyby(v,"airship",2130,.046,1180,352,10,.018*sin(v.clock*.8),.9,.94*a)
-	if altitude>.138 and altitude<.37:
-		var a=smoothstep(.138,.19,altitude)*(1.0-smoothstep(.31,.37,altitude))*light
-		_flyby(v,"airliner",2270,.049,-465,SPACE*.242,138,-.11,1.05,.86*a)
-	if altitude>.35 and altitude<.64:
-		var a=smoothstep(.35,.422,altitude)*(1.0-smoothstep(.56,.64,altitude))
-		_flyby(v,"probe",1863,.039,1610,SPACE*.49,0,.068*sin(v.clock),.72,.88*a)
-	_cloud_layer(v,.233,890,550,332,.68,.85,puffs*light*.79*smoothstep(3,14,h),851)
-	_cloud_layer(v,.58,1330,780,28,1.12,1.07,puffs*light*.39*smoothstep(7,28,h),607)
-	_cloud_layer(v,.079,714,303,351,.64,1.27,wisps*light*.63,53,true)
-	_cloud_layer(v,.37,918,408,105,.67,1.07,wisps*light*.51,301,true)
-	_cloud_layer(v,.65,1360,820,20,.78,1.57,wisps*light*.23,207,true)
+	_deck(v,altitude,night)
+	# Każdy przedział określa dno, początek i koniec gęstych chmur
+	# oraz górną granicę pasma w układzie kamery.
+	var puffs=Vector4(0,0,_lift(v,.091*SPACE),_lift(v,.34*SPACE))
+	var wisps=Vector4(_lift(v,25),_lift(v,160),_lift(v,.46*SPACE),_lift(v,.79*SPACE))
+	_cloud_layer(v,puffs,.082,625,455,138,.44,.51,light*.84,41)
+	_flyby(v,"balloon",2450,.29,1390,88,0,.06*sin(v.clock*1.6),.82,.91*(1.0-night))
+	_flyby(v,"airship",2130,.128,1180,352,10,.018*sin(v.clock*.8),.9,.89*light)
+	_flyby(v,"airliner",2270,.07,-465,SPACE*.242,138,-.11,1.05,.86*light)
+	_flyby(v,"probe",1863,.041,1610,SPACE*.49,0,.068*sin(v.clock),.72,.88)
+	puffs.x=_lift(v,16)
+	puffs.y=_lift(v,54)
+	_cloud_layer(v,puffs,.233,890,550,332,.68,.85,light*.79,851)
+	_cloud_layer(v,puffs,.58,1330,780,28,1.12,1.07,light*.39,607)
+	_cloud_layer(v,wisps,.079,714,303,351,.64,1.27,light*.63,53,true)
+	_cloud_layer(v,wisps,.37,918,408,105,.67,1.07,light*.51,301,true)
+	_cloud_layer(v,wisps,.65,1360,820,20,.78,1.57,light*.23,207,true)
 
-func _cloud_layer(v,rate,space_x,space_y,start,sz,spread,alpha,seed_id,wisp=false):
+# Gęstość zależy od pułapu konkretnej chmury w świecie, nie od wysokości
+# kurczaka. Raz widoczna chmura nie rozpuszcza się w trakcie mijania.
+func _cloud_layer(v,band,rate,space_x,space_y,start,sz,spread,alpha,seed_id,wisp=false):
 	if alpha<=.005:return
+	var max_height=(41 if wisp else 156)*(sz+spread)*1.05
+	if v.rise>band.w+(420.0+max_height*.52)/rate:return
 	var tx=v.travel*rate
 	var ty=v.rise*rate+start
 	# Culling includes randomized position, dimensions, and the last
 	# partially visible pixel, even for the widest near clouds.
 	var margin=(153 if wisp else 171)*(sz+spread)+2
-	var pad_y=space_y*.31+(21 if wisp else 78)*(sz+spread)*1.05+2
+	var pad_y=space_y*.31+max_height*.52+2
 	for row in range(ceili((-ty-pad_y)/space_y),floori((800-ty+pad_y)/space_y)+1):
 		var ox=tx-space_x*v._rand(row+seed_id)
 		for col in range(ceili((ox-margin)/space_x-.35),floori((1280+ox+margin)/space_x)+1):
 			var k=seed_id+row*7907+col*13
 			var x=col*space_x-ox+.35*space_x*v._rand(k+5)
-			var y=row*space_y+ty+(v._rand(k+1)-.5)*space_y*.62
+			var world_y=row*space_y+start+(v._rand(k+1)-.5)*space_y*.62
+			var y=v.rise*rate+world_y
 			var scale=sz+spread*v._rand(k+3)
 			var width=(306 if wisp else 342)*scale
 			var height=(41 if wisp else 156)*scale*(.68+.37*v._rand(k+6))
 			if x< -width*.56 or x>1280+width*.56 or y< -height*.52 or y>800+height*.52:continue
-			var a=alpha*(.73+.27*v._rand(k+4))
+			var level=(380.0-world_y)/rate
+			var a=alpha*(1.0-smoothstep(band.z,band.w,level))*(.73+.27*v._rand(k+4))
+			if band.y>0:a*=smoothstep(band.x,band.y,level)
+			if a<.002:continue
 			var shape="cirrus" if wisp else ("cloud" if v._rand(k+7)<.61 else "tuft")
 			var tint=Color.WHITE.lerp(Color("#87b8de"),v.polar*.68)
 			v._blit(shape,x-width*.5,y-height*.5,width,height,Color(tint,a))
@@ -267,11 +271,11 @@ func _stars(v,a):
 # The ground is drawn as a moving strip bent around a distant centre. The
 # atmosphere, water, coast and cloud cover share an exact horizon.
 func _earth(v,h):
-	var opacity=smoothstep(.63,.94,h)
-	var lift=smoothstep(.66,1.08,h)
+	var opacity=smoothstep(.56,.87,h)
+	var lift=smoothstep(.56,1.08,h)
 	var beyond=1.0-exp(-maxf(0.0,h-1.08)/1.8)
 	var radius=lerpf(8350,1610,lift)-625*beyond
-	var top=589-79*lift+116*beyond
+	var top=645-135*lift+116*beyond
 	var center=Vector2(640,top+radius)
 	var sea=Color("#2363b5").lerp(Color("#113879"),beyond)
 	# The bottom edge extends below the viewport, including the sides.
@@ -339,16 +343,11 @@ func _orbit(v,h):
 	var r=62+24*smoothstep(.83,1.37,h)
 	v._blit("sky_glow",x-2*r,y-2*r,4*r,4*r,Color(.81,.87,1,.28*a))
 	v._blit("moon",x-r,y-r,2*r,2*r,Color(1,1,1,a))
-	var sat=smoothstep(1.0,1.017,h)
-	if sat>.005:
+	if h>=1.0:
 		var sx=fposmod(2550-v.travel*.123,3090)-150
-		var sy=fposmod(v.rise*.092-94,1030)-115
-		var fade=smoothstep(83,241,Vector2(sx,sy).distance_to(v.actor))
-		if v.clock-entered<2.6:
-			var behind=smoothstep(92,246,Vector2(sx-640,sy-148).length())
-			fade*=lerpf(behind,1.0,smoothstep(1.95,2.6,v.clock-entered))
+		var sy=fposmod((v.rise-_lift(v,SPACE))*.123,1060)-130
 		v._move_canvas(sx,sy,-.49+.12*sin(v.clock*1.7),.76)
-		v._blit("satellite",-120,-60,240,120,Color(1,1,1,sat*fade))
+		v._blit("satellite",-120,-60,240,120,Color(1,1,1,.92))
 		v._reset()
 
 # Linie pędu są wydłużonymi punktami w przestrzeni, bez losowania co klatkę.

@@ -11,8 +11,8 @@ W dwóch dodatkowych próbach gracz po 0,25 s w powietrzu wychyla ster na 0,20 s
 | Sterowanie | Dzień dotarcia do oazy | Różnica względem samej spacji |
 | --- | --- | --- |
 | Sama spacja | 28 | — |
-| Spacja, krótko A, potem S | 27 | 1 dzień wcześniej |
-| Spacja, krótko D, potem S | 30 | 2 dni później |
+| Spacja, krótko A, potem S | 26 | 2 dni wcześniej |
+| Spacja, krótko D, potem S | 31 | 3 dni później |
 
 ## Dziennik lotów z samą spacją
 
@@ -60,13 +60,45 @@ Zakupy odbywają się przed startem, według ustalonej listy. Liczby przy długo
 
 Na trasie pozostał tylko Faraon. Zestaw testowy to Bocian Express, skrzydła Omega • Orzeł, napęd Omega • Plazma i Fragment meteorytu. Długość rozbiegu, wysokość rampy i bak są na poziomie 10.
 
-Przytrzymaj spację i skieruj dziób **72° w górę**. Po osiągnięciu 4 020 m zanurkuj pod kątem 57° i naciśnij **S**, gdy wrócisz na wysokość 1 200 m. W symulacji kurczak dotarł na wysokość **4 095 m**, pokonał Faraona i dotarł do oazy w jednym locie. W osobnej próbie z Rakietą na miód osiągnął 1 060 m i też ukończył trasę.
+Przytrzymaj spację i skieruj dziób **72° w górę**. Po osiągnięciu 4 020 m zanurkuj pod kątem 57° i naciśnij **S**, gdy wrócisz na wysokość 1 200 m. W symulacji kurczak dotarł na wysokość **4 048 m**, pokonał Faraona i dotarł do oazy w jednym locie. W osobnej próbie z Rakietą na miód osiągnął 1 033 m i też ukończył trasę.
+
+## Porównanie sterowania
+
+W kopii dostarczonego pliku SWF uruchomionej w Ruffle zapisałem pozycję, prędkość i kąt w kolejnych klatkach. Próby zaczęły się od zjazdu na nieulepszonej rampie. Pierwsza seria odbyła się bez zakupów, druga z samym latawcem. W obu seriach sprzęt nie miał napędu. Po wybiciu było 11 kroków bez sterowania, a następnie 3 albo 33 kroki z wciśniętą jedną strzałką. Dla każdej serii sprawdziłem również lot bez klawisza.
+
+W tabeli porównuję **zmianę kąta** od chwili naciśnięcia. W obu wersjach Kurczaka odtworzyłem te same wejścia w symulacji z krokiem 1/33 s, zgodnym z częstotliwością SWF. Przy starcie manekin jest skierowany 40° w górę, a kurczak w v7 rozkłada skrzydła poziomo. Wysokości i prędkości mają inne skale.
+
+| Sprzęt | Strzałka | Czas | Learn to Fly 2 | v6 | v7 |
+| --- | --- | --- | ---: | ---: | ---: |
+| Podstawowy | ← | 90,91 ms | +5,63° | +4,74° | +5,65° |
+| Podstawowy | → | 90,91 ms | −5,63° | −4,74° | −5,65° |
+| Podstawowy | ← | 1 s | +68,03° | +158,00° | +68,02° |
+| Podstawowy | → | 1 s | −67,62° | −137,28° | −67,33° |
+| Latawiec | ← | 90,91 ms | +11,04° | +4,88° | +11,26° |
+| Latawiec | → | 90,91 ms | −11,03° | −4,88° | −11,12° |
+| Latawiec | ← | 1 s | +148,34° | +181,61° | +147,80° |
+| Latawiec | → | 1 s | −118,13° | −167,31° | −116,92° |
+
+**Kierunek szybowania** mierzę przed dodaniem pionowego opadania. Po sekundzie w lewo na latawcu zmienił się o 102,46° w SWF, 5,40° w v6 i 101,98° w v7. W prawo było to odpowiednio −87,13°, −5,46° i −84,15°. Manekin bez skrzydeł obraca się bez zmiany tego kierunku. W v7 zachowałem niewielką możliwość korekty na papierze, odpowiednio +5,09° oraz −5,19°.
+
+Zwykła rozgrywka działa w 60 Hz. Przy tej częstotliwości pełna sekunda na podstawowym sprzęcie dała +68,09° i −67,38°. W teście 90,91 ms ostatni krok został skrócony do końca przedziału. W grze czas zależy od tego, w której klatce zarejestrowano wciśnięcie i puszczenie klawisza.
+
+## Wznoszenie i widoczność tła
+
+Przy nieruchomej kamerze w poziomie i zerowej prędkości pionowej zwiększałem wysokość co metr. Tabela pokazuje pierwszy pułap, na którym cały prostokąt tekstury znalazł się poniżej kadru. W locie kamera dodatkowo reaguje na prędkość pionową.
+
+| Obiekt | Odległość od rampy | v6 | v7 |
+| --- | ---: | ---: | ---: |
+| Stodoła | 504 m | 85 m | 200 m |
+| Korpus wiatraka | 558 m | 98 m | 236 m |
+| Dom | 1 972 m | 73 m | 167 m |
+| Latarnia | 2 077 m | 281 m | 754 m |
 
 ## Zwrot i odcięcie ciągu
 
-Na sprzęcie początkowym po 0,4 s trzymania D kurczak opadał z prędkością 1,2 m/s. W wersji 5 wciąż wznosił się z prędkością 4,9 m/s. Na latawcu po sekundzie sterowania i 0,7 s wyrównywania prędkości poziome wynosiły 21,0 m/s po nurkowaniu pod kątem 25°, 15,2 m/s po locie płaskim i 12,9 m/s po wznoszeniu pod kątem 25°.
+Po 0,4 s trzymania D od wybicia na latawcu kurczak opadał z prędkością 4,1 m/s. W osobnej próbie po sekundzie sterowania myszą i 0,7 s wyrównywania prędkość pozioma wyniosła 20,9 m/s po nurkowaniu pod kątem 25°, 15,2 m/s po locie płaskim i 12,1 m/s po wznoszeniu pod kątem 25°.
 
-W teście `handling.gd` każdy z 19 modeli skrzydeł obraca maszynę w obu kierunkach do około 165°. Po puszczeniu steru największa zmiana kierunku szybowania w ciągu 1/60 s wyniosła 0,20°. Pomiar dotyczy wektora szybowania przed dodaniem grawitacji. Pełne obroty na podstawowym sprzęcie zajęły 1,92 s i 2,15 s.
+Test `handling.gd` sprawdza każdą z 19 par skrzydeł w obu kierunkach z najwyższej rampy. Po obrocie do około 165° dwie identyczne próby rozdzielają się na puszczenie i dalsze trzymanie strzałki. W pierwszym kroku siły pozostają takie same. Największa zmiana kierunku szybowania w ciągu 1/60 s wyniosła 3,63°. W osobnym teście na podstawowym sprzęcie i rampie bez ulepszeń pełne obroty zajęły 3,20 s w lewo oraz 3,22 s w prawo.
 
 W teście `controls.gd` po 13 krokach z wciśniętą spacją Rakiecie na miód zostało 97,8% paliwa. Po zwolnieniu przycisku i 21 kolejnych krokach w baku nadal było 97,8%. W tej samej próbie zapas Fajerwerków z młyna spadł z 96,0% do 89,5%.
 
@@ -79,6 +111,8 @@ godot --headless --path game --script res://tests/balance.gd
 godot --headless --path game --script res://tests/piloting.gd
 godot --headless --path game --script res://tests/handling.gd
 godot --headless --path game --script res://tests/controls.gd
+godot --headless --path game --script res://tests/landscape.gd
+godot --headless --path game --script res://tests/sky.gd
 ```
 
 Pierwszy skrypt symuluje loty w 60 Hz. Wypisuje dziennik głównej próby, sprawdza trafienia, nagrody i bilans zakupów. W wariantach z korektą sprawdza też utrzymanie kąta po puszczeniu klawisza i wyrównanie klawiszem S. Drugi skrypt obejmuje między innymi obroty i powrót z kosmosu.

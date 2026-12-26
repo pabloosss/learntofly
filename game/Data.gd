@@ -43,7 +43,7 @@ const KIT = [
 	{"id": "omega_car", "name": "Omega • Proca", "art": "car", "price": 19600, "info": "+88 km/h  ·  E daje +54", "desc": "Załoga naciąga gumę do granic pastwiska. Wybij się na zielonym polu.", "type": "aktywny", "launch": 88, "kick": 54}
 ],
 [
-	{"id": "napkin", "name": "Papier po maśle", "art": "kite", "price": 0, "info": "+0 s  ·  limit 78 km/h", "desc": "Zatocz pełny obrót już na starcie. Papier wolno reaguje na zmianę kierunku.", "type": "szybowiec", "glide": 0, "cap": 78},
+	{"id": "napkin", "name": "Papier po maśle", "art": "kite", "price": 0, "info": "+0 s  ·  limit 78 km/h", "desc": "Papier lekko koryguje tor lotu. Przytrzymaj strzałkę przez nieco ponad 3 s, żeby zrobić obrót.", "type": "szybowiec", "glide": 0, "cap": 78},
 	{"id": "bag", "name": "Torba na chleb", "art": "kite", "price": 45, "info": "+2,2 s  ·  limit 94 km/h", "desc": "Lepiej trzyma kurs po obrocie i wolniej wytraca prędkość.", "type": "szybowiec", "glide": 1.8, "cap": 94},
 	{"id": "kite", "name": "Latawiec", "art": "kite", "price": 130, "info": "+5 s  ·  limit 112 km/h", "desc": "Kij, sznurek i wczorajsza gazeta.", "type": "szybowiec", "glide": 4, "cap": 112},
 	{"id": "mill", "name": "Wiatraczek", "art": "fan", "price": 245, "info": "+7,4 s  ·  limit 102 km/h", "desc": "Zawisaj dłużej, gdy ciągniesz w górę.", "type": "wirnik", "glide": 6, "cap": 102},
