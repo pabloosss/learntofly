@@ -29,11 +29,12 @@ const KIT = [
 	{"id": "tractor", "name": "Ciągnik bez kabiny", "art": "car", "price": 3700, "info": "+49 km/h  ·  E daje +32", "desc": "Wstrzel się w zielone pole i zostaw koła na rampie.", "type": "aktywny", "launch": 49, "kick": 32},
 	{"id": "rail", "name": "Wagonik z kopalni", "art": "crate", "price": 5900, "info": "+69 km/h  ·  automat", "desc": "Na zakrętach gubi śrubki. Tu ich nie ma.", "type": "pasywny", "launch": 69, "kick": 0},
 	{"id": "drag", "name": "Kurnik GT", "art": "car", "price": 9700, "info": "+65 km/h  ·  E daje +41", "desc": "Jeden dobry strzał ze sprzęgła i kogut znika.", "type": "aktywny", "launch": 65, "kick": 41},
-	{"id": "express", "name": "Bocian Express", "art": "car", "price": 15200, "info": "+88 km/h  ·  automat", "desc": "Bilet w jedną stronę. Miejsce przy oknie.", "type": "pasywny", "launch": 88, "kick": 0}
+	{"id": "express", "name": "Bocian Express", "art": "car", "price": 15200, "info": "+88 km/h  ·  automat", "desc": "Bilet w jedną stronę. Miejsce przy oknie.", "type": "pasywny", "launch": 88, "kick": 0},
+	{"id": "omega_car", "name": "Omega • Proca", "art": "car", "price": 19600, "info": "+88 km/h  ·  E daje +54", "desc": "Załoga naciąga gumę do granic pastwiska. Wybij się na zielonym polu.", "type": "aktywny", "launch": 88, "kick": 54}
 ],
 [
-	{"id": "napkin", "name": "Papier po maśle", "art": "kite", "price": 0, "info": "+0 s  ·  limit 78 km/h", "desc": "Mały zakres steru od −7° do +12°. Kup skrzydła, żeby ostrzej nurkować.", "type": "szybowiec", "glide": 0, "cap": 78},
-	{"id": "bag", "name": "Torba na chleb", "art": "kite", "price": 45, "info": "+2,2 s  ·  limit 94 km/h", "desc": "Od teraz możesz ostro nurkować. Pilnuj prędkości przy wznoszeniu.", "type": "szybowiec", "glide": 1.8, "cap": 94},
+	{"id": "napkin", "name": "Papier po maśle", "art": "kite", "price": 0, "info": "+0 s  ·  limit 78 km/h", "desc": "Zatocz pełny obrót już na starcie. Papier wolno reaguje na zmianę kierunku.", "type": "szybowiec", "glide": 0, "cap": 78},
+	{"id": "bag", "name": "Torba na chleb", "art": "kite", "price": 45, "info": "+2,2 s  ·  limit 94 km/h", "desc": "Lepiej trzyma kurs po obrocie i wolniej wytraca prędkość.", "type": "szybowiec", "glide": 1.8, "cap": 94},
 	{"id": "kite", "name": "Latawiec", "art": "kite", "price": 130, "info": "+5 s  ·  limit 112 km/h", "desc": "Kij, sznurek i wczorajsza gazeta.", "type": "szybowiec", "glide": 4, "cap": 112},
 	{"id": "mill", "name": "Wiatraczek", "art": "fan", "price": 245, "info": "+7,4 s  ·  limit 102 km/h", "desc": "Zawisaj dłużej, gdy ciągniesz w górę.", "type": "wirnik", "glide": 6, "cap": 102},
 	{"id": "bat", "name": "Parasol ogrodowy", "art": "glider", "price": 350, "info": "+8,7 s  ·  limit 138 km/h", "desc": "Szeroka czasza ułatwia pierwsze dłuższe loty.", "type": "szybowiec", "glide": 7, "cap": 138},
@@ -49,7 +50,8 @@ const KIT = [
 	{"id": "ray", "name": "Płaszczka", "art": "glider", "price": 10600, "info": "+49,6 s  ·  limit 265 km/h", "desc": "Płaska, szybka i odporna na mewy.", "type": "szybowiec", "glide": 40, "cap": 265},
 	{"id": "heli", "name": "Helikopter ratunkowy", "art": "fan", "price": 13400, "info": "+62 s  ·  limit 232 km/h", "desc": "Najdłuższy lot na jednym wirniku.", "type": "wirnik", "glide": 50, "cap": 232},
 	{"id": "stork", "name": "Skrzydła bociana", "art": "glider", "price": 16900, "info": "+59,5 s  ·  limit 289 km/h", "desc": "Podpatrzone na dachu sąsiada.", "type": "szybowiec", "glide": 48, "cap": 289},
-	{"id": "condor", "name": "Kondor polarny", "art": "glider", "price": 23000, "info": "+70,7 s  ·  limit 315 km/h", "desc": "Długodystansowe pióra na mroźny poranek.", "type": "szybowiec", "glide": 57, "cap": 315}
+	{"id": "condor", "name": "Kondor polarny", "art": "glider", "price": 23000, "info": "+70,7 s  ·  limit 315 km/h", "desc": "Długodystansowe pióra na mroźny poranek.", "type": "szybowiec", "glide": 57, "cap": 315},
+	{"id": "omega_wing", "name": "Omega • Orzeł", "art": "glider", "price": 28500, "info": "+83 s  ·  limit 365 km/h", "desc": "Pożyczyłem pióra od orła. Lećmy, zanim wróci.", "type": "szybowiec", "glide": 67, "cap": 365}
 ],
 [
 	{"id": "none_boost", "name": "Bez napędu", "art": "none", "price": 0, "info": "Paliwo nie jest potrzebne", "desc": "Tylko ty, wiatr i siła rozpędu.", "type": "brak", "mode": 0, "thrust": 0, "capacity": 0},
@@ -69,7 +71,8 @@ const KIT = [
 	{"id": "feather", "name": "Pióropusz", "art": "rocket", "price": 11500, "info": "Impuls  ·  7 × +46 km/h", "desc": "Każde naciśnięcie spacji wystrzeliwuje jeden ładunek.", "type": "impuls", "mode": 3, "thrust": 46, "capacity": 7},
 	{"id": "sun", "name": "Rakieta słoneczna", "art": "rocket", "price": 14500, "info": "Ciągły  ·  +55/s przez 14 s", "desc": "Naciśnij spację raz. Pali się aż do końca.", "type": "ciągły", "mode": 2, "thrust": 55, "capacity": 14},
 	{"id": "jet", "name": "Silnik odrzutowy", "art": "jet", "price": 18200, "info": "Dozuj  ·  +39/s przez 16 s", "desc": "Przytrzymaj spację. Puść, żeby oszczędzić paliwo.", "type": "dozowany", "mode": 1, "thrust": 39, "capacity": 16},
-	{"id": "pulse", "name": "Pulsar", "art": "jet", "price": 22600, "info": "Impuls  ·  9 × +57 km/h", "desc": "Każde naciśnięcie spacji wystrzeliwuje jeden ładunek.", "type": "impuls", "mode": 3, "thrust": 57, "capacity": 9}
+	{"id": "pulse", "name": "Pulsar", "art": "jet", "price": 22600, "info": "Impuls  ·  9 × +57 km/h", "desc": "Każde naciśnięcie spacji wystrzeliwuje jeden ładunek.", "type": "impuls", "mode": 3, "thrust": 57, "capacity": 9},
+	{"id": "omega_engine", "name": "Omega • Plazma", "art": "jet", "price": 26300, "info": "Dozuj  ·  +52/s przez 18 s", "desc": "Używaj krótkimi seriami. Zapas ciągu wystarczy na lot ku gwiazdom.", "type": "dozowany", "mode": 1, "thrust": 52, "capacity": 18}
 ],
 [
 	{"id": "none_load", "name": "Pusty hak", "art": "none", "price": 0, "info": "Siła ×1  ·  lot −0%", "desc": "Nic nie ciąży. Łatwiej pobić rekord odległości.", "type": "gadżet", "mass": 1, "loss": 0, "flat": 0},
@@ -83,6 +86,7 @@ const KIT = [
 	{"id": "anvil", "name": "Kowadło", "art": "tank", "price": 3200, "info": "Siła ×1.75  ·  lot −15%", "desc": "Solidny wybór na spotkanie z Krakenem.", "type": "ładunek", "mass": 1.75, "loss": 15, "flat": 0},
 	{"id": "diesel", "name": "Silnik traktora", "art": "tank", "price": 6900, "info": "Siła ×2  ·  lot −20%", "desc": "Sam silnik. Traktor za bardzo ciążył.", "type": "ładunek", "mass": 2, "loss": 20, "flat": 0},
 	{"id": "bomb", "name": "Beczka prochu", "art": "rocket", "price": 10800, "info": "+165 siły na jedno trafienie", "desc": "Zapas prochu wystarczy na jednego przeciwnika.", "type": "gadżet", "mass": 1, "loss": 4, "flat": 165},
-	{"id": "meteor", "name": "Fragment meteorytu", "art": "tank", "price": 16500, "info": "Siła ×2.5  ·  lot −30%", "desc": "Cała siła spadającej gwiazdy. W zestawie kratery.", "type": "ładunek", "mass": 2.5, "loss": 30, "flat": 0}
+	{"id": "meteor", "name": "Fragment meteorytu", "art": "tank", "price": 16500, "info": "Siła ×2.5  ·  lot −30%", "desc": "Cała siła spadającej gwiazdy. W zestawie kratery.", "type": "ładunek", "mass": 2.5, "loss": 30, "flat": 0},
+	{"id": "omega_load", "name": "Omega • Kometa", "art": "tank", "price": 22200, "info": "Siła ×3  ·  lot −20%", "desc": "Kawałek komety. Starczy na kilka przeszkód po drodze.", "type": "ładunek", "mass": 3, "loss": 20, "flat": 0}
 ]
 ]

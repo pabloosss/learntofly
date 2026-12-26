@@ -356,3 +356,21 @@ func prepare(v):
 	<circle cx="143" cy="6" r="5" fill="#ff5c46"/><circle cx="118" cy="59" r="10" fill="#ef614b"/>
 	<path d="M115 57L121 55" stroke="white" stroke-width="4"/>
 	""")
+
+func water_view(v):
+	if not v.f.get("submerged",false):return
+	var line=v.ground-12
+	var depth=maxf(0.0,-v.f.y)
+	var tint=Color("#4193ac").lerp(Color("#246385"),smoothstep(0,12,depth))
+	v._grad(line,174,Color(tint,.39),Color("#163d67bf"))
+	for i in range(20):
+		var seed_point=dots[i]
+		var phase=fposmod(v.clock*(.68+seed_point.y)+seed_point.x,1.0)
+		var x=v.actor.x+(seed_point.z-.5)*223-53*phase+sin(phase*6+i)*7
+		var y=lerpf(v.actor.y+26,line,phase)
+		if y>line:
+			v._dot(x,y,1.3+seed_point.y*4.4,Color(1,1,1,.12),Color(1,1,1,.71),1.2)
+	for i in range(11):
+		var x=v.actor.x+(i-5)*22
+		var y=line+sin(v.clock*8+i*1.93)*3
+		v._oval(x,y,18,3+cos(v.clock*11+i),Color(.82,.99,1,.8))

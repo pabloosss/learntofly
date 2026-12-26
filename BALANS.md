@@ -1,26 +1,30 @@
 # Balans lotu i katalog sprzętu
 
-**Cel pierwszej wyprawy** to pokonanie siedmiu przeciwników i dotarcie do oazy na 6 000 m. W [próbie przejścia](PROBA.md) trzy warianty sterowania dały 39–40 lotów bez premii postaci, PB, reliktów i wsparcia partnera. Wynik pokazuje jedną drogę przez kampanię. Gracz może wybrać inne zakupy.
+**Cel pierwszej wyprawy** to rozbicie siedmiu przeszkód i dotarcie do oazy na 6 000 m. W [trzech próbach przejścia](PROBA.md) zajęło to 26–30 lotów. Test uwzględnia wypłaty za wyzwania. Gracz nie wydaje PB ani punktów postaci i leci bez reliktów oraz pomocy partnera.
 
-Wartości w tabelach odpowiadają [Data.gd](game/Data.gd). [Sim.gd](game/Sim.gd) wykonuje obliczenia co 1/60 s. [Main.gd](game/Main.gd) rozlicza postępy, a [Meta.gd](game/Meta.gd) odpowiada za postać i polarną część gry.
+Ceny i parametry części pochodzą z [Data.gd](game/Data.gd). [Sim.gd](game/Sim.gd) oblicza lot co 1/60 s. [Progression.gd](game/Progression.gd) prowadzi wyzwania, medale i sklep bonusowy. [Modes.gd](game/Modes.gd) rozlicza dodatkowe tryby, a [Meta.gd](game/Meta.gd) odpowiada za postać i polarną część gry.
 
 ## Gdzie celować
 
-Trafienie wymaga przelotu przez punkt przeciwnika na wysokości **co najwyżej** równej wartości w tabeli. Celów nie trzeba rozbijać w jednej próbie. Każdy pokonany znika na stałe. Po ominięciu najbliższej przeszkody można bić rekord i zarabiać, ale po brakujące trafienie trzeba wrócić w kolejnej próbie. Gra zalicza cele po kolei.
+Trafienie wymaga przecięcia linii przeciwnika na wysokości **co najwyżej** równej wartości w tabeli. Można nadlecieć z obu stron. Jeśli miniesz cel za wysoko, zawróć z dopalaczem albo spróbuj następnego dnia. Gra zalicza cele po kolei.
+
+W kampanii Aktu I pokonany przeciwnik znika na stałe, a słabsze uderzenie obniża jego wytrzymałość na kolejne loty. Przykładowo Kraken po trafieniu z siłą 250 ma już tylko 30 z 280 punktów. W trybie Seria wszystkie cele zaczynają każdą próbę z pełną wytrzymałością.
 
 ### Sterowanie i asysta
 
-- **A, W, ← lub ↑** podnoszą dziób. **D, → lub ↓** go opuszczają. Krótki ruch wystarcza do korekty. Po puszczeniu klawisza ster utrzymuje ustawienie. **S** ustawia ster w pozycji neutralnej. Tor lotu prostuje się stopniowo.
-- **Lewy przycisk myszy** pozwala wskazać kierunek przed dziobem. Po puszczeniu maszyna utrzymuje ustawienie. **Prawy przycisk** wyrównuje ster.
-- **Papier po maśle** pozwala wychylić ster o 7° w dół i 12° w górę. Przytrzymanie klawisza nadal daje czas na reakcję. Po założeniu dowolnych kupionych skrzydeł lub wirnika zakres rośnie do 57° w dół i 50° w górę.
-- Bazowa szybkość zmiany kąta klawiaturą rośnie z 24°/s do 66°/s przy przytrzymaniu klawisza w jednym kierunku. Mysz prowadzi ster w stronę wskaźnika z bazową prędkością 78°/s. Wirniki reagują szybciej. Po przekroczeniu 82% limitu prędkości skrzydeł ster reaguje coraz wolniej, maksymalnie o 25%.
-- **Asysta** pomaga obniżyć lot tylko na neutralnym sterze, po upływie 1,35 s od ostatniej ręcznej korekty. Działa, gdy do najbliższego celu pozostało mniej niż 5 s przy bieżącej prędkości, a kurczak jest powyżej 65% wysokości celu. Kieruje go na 53% tej wysokości. Jej wpływ na prędkość opadania jest ograniczony do 52% prędkości poziomej. Można ją wyłączyć w ustawieniach.
+- **A, W, ← lub ↑** obracają maszynę w lewo, **D, → lub ↓** w prawo. Krótkie naciśnięcie koryguje kąt. Przytrzymanie pozwala robić kolejne obroty o **360°** nawet na Papierze po maśle. Licznik pojawia się pod wysokością.
+- Po puszczeniu klawisza dziób utrzymuje ustawienie. Podczas szybkiego obrotu maszyna zachowuje rozpęd, po czym stopniowo zmienia tor lotu. **S** lub **prawy przycisk myszy** ustawia dziób poziomo w prawo i zeruje niedokończony obrót.
+- Przytrzymaj **lewy przycisk myszy** i wskazuj kierunek wokół pilota. Możesz celować także za siebie. **Spacja** uruchamia dopalacz w kierunku dzioba.
+- Klawiatura zaczyna od 49°/s. Po 0,34 s szybkość obrotu zależy od skrzydeł i prędkości. Przy 90% limitu wynosi 142°/s dla latawców, 151°/s dla pozostałych szybowców i 165°/s dla wirników. Przy wolnym locie łatwiej obrócić maszynę.
+- **Asysta** pomaga obniżyć lot tylko na neutralnym sterze, po upływie 1,35 s od ostatniej ręcznej korekty. Działa przy locie w prawo, gdy do najbliższego celu pozostało mniej niż 5 s i kurczak jest powyżej 65% wysokości celu. Kieruje go na 53% tej wysokości. Można ją wyłączyć w ustawieniach.
 
-### Ostrzeżenie i pułap lotu
+### Znacznik przeciwnika i pułap lotu
 
-Portret aktualnego celu pojawia się około 5 sekund przed spotkaniem. Próg odległości wynosi od 110 do 350 m i zależy od prędkości. Wskaźnik odlicza odległość poziomą. Po pojawieniu się portret pozostaje widoczny również przy hamowaniu. Pokazuje aktualną siłę, wymaganą siłę i wysokość przeciwnika. Po przelocie nad celem znika po 1,55 s.
+Okrągły portret przesuwa się u dołu ekranu. Z daleka pokazuje położenie w skróconej skali, a na ostatnich metrach ustawia się dokładnie pod przeciwnikiem. Strzałka wskazuje kierunek także przy locie wstecz i wysoko nad ziemią. Liczba oznacza odległość poziomą.
 
-Za osiągnięcie wysokości 1 000 m po raz pierwszy gracz otrzymuje 50 PB. Do obliczeń służy najwyższy punkt lotu. Powrót z kosmosu nie odbiera nagrody. Wysokość jest niezależna od mnożnika dystansu w Akcie II.
+Wskaźnik zwykle pojawia się około 5 s przed spotkaniem. Próg zależy od prędkości i wynosi 110–540 m. Wysokie cele mogą być widoczne na wskaźniku już z 700 m. Zielona obwódka oznacza wystarczającą siłę i odpowiednią wysokość. Wyrwa w pierścieniu odpowiada uszkodzeniom z poprzednich prób. Na górze widać siłę uderzenia, pozostałą wytrzymałość i maksymalną wysokość trafienia.
+
+Za pierwszy lot na wysokość **1 000 m** przysługuje medal „Kogut w kosmosie” i 50 PB. Liczy się najwyższy punkt lotu. Mnożnik dystansu w Akcie II nie zmienia pułapu.
 
 ### Cele Aktu I
 
@@ -31,16 +35,16 @@ Dzień w ostatniej kolumnie pochodzi z próby z samą spacją przy włączonej a
 | Pan Słoma | Farma i łąki | 400 | 10 | 80 | 75 | 25 | 5 | 5 |
 | Don Śmigło | Wietrzne wzgórza | 720 | 12 | 120 | 150 | 50 | 10 | 9 |
 | Dziad Borowy | Las | 1 100 | 22 | 160 | 350 | 100 | 15 | 13 |
-| Kapitan Mewa | Wybrzeże | 1 850 | 40 | 220 | 1 000 | 200 | 25 | 17 |
-| Kraken | Morze | 2 950 | 75 | 280 | 2 500 | 400 | 50 | 24 |
-| Baron Głaz | Skaliste klify | 4 300 | 120 | 340 | 5 000 | 750 | 75 | 32 |
-| Faraon Piachu | Pustynia | 5 800 | 350 | 400 | 15 000 | 1 500 | 150 | 38 |
+| Kapitan Mewa | Wybrzeże | 1 850 | 40 | 220 | 1 000 | 200 | 25 | 16 |
+| Kraken | Morze | 2 950 | 75 | 280 | 2 500 | 400 | 50 | 21 |
+| Baron Głaz | Skaliste klify | 4 300 | 120 | 340 | 5 000 | 750 | 75 | 26 |
+| Faraon Piachu | Pustynia | 5 800 | 350 | 400 | 15 000 | 1 500 | 150 | 28 |
 
-Za Faraonem do oazy pozostaje 200 m. Jeśli kurczak rozbije ostatni cel i spadnie przed metą, kolejna próba ma już wolną trasę. W teście pokonał Faraona w dniu 38 i osiągnął metę dzień później.
+Za Faraonem do oazy pozostaje 200 m. W próbie z samą spacją gracz osłabił Faraona w dniu 27, a w dniu 28 przebił się przez niego i dotarł do mety. Po rozbiciu ostatniego celu droga do oazy pozostaje wolna nawet w razie wcześniejszego lądowania.
 
 ### Uderzenia
 
-**Siła uderzenia** wynosi `floor(prędkość pozioma w km/h × mnożnik ładunku × mnożnik siły + premia wybuchowa)`. Po pierwszym przebiciu przeszkody Petarda lub Beczka prochu traci premię do końca próby. Przykładowo przy 180 km/h Kowadło daje 315 siły. Kraken pada, ale na Barona Głaza zabraknie 25.
+**Siła uderzenia** wynosi `floor(prędkość w km/h × mnożnik ładunku × mnożnik siły + premia wybuchowa)`. Liczy się pełna prędkość, łącznie z ruchem pionowym. Po pierwszym przebiciu przeszkody Petarda lub Beczka prochu traci premię do końca próby. Przykładowo przy 180 km/h Kowadło daje 315 siły. To wystarczy na Krakena, a nieuszkodzonemu Baronowi Głazowi zostanie 25 punktów.
 
 | Siła względem progu | Zachowana prędkość pozioma |
 | --- | --- |
@@ -52,7 +56,7 @@ Za Faraonem do oazy pozostaje 200 m. Jeśli kurczak rozbije ostatni cel i spadni
 
 ## Co kupować w warsztacie
 
-Każdy z czterech slotów mieści jedną część. Powrót do wcześniej kupionej części jest darmowy. Ceny oznaczają dolary z gry. Katalog liczy 60 pozycji, w tym cztery opcje startowe. Rampę i bak ulepsza się oddzielnie. Paliwo odnawia się bezpłatnie przed każdą próbą.
+Każdy z czterech slotów mieści jedną część. Powrót do wcześniej kupionej części jest darmowy. Ceny oznaczają dolary z gry. Katalog liczy **64 pozycje** wraz z czterema opcjami startowymi. Ostatnia część w każdej kategorii wymaga Katalogu Omega za 150 PB. Samą część kupuje się potem za dolary. Rampę i bak ulepsza się oddzielnie. Paliwo odnawia się bezpłatnie przed każdą próbą.
 
 ### Trzy paski ulepszeń
 
@@ -74,7 +78,7 @@ Koszt dotyczy przejścia o jeden poziom. Długość dodaje 7 km/h, wysokość da
 
 ### Pojazdy
 
-Rozbieg trwa 1,45 s. Aktywne pojazdy nagradzają naciśnięcie **E** od 68% rozbiegu do krawędzi rampy. Poza tym oknem zostaje zwykła prędkość pojazdu. Oba dodatki sumujemy z podstawą i premią rampy przed przemnożeniem przez cechę prędkości.
+Rozbieg trwa 1,45 s. Aktywne pojazdy nagradzają naciśnięcie **E** od 68% rozbiegu do krawędzi rampy. Poza tym oknem zostaje zwykła prędkość pojazdu. Przy standardowej rampie oba dodatki sumują się z podstawą i premią za długość. Całość zwiększa cecha prędkości. Przy zmianie kąta rampy część rozpędu przechodzi w ruch pionowy.
 
 | Pojazd | Cena ($) | Tryb | Start +km/h | Udane E +km/h |
 | --- | --- | --- | --- | --- |
@@ -90,6 +94,7 @@ Rozbieg trwa 1,45 s. Aktywne pojazdy nagradzają naciśnięcie **E** od 68% rozb
 | Wagonik z kopalni | 5 900 | pasywny | 69 | 0 |
 | Kurnik GT | 9 700 | aktywny | 65 | 41 |
 | Bocian Express | 15 200 | pasywny | 88 | 0 |
+| Omega • Proca | 19 600 | aktywny | 88 | 54 |
 
 ### Skrzydła
 
@@ -97,10 +102,9 @@ Bazowy czas szybowania służy do obliczenia tempa opadania. Faktyczna długoś�
 
 - Punkt wyjścia to **7,8 s**. Dodaj czas skrzydeł z tabeli i 0,95 s za każdy poziom wysokości rampy. Pomnóż sumę przez mnożnik siły nośnej i korektę ładunku. Parasolka dodatkowo mnoży wynik przez 1,15.
 - Tabela pokazuje dodatek `1,24 × glide` zaokrąglony do 0,1 s. W obliczeniach gra używa pełnej wartości, a `glide` oznacza parametr skrzydeł z `Data.gd`.
-- Początkowa prędkość pionowa w m/s wynosi `8,5 + 0,11 × glide + 0,14 × poziom wysokości rampy`. Wznoszenie po wybiciu stopniowo wygasa.
-- Powyżej limitu prędkości skrzydeł rośnie opór. Prędkość pozioma w locie może osiągnąć najwyżej 116% limitu po premiach. Wznoszenie kosztuje prędkość, a nurkowanie pozwala ją odzyskać.
-- Współczynnik wznoszenia wynosi 1,13 dla wirnika i 0,91 dla szybowca. Wirnik zmniejsza utratę prędkości poziomej związaną z podnoszeniem dzioba o 26%.
-- Sygnał przeciągnięcia pojawia się po wychyleniu steru w górę o ponad 6° przy prędkości poziomej poniżej progu skrzydeł. Próg wynosi 8 m/s plus 0,24 m/s za każdą jednostkę `glide`, maksymalnie 21 m/s łącznie.
+- Przy standardowym kącie rampy początkowa prędkość pionowa w m/s wynosi `8,5 + 0,11 × glide + 0,14 × poziom wysokości rampy`. Wznoszenie po wybiciu stopniowo wygasa.
+- **Czerwone pole prędkościomierza** zaczyna się przy limicie założonych skrzydeł. Możesz go przekroczyć, ale opór szybko rośnie. Nurkowanie pozwala odzyskać prędkość. Po wytraceniu rozpędu słabnie siła nośna i pojawia się ostrzeżenie o przeciągnięciu.
+- **Wirnik** ma własny zapas energii. Wystarcza na 72% bazowego czasu szybowania pomnożone przez współczynnik paliwa postaci. Po wyczerpaniu zapasu siła wirnika maleje jeszcze przez 1,4 s. Pasek „Wirnik” pokazuje zapas niezależnie od baku dopalacza.
 
 | Skrzydła | Cena ($) | Rodzaj | Dodatek do czasu (s) | Limit km/h |
 | --- | --- | --- | --- | --- |
@@ -122,6 +126,7 @@ Bazowy czas szybowania służy do obliczenia tempa opadania. Faktyczna długoś�
 | Helikopter ratunkowy | 13 400 | wirnik | 62,0 | 232 |
 | Skrzydła bociana | 16 900 | szybowiec | 59,5 | 289 |
 | Kondor polarny | 23 000 | szybowiec | 70,7 | 315 |
+| Omega • Orzeł | 28 500 | szybowiec | 83,1 | 365 |
 
 ### Dopalacze
 
@@ -147,6 +152,7 @@ Bazowy czas szybowania służy do obliczenia tempa opadania. Faktyczna długoś�
 | Rakieta słoneczna | 14 500 | ciągły | 55 | 14 s |
 | Silnik odrzutowy | 18 200 | dozowany | 39 | 16 s |
 | Pulsar | 22 600 | impuls | 57 | 9 impulsów |
+| Omega • Plazma | 26 300 | dozowany | 52 | 18 s |
 
 ### Gadżety i ładunki
 
@@ -166,15 +172,15 @@ Ciężar skraca bazowy czas szybowania. Faktyczna utrata dystansu zależy od pr�
 | Silnik traktora | 6 900 | 2 | −20% | — |
 | Beczka prochu | 10 800 | 1 | −4% | +165 siły na jedno trafienie |
 | Fragment meteorytu | 16 500 | 2,5 | −30% | — |
+| Omega • Kometa | 22 200 | 3 | −20% | — |
 
 ## Kontakt z ziemią i wodą
 
-Gra sprawdza kolejno odbicie od wody, działanie Sprężyny z łóżka i warunki lądowania. Wszystkie prędkości w tym rozdziale są podane w m/s.
-
-1. **Odbicie od wody** jest możliwe w Akcie I między 2 120 a 3 890 m, a w Akcie II na pierwszych 52% trasy bez bossa. Przed kontaktem z wodą trzeba użyć steru lub wyrównania. Prędkość pozioma musi wynosić co najmniej 25 m/s (90 km/h), a wychylenie steru musi być mniejsze niż 8° w obie strony. Prędkość opadania nie może przekraczać 20% prędkości poziomej. Przykładowo przy 25 m/s można opadać najwyżej 5 m/s. Kurczak zachowuje 85% prędkości poziomej i odbija się w górę z prędkością od 2,4 do 6 m/s. Możliwe są dwa takie odbicia w locie. Przed drugim trzeba ponownie użyć steru lub wyrównania.
-2. **Sprężyna z łóżka** działa raz w próbie. Zachowuje 82% prędkości poziomej i odbija kurczaka z prędkością pionową od 4 do 10 m/s. Udane odbicie od wody nie zużywa sprężyny.
-3. **Kraksa** następuje, jeśli przy kontakcie ster wskazuje ponad 25° w dół lub prędkość opadania przekracza jednocześnie 8 m/s i 43% prędkości poziomej. Przed przyziemieniem warto wyrównać ster klawiszem S.
-4. **Łagodne lądowanie** przechodzi w ślizg. Kurczak wytraca prędkość do zatrzymania. Ślizg zwiększa dystans i czas rozliczanej próby. Cała próba po zjeździe z rampy trwa najwyżej około 180 s.
+1. **Kaczki na wodzie** można robić w Akcie I między 2 120 a 3 890 m, a w Akcie II na pierwszych 52% trasy bez bossa. Potrzebujesz co najmniej 18 m/s prędkości poziomej, kąta zejścia do 17° i dzioba odchylonego od poziomu maksymalnie o 18°. Możesz odbić się trzy razy w locie. Każde odbicie zachowuje 85% prędkości poziomej.
+2. **Sprężyna z łóżka** działa raz w próbie. Zachowuje 82% prędkości poziomej i odbija kurczaka z prędkością pionową od 4 do 12 m/s. Udana kaczka nie zużywa sprężyny.
+3. **Nurkowanie** następuje po wejściu do wody bez odbicia. Największa głębokość z lotu liczy się do wyzwań i medali. Dopalacz gaśnie. Próba kończy się po wypłynięciu lub po około 3,5 s pod wodą.
+4. **Na lądzie** kąt zejścia powyżej 36° lub odchylenie dzioba od poziomu o ponad 38° kończy się kraksą. Przy łagodnym lądowaniu kurczak przechodzi w ślizg. Jeśli ma jeszcze rozpęd w prawo, naciśnij A lub wskaż myszą kierunek w górę, aby znów wystartować.
+5. Ślizg i zanurzenie wliczają się do czasu rozliczanej próby. Wyzwania mierzą wyłącznie czas w powietrzu. Od wybicia do zakończenia próby może upłynąć najwyżej około 180 s.
 
 ## Rozliczenie próby
 
@@ -183,25 +189,91 @@ Gra sprawdza kolejno odbicie od wody, działanie Sprężyny z łóżka i warunki
 | Dystans przed przeliczeniem skali mapy | 0,32 $ za każdy metr pierwszego kilometra i 0,52 $ za każdy kolejny metr |
 | Maksymalna wysokość | 1 $ za metr |
 | Czas od wybicia do końca próby, razem ze ślizgiem | 1 $ za sekundę |
-| Maksymalna prędkość pozioma | 0,14 $ za każdy km/h |
+| Maksymalna prędkość | 0,14 $ za każdy km/h |
 
 Za 1 500 m bazowego dystansu gracz dostaje 580 $ za samą odległość. Na tę kwotę składają się 320 $ za pierwszy kilometr i 260 $ za dalsze 500 m.
 
 - Każdy składnik zaokrąglamy w dół, stosujemy mnożnik zarobków i ponownie zaokrąglamy w dół. Premie za przeszkody, zlecenia i zadania dodajemy osobno.
 - EXP za próbę to część całkowita z sumy dystansu bazowego podzielonego przez 13 i czasu pomnożonego przez 0,8. Minimum to 3 EXP. Trafienia dają dodatkowy EXP.
-- **Pierwszy lot bez sterowania** daje 124 m i 66 $. Wystarczy na wydłużenie rampy za 25 $ i Skrzynkę po jajach za 35 $ albo na Gazowaną oranżadę za 65 $.
-- Przerwanie próby przed wynikiem pomija rozliczenie. Lokalny pojedynek nie zmienia kampanii. W LAN każdy zachowuje własne wyniki.
+- **Pierwszy lot bez sterowania** daje 110 m i 91 $. Z tego 61 $ przypada na parametry lotu, a 30 $ na trzy wyzwania. Można kupić wydłużenie rampy za 25 $ i Gazowaną oranżadę za 65 $. Dwa pierwsze medale dają razem 10 PB.
+- Przerwanie próby przed wynikiem pomija rozliczenie.
 
-### Wyzwania i sklep bonusowy
+## Tryby gry
 
-Każde z 13 wyzwań wypłaca PB automatycznie jeden raz. Kolejne progi to pierwszy lot (5), 100 m (5), 150 km/h (10), 35 m wysokości (10), 30 sekund (15), 1 000 m (20), 2 200 m (25), 100 m wysokości (25), Faraon (40), oaza (50), polarny boss (50), 10 000 m w Akcie II (75) i lot w kosmos na 1 000 m wysokości (50). Kolejność zdobywania jest dowolna. Siedem celów kampanii daje dodatkowo 330 PB.
+| Tryb | Cel i zasady wypłat |
+| --- | --- |
+| Kampania | W Akcie I pokonaj siedem celów i doleć do oazy. Akt II prowadzi na Antarktydę i dodaje kontrakty oraz polarnych bossów. |
+| Seria | Na sprzęcie z kampanii rozbij jak najwięcej z siedmiu celów w jednym locie. Postęp trasy i uszkodzenia z kampanii pozostają bez zmian. Nagrody pochodzą tylko z nowych wyzwań i medali. |
+| Klasyczny | Przeleć 6 km bez przeszkód. Zacznij od podstawowego zestawu i 0 $. Zarobki powiększają osobny budżet. Działają bonusy za PB. Pierwsze ukończenie daje 50 PB i 25 PB za medal. |
+| Arcade | Wybierz 1 000, 5 000 lub 25 000 $. Punkty za dystans, wysokość, prędkość i czas mają mnożniki odpowiednio 2,6, 2,2 i 1,75 zależnie od budżetu. Każde kolejne 150 punktów rekordu w danym budżecie daje 1 PB. |
+| Pojedynek | Dwa loty na tym samym sprzęcie, na zmianę przy jednym komputerze. Wygrywa dystans. Zapis kampanii pozostaje bez zmian. |
+| LAN | W wersji komputerowej dwaj gracze lecą jednocześnie i mogą przekazywać sobie paliwo. Każdy zachowuje własne wyniki. |
 
-| Zakup | Cena w PB | Stała premia |
+W Klasycznym i Arcade wymiana części zwraca ich pełną cenę. Sprzęt tych trybów jest oddzielony od kampanii. Wspólna gablota uwzględnia medale za wygranie Klasycznego, sumę rekordów Arcade i łączną liczbę PB.
+
+## 35 wyzwań za gotówkę
+
+Każdy próg wypłaca nagrodę raz. Łącznie można zdobyć **5 650 $**. Progi i wypłaty w każdym wierszu odpowiadają sobie po kolei. Rozbiórka liczy postęp kampanii, a pozostałe kategorie wymagają wyniku w jednym locie.
+
+| Kategoria | Kolejne progi | Wypłaty ($) |
 | --- | --- | --- |
-| Smar do kół | 15 | +5% prędkości startu i limitu skrzydeł |
-| Kieszonkowy bak | 30 | +15% paliwa |
-| Druga para piór | 50 | +8% czasu szybowania |
-| Stalowy dziób | 75 | +10% siły uderzenia |
-| Złota grzęda | 100 | +20% zarobków za parametry lotu |
+| Dystans (m) | 100, 350, 1 000, 2 000, 4 000 | 10, 25, 60, 150, 350 |
+| Wysokość (m) | 10, 35, 100, 200, 400 | 10, 25, 60, 150, 350 |
+| Prędkość (km/h) | 60, 100, 150, 240, 350 | 10, 25, 60, 150, 350 |
+| Czas lotu (s) | 10, 25, 40, 60, 90 | 10, 25, 60, 150, 350 |
+| Rozbiórka | 1, 2, 3, 5, 7 pokonanych celów | 25, 60, 150, 350, 600 |
+| Seria | 2, 3, 4, 5 trafień w jednym locie | 60, 150, 350, 600 |
+| Kaczki | 1, 2 odbicia od wody | 25, 150 |
+| Wstecz (m) | 15, 150 | 25, 350 |
+| Nurkowanie (m) | 2, 10 | 25, 350 |
 
-Pełny sklep kosztuje 270 PB. Każdy bonus można kupić raz. Szczegóły dalszej progresji zawiera [opis Aktu II i postaci](META.md).
+## 50 medali za punkty bonusowe
+
+Komplet medali daje **1 525 PB**. Siedem celów Aktu I daje dodatkowo 330 PB. Gra pamięta zdobyte medale, więc ponowne spełnienie warunku nie wypłaca nagrody drugi raz.
+
+| Co sprawdza gablota | Progi | Nagrody (PB) |
+| --- | --- | --- |
+| Ukończone loty | 1, 10, 25, 75 | 5, 10, 20, 35 |
+| Dystans w jednym locie (m) | 100, 1 000, 2 200 | 5, 20, 25 |
+| Pułap (m) | 35, 100, 1 000 | 10, 25, 50 |
+| Prędkość i czas w powietrzu | 150 km/h, 30 s | 10, 15 |
+| Akt I | 7 celów, oaza | 40, 50 |
+| Akt II | Pokonany boss, 10 km w locie, Antarktyda | 50, 75, 100 |
+| Klasyczny i Arcade | Oaza w Klasycznym, suma trzech rekordów 12 500 pkt | 25, 25 |
+| Łączny dystans (m) | 500, 5 000, 50 000, 150 000 | 10, 15, 35, 50 |
+| Łączny czas w powietrzu (s) | 60, 300, 1 500, 3 600 | 10, 20, 35, 60 |
+| Rozbite cele łącznie, także w Serii | 1, 10, 25 | 10, 20, 35 |
+| Odbicia od wody łącznie | 10 | 40 |
+| Rozbite cele w jednym locie | 5 | 60 |
+| Ukończone wyzwania | 18, 35 | 25, 100 |
+| Zdobyte PB, w tym wydane | 250, 750 | 15, 35 |
+| Saldo po locie ($) | 5 000, 25 000 | 20, 40 |
+| Kolejne loty bez uderzenia w cel | 10, 25 | 15, 35 |
+| Łączny dystans w lewo (m) | 25, 500 | 15, 40 |
+| Suma najgłębszych zanurzeń z każdego lotu (m) | 10, 100 | 15, 40 |
+| Pełne obroty łącznie | 1, 25 | 10, 40 |
+| Lot do góry nogami | 2 s bez przerwy | 30 |
+| Dystans bez użycia dopalacza | 1 000 m | 35 |
+| Udane wybicie klawiszem E | 1 | 10 |
+| Ukryty medal | Odkryj sekret w gablocie | 10 |
+
+## 12 zakupów w sklepie bonusowym
+
+Pierwszych osiem bonusów ma trzy poziomy za **10, 35 i 85 PB**. Pełne ulepszenie jednego kosztuje 130 PB. Pozostałe cztery kupuje się raz. Cały sklep kosztuje **1 250 PB**. Zakupy z wcześniejszych zapisów zachowują swoje działanie.
+
+| Zakup | Koszt (PB) | Efekt |
+| --- | --- | --- |
+| Kalendarz | 10 / 35 / 85 | Obniża wyświetlany numer dnia o 1 za poziom. Licznik ukończonych lotów pozostaje bez zmian. |
+| Księga zysków | 10 / 35 / 85 | +5% za parametry lotu na poziom, do +15% |
+| Pióro feniksa | 10 / 35 / 85 | −10% podstawowego oporu na poziom, do −30% |
+| Turbina | 10 / 35 / 85 | +5% ciągu na poziom, do +15% |
+| Słaby punkt | 10 / 35 / 85 | +15% siły uderzenia na poziom, do +45% |
+| Pasta poślizgowa | 10 / 35 / 85 | −10% dodatkowego oporu w czerwonym polu na poziom, do −30% |
+| Antygrawitacja | 10 / 35 / 85 | Osłabia grawitację o około 3,33% na poziom, do −10% |
+| Bak na zapas | 10 / 35 / 85 | +5% paliwa na poziom, do +15% |
+| Kąt rampy | 30 | Regulacja od −10° do +30° co 1° |
+| Katalog Omega | 150 | Dostęp do Procy, Orła, Plazmy i Komety w warsztacie |
+| Kaseta VHS | 5 | Ponowne odtwarzanie odkrytych scen |
+| Wariometr | 25 | Prędkość pionowa i opór powietrza na ekranie lotu |
+
+Dalszy rozwój postaci opisano w [przewodniku po Akcie II](META.md).

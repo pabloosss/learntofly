@@ -5,27 +5,8 @@ const Sim = preload("res://Sim.gd")
 const FlightView = preload("res://FlightView.gd")
 const SAVE = "user://kurczak-v1.sav"
 const KEYS = ["distance","altitude","duration","speed"]
-const BADGES = [
-	["Próba generalna","Ukończ pierwszy lot",5],
-	["Żegnaj, stodoło","Przeleć 100 m",5],
-	["Szybki drób","Rozpędź się do 150 km/h",10],
-	["Ponad dachami","Wznieś się na 35 m",10],
-	["Długi weekend","Utrzymaj lot przez 30 s",15],
-	["Do portu!","Doleć do 1 000 m",20],
-	["Nie ma fal","Przekrocz 2 200 m",25],
-	["Z lotu ptaka","Wznieś się na 100 m",25],
-	["Nie zatrzymasz mnie","Pokonaj Faraona Piachu",40],
-	["Bilet w jedną stronę","Dotrzyj do oazy",50],
-	["Łowca serc","Wygraj z polarnym bossem",50],
-	["Zimny rekord","Pokonaj 10 000 m w Akcie II",75],
-	["Kogut w kosmosie","Wznieś się na %s m" % Data.SPACE_HEIGHT,50]]
-const BONUSES = [
-	["Smar do kół","Prędkość startu i limit skrzydeł +5%","speed",0.05,15,"board"],
-	["Kieszonkowy bak","Zapas paliwa +15%","fuel",0.15,30,"soda"],
-	["Druga para piór","Czas szybowania +8%","lift",0.08,50,"kite"],
-	["Stalowy dziób","Siła uderzenia +10%","power",0.10,75,"spring"],
-	["Złota grzęda","Zarobki za parametry lotu +20%","pay",0.20,100,"star"]]
-
+var modes=preload("res://Modes.gd").new()
+var progress=preload("res://Progression.gd").new()
 var kit=Data.KIT
 var foes=Data.FOES
 var workshop=preload("res://Workshop.gd").new()
@@ -50,8 +31,9 @@ var load_issue=false
 var engine_noise=0.0
 
 func initial():
-	return {"version":1,"act":1,"day":1,"cash":0,"xp":0,"bp":0,"cleared":0,"record":0.0,
+	return {"version":1,"act":1,"day":1,"cash":0,"xp":0,"bp":0,"cleared":0,"damage":0,"record":0.0,
 		"polar":0.0,"best":[0,0,0,0],"levels":[0,0,0],"gear":[0,0,0,0],"bonus":[],"badges":[],
+		"perks":[0,0,0,0,0,0,0,0,0,0,0,0],"journey":{},"trials":[],"ramp_angle":0.0,
 		"owned":["plank","napkin","none_boost","none_load"],"voyages":0,"motion":true,"audio":true,
 		"skip":false,"assist":true,"started":false,"finished":false,"epilogue":false}
 
@@ -63,6 +45,7 @@ func _ready():
 	if saving:
 		load_game()
 	meta.setup(self)
+	progress.setup(s)
 	go("ending" if s.epilogue else ("work" if s.started else "intro"))
 	if load_issue:
 		note("Nie udało się odczytać głównego zapisu. Sprawdź kopię w folderze gry.")
@@ -72,6 +55,15 @@ func _exit_tree():
 		team.leave()
 		team.queue_free()
 
+func _valid_kit(v):
+	if typeof(v.get("gear"))!=TYPE_ARRAY or typeof(v.get("levels"))!=TYPE_ARRAY:return false
+	if v.gear.size()!=4 or v.levels.size()!=3:return false
+	for i in 4:
+		if typeof(v.gear[i])!=TYPE_INT or v.gear[i]<0 or v.gear[i]>=kit[i].size():return false
+	for i in v.levels:
+		if typeof(i)!=TYPE_INT or i<0 or i>10:return false
+	return true
+
 func _valid(v):
 	if typeof(v)!=TYPE_DICTIONARY or v.get("version")!=1: return false
 	for key in ["act","day","cash","xp","cleared","bp"]:
@@ -79,14 +71,20 @@ func _valid(v):
 	if not v.act in [1,2] or v.cleared>7:return false
 	for key in ["gear","levels","best","owned","badges","bonus"]:
 		if typeof(v.get(key))!=TYPE_ARRAY:return false
-	if v.gear.size()!=4 or v.levels.size()!=3 or v.best.size()!=4:return false
-	for i in range(4):
-		if not typeof(v.gear[i])==TYPE_INT or v.gear[i]<0 or v.gear[i]>=kit[i].size():return false
-	for i in v.levels:
-		if typeof(i)!=TYPE_INT or i<0 or i>10:return false
-	for key in ["stats","skins","jobs","relics","kills"]:
+	if v.best.size()!=4 or not _valid_kit(v):return false
+	var damage=v.get("damage",0)
+	if typeof(damage)!=TYPE_INT or damage<0:return false
+	if damage>0 and (v.cleared>=foes.size() or damage>=foes[v.cleared].power):return false
+	for key in ["classic","arcade0","arcade1","arcade2"]:
+		if not v.has(key):continue
+		var slot=v[key]
+		if typeof(slot)!=TYPE_DICTIONARY or not _valid_kit(slot):return false
+		if slot.get("act")!=1 or slot.get("cleared")!=foes.size() or typeof(slot.get("won"))!=TYPE_BOOL:return false
+		for field in ["record","budget","score","day"]:
+			if typeof(slot.get(field))!=TYPE_INT or slot[field]<0:return false
+	for key in ["stats","skins","jobs","relics","kills","perks","trials"]:
 		if typeof(v.get(key,[]))!=TYPE_ARRAY:return false
-	for key in ["ench","calendar"]:
+	for key in ["ench","calendar","journey"]:
 		if typeof(v.get(key,{}))!=TYPE_DICTIONARY:return false
 	return true
 
@@ -137,7 +135,10 @@ func level():
 func target():
 	if duo:return {}
 	if s.act==2:return meta.boss(self)
-	return foes[s.cleared] if s.cleared<foes.size() else {}
+	if s.cleared>=foes.size():return {}
+	var foe=foes[s.cleared].duplicate()
+	foe.power=maxi(1,foe.power-s.get("damage",0))
+	return foe
 
 func goal():
 	return Data.OASIS if s.act==1 else 5000000
@@ -166,6 +167,9 @@ func upgrade(i):
 
 func equip(i,j):
 	var item=kit[i][j]
+	if item.id.begins_with("omega_") and not progress.omega(s):
+		note("Najpierw odblokuj katalog Omega w sklepie bonusowym.")
+		return
 	if item.id not in s.owned:
 		if s.cash<item.price:
 			note("Brakuje "+money(item.price-s.cash)+".")
@@ -182,12 +186,18 @@ func start():
 
 func retry():
 	team.leave()
+	if modes.mode:
+		go("flight")
+		return
 	if duo:
 		duo=1
 		first={}
 	start()
 
 func after_results():
+	if modes.mode!="":
+		go("modes" if modes.mode=="series" else "build")
+		return
 	go("ending" if s.epilogue else "work")
 
 func _clear():
@@ -211,7 +221,11 @@ func go(screen,arg=0):
 	queue_redraw()
 	match page:
 		"intro","ending": _story()
+		"modes":modes.menu(self)
+		"prizes":workshop.prizes(self)
+		"build":modes.builder(self)
 		"work":
+			modes.mode=""
 			team.leave()
 			duo=0
 			first={}
@@ -223,14 +237,14 @@ func go(screen,arg=0):
 		"team":team.show_page(self,page,arg)
 		"flight":_launch()
 		"settings","reset":_settings()
-		"bonus":_bonus()
-		"challenges":_challenges()
+		"bonus","challenges","medals":progress.show_page(self,page,arg)
+		"archive":_story(arg)
 		"help":_help()
 		_:meta.show_page(self,page,arg)
 
-func _story():
-	var end=page=="ending"
-	var polar=end and s.finished
+func _story(clip=-1):
+	var end=page=="ending" if clip<0 else clip>0
+	var polar=end and s.finished if clip<0 else clip==2
 	var p=paper(Rect2(77,131,525,494),-6.0,"photo","tape")
 	pic(p,"running" if not end else ("polar" if polar else "oasis"),Rect2(17,18,491,351))
 	txt(p,"Jesień na farmie" if not end else ("Biegun południowy" if polar else "Pozdrowienia z oazy!"),Rect2(12,377,500,91),54,"hand",BLUE,"center")
@@ -245,7 +259,10 @@ func _story():
 		copy="Docieram do Antarktydy. Ze śniegu wystaje tabliczka. „Tu kończy się mapa”.\n\nWbijam obok własną. „Kurczaki potrafią latać”. Teraz kolej na rekordy!"
 	txt(q,copy,Rect2(51,195,523,267),29,"body",INK)
 	pic(q,"route",Rect2(43,459,542,89))
-	btn(q,"Do warsztatu!" if not end else ("Wracam na plażę" if polar else "Na Antarktydę!"),Rect2(115,538,401,87),_story_next,48,"go")
+	if clip>=0:
+		btn(q,"Wróć do sklepu",Rect2(115,538,401,87),go.bind("bonus",10),48,"go")
+	else:
+		btn(q,"Do warsztatu!" if not end else ("Wracam na plażę" if polar else "Na Antarktydę!"),Rect2(115,538,401,87),_story_next,48,"go")
 	var slip=paper(Rect2(106,644,410,84),-2.0,"yellow")
 	txt(slip,"Spacja   •   dalej",Rect2(12,3,382,76),38,"hand",INK,"center")
 
@@ -263,6 +280,7 @@ func _toggle(setting):
 func _reset():
 	s=initial()
 	meta.setup(self)
+	progress.setup(s)
 	saving=not ("--test-profile" in OS.get_cmdline_user_args())
 	save_game()
 	go("intro")
@@ -301,11 +319,11 @@ func _help():
 	var p=_card("Szkoła latania")
 	var lines=[
 		["Cel","Rozbij po kolei siedem przeszkód i doleć do oazy. Pokonane cele znikają na stałe."],
-		["A / D    S","A podnosi dziób, D opuszcza. Wystarczy lekki ruch. Puść, by utrzymać kąt. S go wyrównuje. Działają też strzałki."],
-		["Mysz","Przytrzymaj lewy przycisk i wskaż kierunek przed dziobem. Puść, by utrzymać kąt. Prawy przycisk wyrównuje."],
+		["A / D    S","A podnosi dziób, D opuszcza. Przytrzymaj, żeby zrobić obrót o 360°. Puść, by zachować kąt. S wyrównuje."],
+		["Mysz","Przytrzymaj lewy przycisk. Wskaż kierunek dookoła kurczaka. Prawy przycisk wyrównuje."],
 		["Spacja","Dopalacz dozowany przytrzymaj, ciągły odpal raz. Przy impulsowym naciskaj osobno dla każdego ładunku."],
 		["E","W aktywnych pojazdach wciśnij na końcu rampy, gdy pojawi się zielone pole."],
-		["Siła","Obok portretu sprawdź siłę i wysokość. Zielony pierścień oznacza, że oba warunki trafienia są spełnione."],
+		["Siła","Portret u dołu wskazuje cel. Zielona obwódka oznacza gotowość. W kampanii słabszy cios też zostawia ślad."],
 		["Esc","Pauza w locie solo. W LAN czas płynie dalej. F wysyła partnerowi porcję paliwa."]]
 	for i in range(lines.size()):
 		var y=111+i*78
@@ -313,60 +331,13 @@ func _help():
 		txt(p,lines[i][1],Rect2(237,y,649,76),24,"body",INK)
 
 func _award(r):
-	var flags=[true,r.distance>=100,r.speed>=150,r.altitude>=35,r.duration>=30,r.distance>=1000,
-		r.distance>=2200,r.altitude>=100,s.cleared>=7,s.act==1 and r.won,r.boss,s.act==2 and r.distance>=10000,
-		r.altitude>=Data.SPACE_HEIGHT]
-	for i in range(flags.size()):
-		if flags[i] and not i in s.badges:
-			r.bp+=BADGES[i][2]
-			s.badges.append(i)
-
-func _challenges():
-	var p=_card("Wyzwania")
-	for i in range(BADGES.size()):
-		var x=44+436*(i/7)
-		var y=111+68*(i%7)
-		var done=i in s.badges
-		var entry=BADGES[i]
-		pic(p,"check" if done else "cup",Rect2(x,y+15,39,39)).modulate=Color.WHITE if done else Color("#ffffff60")
-		txt(p,entry[0],Rect2(x+52,y,317,36),30,"hand",TEAL if done else INK)
-		txt(p,entry[1],Rect2(x+52,y+34,330,33),22)
-		txt(p,"+%d"%entry[2],Rect2(x+344,y,65,41),28,"hand",BLUE,"right")
-	txt(p,"Punkty bonusowe przyznaję od razu. Masz %d PB."%s.bp,Rect2(51,598,552,65),27,"body",TEAL)
-	btn(p,"Sklep bonusowy",Rect2(609,598,279,62),go.bind("bonus"),36,"go")
-
-func _buy(i):
-	var e=BONUSES[i]
-	if i in s.bonus:return
-	if s.bp<e[4]:
-		note("Brakuje %d PB. Sprawdź wyzwania."%(e[4]-s.bp))
-		return
-	s.bonus.append(i)
-	s.bp-=e[4]
-	save_game()
-	go("bonus")
-	sound("buy")
-
-func _bonus():
-	var p=_card("Sklep bonusowy")
-	txt(p,"%d PB"%s.bp,Rect2(550,31,189,72),44,"marker",TEAL,"right")
-	for i in range(BONUSES.size()):
-		var e=BONUSES[i]
-		var y=131+i*95
-		pic(p,e[5],Rect2(53,y,94,83))
-		txt(p,e[0],Rect2(173,y,437,43),35,"hand",BLUE)
-		txt(p,e[1],Rect2(173,y+42,480,43),25)
-		btn(p,"Kupiono" if i in s.bonus else "%d PB"%e[4],Rect2(662,y+8,205,64),_buy.bind(i),36,"active" if i in s.bonus else "buy")
-	btn(p,"Wyzwania",Rect2(54,605,240,56),go.bind("challenges"),35,"box")
-	txt(p,"Premie działają na stałe poza pojedynkiem.",Rect2(335,596,533,68),30,"thin",TEAL,"right")
+	progress.award(s,r)
 
 func _launch():
 	var mods=meta.effects(self)
 	if not duo:
-		for idx in s.bonus:
-			var b=BONUSES[idx]
-			mods[b[2]]+=b[3]
-	sim=Sim.new(s,mods,meta.boss(self),duo!=0)
+		progress.effects(s,mods)
+	sim=modes.launch(self,mods) if modes.mode else Sim.new(s,mods,meta.boss(self),duo!=0)
 	sim.f.lan=team.online()
 	view=FlightView.new()
 	view.f=sim.f
@@ -431,17 +402,21 @@ func _physics_process(dt):
 		steer=quick_turn*1.0
 	var level_now=queued_level or Input.is_key_pressed(KEY_S)
 	sim.mouse_pitch=null
-	if pointer_flight and not level_now and ramp>=1.0 and not sim.sliding:
+	if pointer_flight and not level_now and ramp>=1.0 and not sim.submerged:
 		var offset=get_local_mouse_position()-view.actor
-		sim.mouse_pitch=clampf(atan2(-offset.y,maxf(170.0,offset.x)),sim.min_pitch,sim.max_pitch)
-		if absf(sim.mouse_pitch)<deg_to_rad(1.0):sim.mouse_pitch=0.0
+		if offset.length_squared()>32.0*32.0:
+			sim.mouse_pitch=atan2(-offset.y,offset.x)
+			if absf(sim.mouse_pitch)<deg_to_rad(1.0):sim.mouse_pitch=0.0
 	sim.f.pointer=sim.mouse_pitch
 	var old_skip=sim.skip_count
+	var was_diving=sim.submerged
+	var old_spins=sim.f.spins
 	var was_soft=sim.f.soft
 	sim.step(dt,steer,boost or queued_press,queued_press,queued_kick,level_now)
 	queued_level=false
 	quick_turn=0
-	if sim.skip_count>old_skip:sound("water")
+	if sim.skip_count>old_skip or sim.submerged and not was_diving:sound("water")
+	if sim.f.spins>old_spins:sound("buy")
 	if sim.f.soft and not was_soft:sound("land")
 	if is_instance_valid(air_noise):
 		var airspeed=Vector2(sim.f.vx,sim.f.vy).length()
@@ -465,7 +440,7 @@ func _physics_process(dt):
 
 func _land():
 	var r=sim.results()
-	r.day=s.day
+	r.day=progress.day(s)
 	result=r
 	if duo:
 		if duo==1:
@@ -476,10 +451,19 @@ func _land():
 			r.message="Te same części, dwa loty. Zapis kampanii pozostaje bez zmian."
 			go("results")
 		return
+	if modes.mode:
+		modes.settle(self,r)
+		if modes.mode in ["arcade","classic"]:
+			progress.mode_award(s,r)
+		save_game()
+		go("results")
+		return
 	var prev_level=level()
 	var had_boss=not meta.boss(self).is_empty()
 	if s.act==1:
 		s.record=maxf(s.record,r.distance)
+		if r.hits>0:s.damage=0
+		s.damage+=r.damage
 		s.cleared=mini(7,s.cleared+r.hits)
 	else:
 		s.polar=maxf(s.polar,r.distance)
@@ -508,7 +492,7 @@ func _land():
 	if r.altitude>=Data.SPACE_HEIGHT and not r.message:
 		r.message="W kosmosie! Najwyższy punkt lotu to %s m."%num(r.altitude)
 	if not r.message:
-		r.message="Kup dłuższą rampę. Po wybiciu krótko stuknij A. Spróbuj utrzymać około 5°." if s.day==2 and s.cash>=25 else "Ustaw niewielki kąt, puść klawisz i szybuj. Dopalacz przedłuży lot."
+		r.message="Kup dłuższą rampę. Krótko stuknij A, żeby unieść dziób. Przytrzymaj, żeby zrobić obrót." if s.day==2 and s.cash>=25 else "Ustaw niewielki kąt, puść klawisz i szybuj. Dopalacz przedłuży lot."
 		if s.act==2:
 			r.message="Udane wyprawy   %s    •    Zasięg mapy   ×%.1f"%[num(s.voyages),1.0+s.voyages*0.1]
 	save_game()
@@ -523,7 +507,11 @@ func _unhandled_key_input(ev):
 				"flight":_pause()
 				"results":after_results()
 				"ending","intro":_story_next()
-				"player","bonus","settings","catalog","challenges","expeditions","team","ready":go("work")
+				"archive":go("bonus",10)
+				"build":go("modes")
+				"prizes":go("results")
+				"modes":go("work")
+				"player","bonus","settings","catalog","challenges","medals","expeditions","team","ready":go("work")
 				"relics":go("player")
 				"enchant":go("catalog",arg_now)
 				"tasks","contracts","bosses":go("expeditions")
@@ -531,8 +519,10 @@ func _unhandled_key_input(ev):
 		KEY_SPACE,KEY_ENTER:
 			match page:
 				"intro","ending":_story_next()
+				"archive":go("bonus",10)
 				"work":start()
-				"ready":go("flight")
+				"ready","build":go("flight")
+				"prizes":go("results")
 				"results":after_results()
 				"flight":
 					if not is_instance_valid(pause_layer) and ev.keycode==KEY_SPACE:queued_press=true

@@ -23,7 +23,7 @@ const TIPS = [
 	"Skrzydła rozłożyć przed lotem. Wczoraj zapomniałem."
 ]
 const FIRST_FLIGHTS = [
-	"A unosi dziób, D go opuszcza. Puść klawisz, żeby utrzymać kąt.",
+	"Stuknij A lub D, by skręcić. Przytrzymaj, by wykonać obrót o 360°.",
 	"Wznosząc się, tracisz prędkość. Zanurkuj, żeby ją odzyskać.",
 	"Żeby łagodnie szybować, leć prawie poziomo. Przed lądowaniem wciśnij S."
 ]
@@ -107,7 +107,7 @@ func _work(u) -> void:
 	_ink(work, [Vector2(12,104), Vector2(125,99), Vector2(309,98), Vector2(61,104)], 2.4, "#40494eca")
 	_ink(work, [Vector2(18,107), Vector2(85,104), Vector2(293,102)], 1.4, "#414952b0")
 	u.pic(work, "path", Rect2(323, 17, 187, 80)).rotation_degrees = -5
-	_row(u, work, "Dzień %d" % u.s.day, Rect2(513, 0, 219, 35), 31, "thin", INK, "right")
+	_row(u, work, "Dzień %d" % u.progress.day(u.s), Rect2(513, 0, 219, 35), 31, "thin", INK, "right")
 	_row(u, work, u.money(u.s.cash), Rect2(488, 31, 244, 61), 52, "marker", "#2a5547", "right")
 	var tip = u.paper(Rect2(10, 683, 825, 147), 1.1, "yellow", "tape")
 	u.pic(tip, "light", Rect2(22, 38, 48, 48)).rotation_degrees = -12
@@ -161,20 +161,25 @@ func _navigation(u) -> void:
 	var nav = u.paper(Rect2(869, 28, 378, 488), -4, "plain", "pin")
 	_fly(u, nav, Rect2(22, 35, 332, 105), "Lecimy!", u.start, 79)
 	var entries = [
+		["plane", "Tryby lotu", "modes"],
 		["team", "Multiplayer", "team"],
 		["player", "Postać", "player"],
 		["cup", "Wyzwania", "challenges"],
+		["star", "Medale", "medals"],
 		["shop", "Sklep bonusowy", "bonus"],
 		["cog", "Ustawienia", "settings"]
 	]
 	if u.s.act == 2:
 		entries.append(["flag", "Ekspedycje", "expeditions"])
-	var step = 52 if u.s.act == 2 else 62
+	var step = 40 if u.s.act == 2 else 46
 	for j in range(entries.size()):
 		var entry = entries[j]
 		var b = u.btn(nav, "", Rect2(25, 147 + j * step, 327, step), u.go.bind(entry[2]))
 		u.pic(b, entry[0], Rect2(7, (step - 34) * 0.5, 34, 34))
-		_row(u, b, entry[1], Rect2(57, -1, 268, step), 40 if step == 62 else 37, "hand")
+		_row(u, b, entry[1], Rect2(57, -1, 268, step), 35 if step == 46 else 32, "hand")
+		if entry[2]=="medals" or entry[2]=="challenges":
+			var count="%d / 50"%u.s.badges.size() if entry[2]=="medals" else "%d / 35"%u.s.get("trials",[]).size()
+			_row(u,b,count,Rect2(208,1,100,step-2),24,"body",TEAL,"right")
 		if entry[2] == "player":
 			_row(u, b, "poz. %d" % u.level(), Rect2(206, 3, 104, step-4), 26, "body", BLUE, "right")
 	var snap = u.paper(Rect2(904, 518, 322, 281), 6, "photo", "tape")
@@ -244,9 +249,14 @@ func _catalog_item(u, book, slot: int, index: int, y: int) -> void:
 	elif missing > 0:
 		status = u.money(item.price) + "  ·  Brakuje " + u.money(missing)
 		color = RED
-	var b = u.btn(book, "", Rect2(529, y, 476, 157), u.equip.bind(slot, index))
+	var locked=item.id.begins_with("omega_") and not u.progress.omega(u.s)
+	if locked:
+		status="Odblokuj w sklepie bonusowym"
+		color=RED
+	var action=u.go.bind("bonus",9) if locked else u.equip.bind(slot,index)
+	var b = u.btn(book, "", Rect2(529, y, 476, 157), action)
 	var icon = u.pic(b, item.art, Rect2(4, 17, 119, 115))
-	if not owned and missing > 0:
+	if locked or (not owned and missing > 0):
 		icon.modulate.a = 0.64
 	_row(u, b, _name(u, item), Rect2(128, -1, 347, 40), 30)
 	_row(u, b, item.info, Rect2(129, 40, 346, 26), 22, "body", BLUE)
@@ -302,14 +312,14 @@ func _plan(u) -> void:
 		_row(u, plan, _name(u, item), Rect2(19 + 158*i, 402, 157, 41), 27, "hand", INK, "center")
 	var day = u.paper(Rect2(1074, 16, 154, 128), 6.0, "plain", "pin")
 	_row(u, day, "Dzień", Rect2(3, 21, 148, 39), 31, "hand", INK, "center")
-	_row(u, day, str(int(u.s.day)), Rect2(8, 51, 138, 72), 65, "marker", INK, "center")
+	_row(u, day, str(u.progress.day(u.s)), Rect2(8, 51, 138, 72), 65, "marker", INK, "center")
 	var note = u.paper(Rect2(42, 609, 548, 157), 2, "yellow", "tape")
 	_row(u, note, "Rada od bociana", Rect2(30, 11, 468, 46), 36, "hand", RED)
 	if u.duo or (u.s.act == 1 and u.s.cleared == 0 and not _known(u, 0)):
 		var lesson = [
-			"Po wybiciu lekko naciśnij A i puść. Celuj w 5°.",
-			"Możesz też przytrzymać lewy przycisk myszy",
-			"i wskazać kierunek. Prawy wyrównuje lot."
+			"Stuknij A lub D, żeby zmienić kąt lotu.",
+			"Przytrzymaj klawisz, żeby zrobić obrót o 360°.",
+			"Po obrocie wyrównaj klawiszem S."
 		]
 		for i in range(lesson.size()):
 			_row(u, note, lesson[i], Rect2(30, 53 + i * 31, 490, 31), 24)
@@ -393,8 +403,13 @@ func _expedition(u, page) -> void:
 func _results(u) -> void:
 	var r = u.result
 	var duel = bool(u.duo)
+	var mode=r.get("mode","")
+	var arcade=mode=="arcade"
+	var series=mode=="series"
 	var page = u.paper(Rect2(163, 53, 954, 706), -1.6, "plain", "tape")
 	var title = "Pojedynek" if duel else "Dzień %d" % r.day
+	if arcade:title="Arcade"
+	if series:title="Seria ×%d"%r.combo
 	var verdict = "Nowy rekord!" if r.new_record else "Po locie!"
 	if duel:
 		if is_equal_approx(float(r.distance), float(u.first.distance)):
@@ -409,7 +424,7 @@ func _results(u) -> void:
 	u.pic(page, "bird0" if r.won else ("bird5" if r.new_record else "bird11"), Rect2(654, 32, 247, 118))
 	_row(u, page, "Próba lotu", Rect2(69, 150, 282, 44), 33, "hand")
 	_row(u, page, "Gracz 2" if duel else "Wynik", Rect2(354, 150, 237, 44), 33, "hand", INK, "right")
-	_row(u, page, "Gracz 1" if duel else "Zarobek", Rect2(602, 150, 281, 44), 33, "hand", INK, "right")
+	_row(u, page, "Gracz 1" if duel else ("Punkty" if arcade else ("Seria" if series else "Zarobek")), Rect2(602, 150, 281, 44), 33, "hand", INK, "right")
 	_ink(page, [Vector2(52,199),Vector2(902,199)], 1.1, "#343a4260")
 	for i in range(4):
 		var y = 201 + i*60
@@ -430,27 +445,62 @@ func _results(u) -> void:
 			var fill = meter.create_tween()
 			fill.tween_interval(0.10 * i)
 			fill.tween_property(meter, "scale:x", 1.0, 0.50).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_row(u, page, CATEGORIES[i], Rect2(68, y, 246, 57), 32)
+		var in_water = r.depth>0 or (duel and u.first.depth>0)
+		_row(u, page, "Lot + woda" if i==2 and in_water else CATEGORIES[i], Rect2(68, y, 246, 57), 32)
 		_row(u, page, _result_text(u, r, i), Rect2(319, y, 272, 57), 33, "body", INK, "right")
 		var other = _result_text(u, u.first, i) if duel else "+" + u.money(r.pays[i])
+		if arcade:other="+"+u.num(r.pays[i])+" pkt"
+		if series:other=["Trafienia  ×%d"%r.combo,"Obroty  ×%d"%r.spins,"Odbicia  ×%d"%r.skips,"Siła  %d"%r.impact][i]
 		_row(u, page, other, Rect2(609, y, 274, 57), 35, "hand", INK, "right")
 		_ink(page, [Vector2(52,y+58),Vector2(902,y+58)], 1.1, "#343a4252")
 	if duel:
 		var gap = absf(float(r.distance) - float(u.first.distance))
 		_row(u, page, "Różnica    %s m" % u.num(gap), Rect2(67, 444, 816, 65), 42, "hand", TEAL)
 	else:
-		var gain = "+%s EXP" % u.num(r.xp)
+		var gain = "+%s EXP" % u.num(r.xp) if not mode else ("Klasyczny" if mode=="classic" else "")
 		if r.bp > 0:
-			gain += "   ·   +%s PB" % u.num(r.bp)
+			gain += ("   ·   " if gain else "")+"+%s PB" % u.num(r.bp)
+		if r.get("challenge_cash",0)>0:
+			gain+="   +"+u.money(r.challenge_cash)+" z wyzwań"
 		_row(u, page, gain, Rect2(68, 441, 395, 62), 39, "hand", TEAL)
-		_row(u, page, "Razem    %s" % u.money(r.cash), Rect2(466, 441, 417, 62), 42, "hand", TEAL, "right")
-	u.txt(page, r.message, Rect2(49, 501, 849, 71), 25, "body", BLUE, "center")
+		_row(u, page, "Razem    %s" % ((u.num(r.cash)+" pkt") if arcade else u.money(r.cash)), Rect2(466, 441, 417, 62), 42, "hand", TEAL, "right")
+	var n=r.get("unlocks",[]).size()
+	if n:
+		var b=u.btn(page,"",Rect2(51,499,844,37),_rewards.bind(u),26,"buy")
+		var sample="   •   ".join(r.unlocks.slice(0,2))
+		if n>2:sample+="   +%d"%(n-2)
+		_row(u,b,"Zdobyte    "+sample+"     ›",Rect2(14,0,815,37),26,"body",TEAL,"center")
+		_row(u,page,r.message,Rect2(48,538,853,39),23,"body",BLUE,"center")
+	else:
+		u.txt(page,r.message,Rect2(49,501,849,71),25,"body",BLUE,"center")
+	if r.spins>0 and not series:
+		_row(u,page,"Obroty  ×%d"%r.spins,Rect2(398,28,246,41),28,"body",BLUE,"center")
 	if r.won and not duel:
 		_fly(u, page, Rect2(327, 579, 302, 98), "Dalej!", u.after_results, 56)
 	else:
-		u.btn(page, "Warsztat", Rect2(52, 589, 260, 83), u.after_results, 43)
+		u.btn(page, "Tryby" if series else ("Zestaw" if mode else "Warsztat"), Rect2(52, 589, 260, 83), u.after_results, 43)
 		_ink(page, [Vector2(94,631),Vector2(55,632),Vector2(65,622),Vector2(55,632),Vector2(66,641)], 2.7)
 		_fly(u, page, Rect2(531, 579, 368, 97), "Rewanż!" if duel else "Jeszcze raz!", u.retry, 54)
+
+func _rewards(u):
+	u.go("prizes")
+
+func prizes(u):
+	var r=u.result
+	var p=u.paper(Rect2(163,55,954,692),-1.6,"plain","pin")
+	_row(u,p,"Zdobyte w tym locie",Rect2(48,30,671,79),59,"hand",BLUE)
+	u.btn(p,"Wyniki",Rect2(761,36,201,65),u.go.bind("results"),38,"back")
+	var first=u.arg_now*16
+	for i in range(first,mini(first+16,r.unlocks.size())):
+		var j=i-first
+		var x=44+(j%2)*445
+		var y=129+floori(j/2.0)*55
+		u.pic(p,"check",Rect2(x,y+7,36,36))
+		_row(u,p,r.unlocks[i],Rect2(x+52,y,362,49),32,"hand",INK)
+	_dash(p,574,45,911)
+	_row(u,p,"Wyzwania   +%s     •     Zdobyte PB   +%d"%[u.money(r.challenge_cash),r.bp],Rect2(49,597,619,60),32,"body",TEAL)
+	if first>0:u.btn(p,"‹",Rect2(690,601,88,58),u.go.bind("prizes",u.arg_now-1),40,"tab")
+	if first+16<r.unlocks.size():u.btn(p,"›",Rect2(804,601,88,58),u.go.bind("prizes",u.arg_now+1),40,"buy")
 
 func _result_text(u, result, i):
 	if STATS[i] == "duration":

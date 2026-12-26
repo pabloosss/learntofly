@@ -38,6 +38,10 @@ var card_id=-1
 var card_time=-1.0
 var warning_range=110.0
 var passed_time=-1.0
+var target_side=0.0
+var marker_x=-1.0
+var reverse_look=0.0
+var rotor_phase=0.0
 var camera_vy=0.0
 var throttle=0.0
 var sky=preload("res://FlightSky.gd").new()
@@ -337,10 +341,16 @@ func _draw():
 	var height=maxf(0.0,f.y)
 	var x0=f.x/dist_scale
 	var dt=clock-previous_time
-	var cut=previous_time<0 or dt<0 or dt>.65 or x0<previous_x
+	# Zmiana kierunku nie jest cięciem kamery. Smuga i paralaksa muszą
+	# pozostać ciągłe również po odpaleniu rakiety z dziobem w lewo.
+	var cut=previous_time<0 or dt<0 or dt>.65
 	var ease=1.0 if cut else 1.0-exp(-dt*3.1)
-	var speed=maxf(0.0,f.vx)
+	var speed=absf(f.vx)
+	if f.gear[1]=="fan":
+		var rate=smoothstep(0,.035,f.get("rotor_fuel",1.0))
+		rotor_phase=fmod(rotor_phase+maxf(0,dt)*rate,TAU)
 	camera_speed=lerpf(camera_speed,speed,ease)
+	reverse_look=lerpf(reverse_look,smoothstep(0.0,12.0,-f.vx),ease)
 	camera_vy=lerpf(camera_vy,0.0 if running or f.over else f.vy,1.0 if cut else 1.0-exp(-dt*5.5))
 	throttle=lerpf(throttle,1.0 if f.boost else 0.0,1.0 if cut else 1.0-exp(-dt*8.0))
 	# Oddalenie kamery nie może niwelować zysku prędkości.
@@ -354,7 +364,8 @@ func _draw():
 	ground=FLOOR_Y+rise
 	ppm=elevation/height if height>.001 else 34.0
 	var roll=.35*u+.65*u*u
-	var px=lerpf(START_X,CRUISE_X-187.0*camera_zoom-17*throttle,smoothstep(.04,1,u))
+	var ahead=CRUISE_X-187.0*camera_zoom-17*throttle
+	var px=lerpf(START_X,lerpf(ahead,735.0,reverse_look),smoothstep(.04,1,u))
 	var old_origin=origin
 	origin=px+(1-roll)*RAMP_LENGTH
 	var py=ground-height*ppm-32
@@ -362,6 +373,8 @@ func _draw():
 		py-=9*(1-smoothstep(1.45,1.7,f.t))
 		if f.vy<0 or f.get("soft",false):
 			py+=12*(1-smoothstep(0,1.8,height))
+		if f.y<0:
+			py=ground-20+58*(1.0-exp(f.y/1.6))
 	if f.over:
 		var finish_move=7.0 if f.get("soft",false) else 36.0
 		px+=finish_move*(1-pow(1-clampf(f.crash/.78,0,1),2))
@@ -387,9 +400,10 @@ func _draw():
 	if rise<1530:_land()
 	_track(RAMP_LENGTH)
 	_course()
-	if not running and not f.over and not f.soft:sky.rush(self)
+	if not running and not f.over and not f.soft and not f.get("submerged",false):sky.rush(self)
 	_others()
 	_hero(roll)
+	sky.water_view(self)
 	if f.get("splash",0.0)>0:
 		var age=0.65-f.splash
 		for k in range(13):
@@ -581,9 +595,9 @@ func _wing(which):
 			_poly([-96,-48,-82,-80,4,-94,60,-63,36,-47,-88,-36],Color("#c94a36"),DARK,2.3)
 			_poly([9,-91,28,-85,49,-69,17,-71],Color("#d1ecf4"),DARK)
 			_line(-64,-60,-165,-69,DARK,4)
-			var rot=clock*32
+			var rot=rotor_phase*32
 			_line(-164-19*cos(rot),-69-19*sin(rot),-164+19*cos(rot),-69+19*sin(rot),DARK,5)
-		var a=absf(cos(clock*42))*.8+.22
+		var a=absf(cos(rotor_phase*42))*.8+.22
 		_oval(0,-113,125,8,Color("#e6f4f57a"))
 		_oval(0,-114,134*a,4,DARK)
 		_oval(0,-114,133*a,2.2,Color("#568881"))
@@ -757,7 +771,7 @@ func _hero(u):
 			_bird(0,0,0,150,.4,.974,shade)
 		_reset()
 		return
-	if f.get("soft",false) or (f.y<=.01 and absf(f.vy)<.01):
+	if f.get("soft",false):
 		_touchdown(x,0.0,shade)
 		return
 	_oval(x+5,ground+3,53,5,Color(.23,.18,.18,.22*(1-clampf(f.y/30.0,0,1))))
@@ -777,7 +791,7 @@ func _hero(u):
 		_bird(idx,0,-6,214,.45,.54,shade)
 	_payload(f.gear[3])
 	var pos=actor+Vector2(-19,-3).rotated(angle)*zoom
-	_move_canvas(pos.x,pos.y,angle-.055,zoom)
+	_move_canvas(pos.x,pos.y,angle,zoom)
 	_motor(f.gear[2])
 	_reset()
 	if f.impact>0:
@@ -830,21 +844,71 @@ func _space_stamp():
 		_blit("spark",side*119-11,-33,22,29,Color(1,.93,.66,a))
 	_reset()
 
+func _spin_stamp():
+	var seconds=f.get("spin_flash",0.0)
+	if seconds<=0 or f.over:return
+	var fade=smoothstep(0,.27,seconds)
+	var t=1.15-seconds
+	var label="360°!"
+	var ypos=actor.y-116-31*t
+	if (clock-sky.entered<2.6 or f.impact>0) and absf(actor.x-640)<200 and ypos<255:
+		ypos=actor.y+138-18*t
+	_move_canvas(actor.x+13,ypos,-.07,1.0+.14*sin(t*16)*exp(-t*5))
+	var width=body.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,36).x
+	draw_string_outline(body,Vector2(-width*.5,0),label,HORIZONTAL_ALIGNMENT_LEFT,-1,36,8,Color(DARK,fade))
+	_text(label,0,0,36,Color("#ffe98a",fade),body,1)
+	var px=-width*.5-25
+	draw_arc(Vector2(px,-13),12,-2.36,2.4,22,Color(DARK,fade),7,true)
+	draw_arc(Vector2(px,-13),12,-2.36,2.4,22,Color("#ffe98a",fade),3,true)
+	_poly([px-1,-12,px-6,1,px-16,-9],Color("#ffe98a",fade),Color(DARK,fade),2)
+	var sparkle=1.0-smoothstep(.15,.55,t)
+	if sparkle>0.0:
+		for i in 3:
+			var p=Vector2(12,-10)+Vector2.from_angle(-1.3+i*.72)*(43+t*39)
+			_blit("spark",p.x-8,p.y-10,15,20,Color(1,.92,.53,sparkle))
+	_reset()
+
 func _hud():
-	var v=maxf(0.0,f.vx)*3.6 if !f.over else 0
+	var v=f.get("speed",Vector2(f.vx,f.vy).length())*3.6 if !f.over else 0
 	var text=sky_ink
 	_move_canvas(34,30,-.036)
-	var meters=_m(f.x).split(" ")
+	var meters=_m(absf(f.x)).split(" ")
+	if f.x<=-.5:meters[0]="-"+meters[0]
 	_hud_text(meters[0],0,46,51,text,marker)
 	var w=marker.get_string_size(meters[0],HORIZONTAL_ALIGNMENT_LEFT,-1,51).x
 	_hud_text(meters[1],w+7,49,39,text,hand)
 	_poly([-3,56,36,53,141,55,50,57,0,60],text)
 	var shown_h=floori(f.y)
 	if not enemy.is_empty() and f.y>enemy.h and shown_h==enemy.h:shown_h+=1
-	_hud_text("Wysokość   "+_m(shown_h),1,88,28,text,hand)
+	var height_label="Głębokość   %.1f m" % -f.y if f.y<0 else "Wysokość   "+_m(shown_h)
+	_hud_text(height_label,1,88,28,text,hand)
+	var row=119
+	if f.get("hud_level",0)>0 and f.ramp>=1 and !f.over:
+		_hud_text("Pion   %+.1f m/s"%f.vy,1,row,24,text,hand)
+		row+=27
+		if !f.get("submerged",false) and !f.soft:
+			_hud_text("Opór   %.1f%%/s"%f.get("drag_pct",0.0),1,row,24,text,hand)
+			row+=27
+	if f.gear[1]=="fan" and !f.over:
+		var charge=clampf(f.get("rotor_fuel",1.0),0,1)
+		_hud_text("Wirnik",1,row,24,text,hand)
+		_box(69,row-13,101,12,Color("#fff6dd"),DARK,2)
+		if charge>0:_box(71,row-11,97*charge,8,RED if charge<.2 else Color("#297b74"))
+		row+=28
+	if f.get("series",false):
+		_hud_text("Trafienia   %d / %d"%[f.next,f.foes.size()],1,row,26,text,hand)
+		row+=31
+	if f.get("spins",0)>0:
+		# Trwałe oznaczenie wyniku, także po zniknięciu animacji obok pilota.
+		_dot(14,row-8,15,DARK,WHITE,1.5)
+		draw_arc(Vector2(14,row-8),9,-2.36,2.4,22,Color("#ffe98a"),2.4,true)
+		_poly([13,row-8,9,row+3,3,row-5],Color("#ffe98a"))
+		_hud_text("360°  ×%d"%f.spins,38,row+1,26,text,body)
 	_reset()
+	marker_x=-1.0
 	_goal_card()
 	_space_stamp()
+	_spin_stamp()
 	if f.ramp<1 and f.get("active_car",false):
 		_move_canvas(644,132)
 		_poly([-174,-30,162,-33,165,33,-175,31],Color("#fff6e2"),Color("#62584a"))
@@ -860,7 +924,8 @@ func _hud():
 		draw_string_outline(marker,Vector2(-67,0),"TRAFIONY!",HORIZONTAL_ALIGNMENT_LEFT,-1,38,7,DARK)
 		_text("TRAFIONY!",-67,0,38,Color("#ffe584"),marker)
 		_reset()
-	# Dashboard. Horizontal speed is also used to calculate impact force.
+	# Czerwona strefa zaczyna się przy limicie założonych skrzydeł.
+	# Skala zależy od sprzętu, więc nie przeskakuje w trakcie rozpędzania.
 	_move_canvas(1280,800)
 	_poly([-316,8,-306,-54,-262,-85,-158,-101,-102,-138,15,-149,15,12],Color("#ac9272"),DARK,3.8)
 	_poly([-308,10,-300,-49,-260,-79,-149,-93,-99,-132,14,-141,14,9],Color("#e9e1d1"),Color("#7f7766"))
@@ -892,33 +957,38 @@ func _hud():
 	_dot(1184,722,87,Color("#5a5d63"),DARK,3)
 	_dot(1184,722,80,Color("#cbc6b3"),DARK)
 	_dot(1184,722,73,Color("#faf1d8"),DARK,2)
-	var dial_max=240 if v<240 else (480 if v<480 else 960)
+	var redline=maxf(1.0,f.get("cap",50.0)*3.6)
+	var dial_max=maxf(120.0,ceilf(redline*1.35/40)*40)
+	var limit_angle=PI*(-.68+1.36*redline/dial_max)
+	var over_limit=v>redline
+	draw_arc(Vector2(1184,722),62,limit_angle-PI/2,.18*PI,48,Color("#f5b5a4"),12,true)
+	draw_arc(Vector2(1184,722),68,limit_angle-PI/2,.18*PI,48,Color("#bd382e"),3,true)
 	for j in 25:
 		var a=(-.68+j/24.0*1.36)*PI
 		var d=Vector2(sin(a),-cos(a))
-		draw_line(Vector2(1184,722)+d*68,Vector2(1184,722)+d*(54 if j%6==0 else 61),RED if j>=19 else DARK,3 if j%6==0 else 1.65,true)
+		draw_line(Vector2(1184,722)+d*68,Vector2(1184,722)+d*(54 if j%6==0 else 61),RED if a>=limit_angle else DARK,3 if j%6==0 else 1.65,true)
 		if j%6==0:
 			_text(int(j*dial_max/24.0),1184+43*d.x,728+43*d.y,16,DARK,body,1)
 	_move_canvas(1184,722,(-.68+clampf(v/dial_max,0,1)*1.36)*PI)
 	_poly([-3,10,0,-62,4,10],Color("#be352e"),Color("#94372b"),1.4)
 	_reset()
 	_dot(1184,722,5,DARK)
-	_box(1142,752,84,26,Color("#313943"),Color("#605c4b"))
+	_box(1142,752,84,26,Color("#a62d20") if over_limit else Color("#313943"),Color("#605c4b"))
 	_text("%d km/h"%roundi(v),1184,772,19,WHITE,body,1)
 	for j in [1103,1265]:
 		_dot(j,789,4,Color("#967e60"),DARK)
 		_line(j-2,791,j+2,787,DARK)
 	_attitude()
-	if clock<5.4 and !f.over:
+	if clock<5.4 and !f.over and (marker_x<0 or marker_x>775):
 		var action=["","     Spacja   przytrzymaj","     Spacja   odpal rakietę","     Spacja   jeden impuls"][mode]
-		var caption="A / D   kąt lotu      S   wyrównaj"+action
+		var caption="A / D   kąt lotu  ·  przytrzymaj do 360°      S   wyrównaj"+action
 		var alpha=1-smoothstep(4.5,5.4,clock)
-		var width=hand.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,27).x
+		var width=hand.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x
 		_move_canvas(28,671 if attached else 736,-.025)
 		_poly([-8,-8,width+42,-14,width+34,36,-9,42],Color(1,.985,.91,.92*alpha))
-		_text(caption,width*.5+14,23,27,Color(DARK,alpha),hand,1)
+		_text(caption,width*.5+14,23,25,Color(DARK,alpha),hand,1)
 		_reset()
-	elif !f.over and !attached:
+	elif !f.over and !attached and (marker_x<0 or marker_x>315):
 		_move_canvas(36,770,-.032)
 		_hud_text(zone,0,0,33,DARK if f.y<45 else WHITE,hand)
 		_reset()
@@ -943,66 +1013,125 @@ func _portrait(foe):
 		uvs.append((Vector2(130,face_y)+dir*minf(r,face_y))/Vector2(260,320))
 	draw_polygon(points,PackedColorArray([_enemy_tint(foe)]),uvs,art["enemy"+str(idx)])
 
-func _encounter(distance,reveal,missed):
+# Rzut przeciwnika na dolną krawędź. Do pozycji w świecie używamy
+# dokładnie tej samej kamery, skali trasy i powiększenia co w _course().
+func _pin_position(world_x:float) -> Vector2:
+	var x=_target_x(world_x)
+	# Z daleka ściśnij skalę, żeby przez kilka sekund przed spotkaniem
+	# portret jechał w stronę gracza, zamiast stać nieruchomo przy ramce.
+	# Na ostatnich metrach współrzędna pokrywa się z osią przeciwnika.
+	var side=signf(x-origin)
+	var room=1207.0-origin if side>0 else origin-73.0
+	var near=minf(room*.56,250.0)
+	var delta=absf(x-origin)-near
+	if delta>0.0:
+		var span=maxf(room-near,warning_range*scale_x/dist_scale-near)
+		var arc=clampf(delta/span,0,1)
+		var bend=minf(53.0,(room-near)*.25)
+		var offset=bend*(1.0-exp(-delta/bend))+(room-near-bend)*arc
+		x=origin+side*(near+offset)
+	# Zostaw miejsce na zegary i komunikat dla drugiego gracza.
+	var y=729.0-137.0*smoothstep(730,875,x)-38.0*smoothstep(958,1120,x)
+	if attached:y=minf(y,650.0)
+	return Vector2(x,y)
+
+func _encounter(dx,reveal):
 	var low=f.y<=enemy.h
 	var strong=f.power>=enemy.power
+	var side=signf(dx)
+	if side!=0 and target_side!=0 and side!=target_side:passed_time=clock
+	if side!=0:target_side=side
+	if dx*f.vx>0:passed_time=-1.0
+	var missed=passed_time>=0
+	if missed:
+		reveal*=1.0-smoothstep(1.0,1.35,clock-passed_time)
+	if reveal<=.001:return
 	var green=Color("#18745d")
 	var danger=Color("#af392e")
 	var rim=green if low and strong and not missed else danger
-	var incoming=clampf(1.0-distance/warning_range,0,1)
-	var pulse=1.0+.036*sin(clock*12)*smoothstep(.70,1.0,incoming)
+	var incoming=clampf(1.0-absf(dx)/warning_range,0,1)
+	var pin=_pin_position(enemy.x)
+	marker_x=pin.x
+	var full_power=maxf(1,enemy.get("full_power",enemy.power))
+	var remaining=clampf(enemy.power/full_power,0,1)
+	# Dane zostają w stałym miejscu, żeby dało się je odczytać nawet
+	# w ostatnich metrach, gdy portret przejeżdża przez cały ekran.
+	_move_canvas(640,50-112*(1-reveal),-.012)
+	_poly([-190,-32,191,-32,184,39,101,43,94,40,-160,45,-183,41],Color("#26344942"))
+	_poly([-193,-36,189,-38,183,34,101,38,92,35,-157,40,-187,36],Color("#fff6dd"),DARK,2.1)
+	_text(enemy.name,0,-6,32,DARK,hand,1)
+	_line(-159,2,159,0,Color("#cfbba0"),1.4)
 	if missed:
-		if passed_time<0:passed_time=clock
-		reveal*=1.0-smoothstep(1.1,1.55,clock-passed_time)
-		if reveal<=0:return
-	_move_canvas(526,71-165*(1-reveal),-.02)
-	_poly([4,-47,273,-48,292,-44,283,3,288,48,207,47,194,44,187,49,12,51],Color("#26344942"))
-	_poly([5,-51,279,-51,289,-46,282,-2,285,43,196,41,189,46,16,46],Color("#fff6dd"),DARK,2.4)
-	_line(57,-10,268,-11,Color("#cfbba0"),1.5)
-	_text(enemy.name,68,-17,34,DARK,hand)
-	if missed:
-		_text("Za wysoko!",68,26,30,danger,hand)
+		_text("Za wysoko!",0,29,28,danger,hand,1)
 	else:
-		_text("Siła  %d / %d"%[int(f.power),int(enemy.power)],68,13,22,green if strong else danger)
-		_text("Wys.  do "+_m(enemy.h),68,37,22,green if low else danger)
-		if !low:
-			_poly([237,19,244,19,244,28,251,28,241,38,231,28,237,28],danger)
+		_text("Siła  %d / %d"%[int(f.power),int(enemy.power)],-83,27,23,green if strong else danger,body,1)
+		_line(-4,7,-4,30,Color("#cfbba0"),1.5)
+		_text("Wys.  do "+_m(enemy.h),78,27,23,green if low else danger,body,1)
+		if !low:_poly([149,10,156,10,156,18,162,18,152,29,142,18,149,18],danger)
 	_reset()
-	_move_canvas(526,71-165*(1-reveal),0,pulse)
+	# Wskazówka celuje w środek strefy trafienia, także po jej minięciu
+	# i podczas lotu wysoko nad ziemią.
+	var angle=atan2((f.y-enemy.h*.5)*ppm,dx*scale_x/dist_scale)
+	var pulse=1.0+.026*sin(clock*12)*smoothstep(.72,1.0,incoming)
+	var close=1.0-smoothstep(65.0,138.0,pin.distance_to(actor))
+	if attached:
+		pin.y-=112.0*close
+	else:
+		pin.y+=15.0*close
+	var size=.79*pulse*reveal*(1.0-.27*close)
+	_move_canvas(pin.x,pin.y,0,size)
 	_dot(2,4,58,Color("#253a4855"))
 	_dot(0,0,58,WHITE,DARK,2.7)
-	_dot(0,0,52,rim)
+	_dot(0,0,53,rim)
 	_dot(0,0,46,Color("#bedee5"))
 	_portrait(enemy)
 	draw_arc(Vector2.ZERO,46,0,TAU,65,DARK,1.65,true)
 	if incoming>.002:
-		draw_arc(Vector2.ZERO,54,-PI*.5,-PI*.5+TAU*incoming,70,Color("#ffcc51"),4.3,true)
-	_poly([-55,34,51,32,55,64,-51,67],DARK,WHITE,2.0)
-	var label="MINIĘTY" if missed else str(ceili(distance))+" m"
-	_text(label,0,58,28,WHITE,marker,1)
+		draw_arc(Vector2.ZERO,55,-PI*.5,-PI*.5+TAU*incoming,70,Color("#ffcc51"),4.0,true)
+	if remaining<1.0:
+		# Wyrwa w pierścieniu oznacza siłę odebraną w poprzednich lotach.
+		var hole=PI*(1.0-remaining)
+		draw_arc(Vector2.ZERO,50,-PI*.5-hole,-PI*.5+hole,48,Color("#453b39"),6,true)
+	_poly([-46,19,45,17,43,48,-42,49],DARK,WHITE,1.9)
+	_text("%d m"%ceili(absf(dx)),0,43,27,WHITE,marker,1)
+	_move_canvas(pin.x,pin.y,angle,size)
+	_poly([52,-16,82,0,52,16,58,0],Color("#ffdd6d"),DARK,3.8)
 	_reset()
 
 func _goal_card():
 	var duel=f.get("duel",false)
 	var has_enemy=not enemy.is_empty() and not duel
-	var distance=maxf(0,(enemy.x if has_enemy else f.goal)-f.x)
+	var distance=(enemy.x if has_enemy else f.goal)-f.x
 	var indefinite=duel or (!has_enemy and f.act==2)
 	var number=f.next if has_enemy else f.foes.size()+1
 	if number!=card_id:
 		card_id=number
 		card_time=-1.0
 		passed_time=-1.0
+		target_side=0.0
 	if not indefinite and (f.ramp<1 or f.over):return
+	if f.get("submerged",false):return
+	if has_enemy:
+		# Przy szybkiej rakiecie albo wysokim przeciwniku pilot potrzebuje
+		# więcej czasu na decyzję o nurkowaniu.
+		var radius=clampf(absf(f.vx)*dist_scale*5.0,110.0,540.0)
+		var reach=maxf(radius,minf(700.0,enemy.h*2.0))
+		if card_time<0:
+			if absf(distance)>reach or (distance<0 and f.vx>=0):return
+			card_time=clock
+			warning_range=reach
+			target_side=signf(distance)
+			passed_time=-1.0
+		if absf(distance)>warning_range+30:
+			card_time=-1.0
+			return
+		var fade=1.0-smoothstep(warning_range,warning_range+30,absf(distance))
+		_encounter(distance,fade*smoothstep(.0,.21,clock-card_time))
+		return
 	if card_time<0:
-		# Nie chowaj portretu przy hamowaniu. Pokazuj tylko najbliższy aktywny cel.
-		warning_range=clampf(f.vx*dist_scale*5.0,110.0,350.0)
-		if not indefinite and distance>warning_range:return
-		if has_enemy and f.x>enemy.x:return
+		if not indefinite and distance>clampf(absf(f.vx)*dist_scale*5.0,110.0,350.0):return
 		card_time=clock
 	var reveal=smoothstep(.0,.28,clock-card_time)
-	if has_enemy:
-		_encounter(distance,reveal,f.x>=enemy.x)
-		return
 	var who="Antarktyda" if f.act==2 else "Oaza"
 	_move_canvas(644,-110*(1-reveal),-.015)
 	_poly([-194,-10,197,-9,189,86,180,90,178,86,163,91,-181,88,-190,81],Color("#25232b38"))
@@ -1017,21 +1146,21 @@ func _attitude():
 	# Side-view pitch. The small blue marker is the requested trim, the
 	# two-colour pointer follows the actual beak without any display lag.
 	var x=914.0
-	var y=742.0
+	var y=724.0
 	var in_air=f.ramp>=1 and !f.over and !f.get("soft",false)
-	var pitch=f.angle if in_air else 0.0
-	var trim=f.get("trim",pitch) if in_air else 0.0
+	var pitch=wrapf(f.angle,-PI,PI) if in_air else 0.0
+	var trim=wrapf(f.get("trim",pitch),-PI,PI) if in_air else 0.0
 	var stall=in_air and f.get("stall",false)
 	var rim=Color("#b93b2f") if stall else Color("#646363")
-	_poly([855,810,860,751,958,744,994,741,1023,806],Color("#ab9170"),DARK,3.8)
-	_poly([862,808,865,755,954,750,987,749,1006,808],Color("#e9e1d1"))
+	_poly([855,810,860,751,962,743,976,742,992,806],Color("#ab9170"),DARK,3.8)
+	_poly([862,808,865,755,954,750,969,749,983,808],Color("#e9e1d1"))
 	_dot(x,y,55,rim,DARK,3.2)
 	_dot(x,y,48,Color("#dfcdac"),DARK,2.1)
 	var half=PackedVector2Array()
 	for i in 27:half.append(Vector2(x,y)+Vector2.from_angle(PI*(1+i/26.0))*46.8)
 	draw_colored_polygon(half,Color("#c1e2ea"))
 	_line(x-45,y,x+45,y,Color("#52625f"),1.8)
-	for i in range(-4,5):
+	for i in range(12):
 		var direction=Vector2.from_angle(i*PI/12)
 		for j in [-1,1]:
 			var inner=39 if i%2==0 else 42
@@ -1043,10 +1172,10 @@ func _attitude():
 	_poly([4,-2,23,-2,22,-5,34,0,23,5,23,2,4,2],Color("#b54236"))
 	_reset()
 	_dot(x,y,4.7,DARK)
-	_box(x-21,y+19,42,22,DARK)
-	_text("%d°"%roundi(rad_to_deg(trim)),x,y+36,18,WHITE,body,1)
+	_box(x-27,y+42,54,26,DARK,Color("#605c4b"))
+	_text("%d°"%roundi(rad_to_deg(trim)),x,y+62,20,WHITE,body,1)
 	if stall:
-		_move_canvas(1094,598,-.028)
+		_move_canvas(1094,598-145*smoothstep(762,850,marker_x),-.028)
 		_poly([-167,-26,157,-22,153,25,-171,20],Color("#b73828"),DARK,2.5)
 		_text("Przeciągnięcie!    S   wyrównaj",-8,8,26,WHITE,hand,1)
 		_reset()

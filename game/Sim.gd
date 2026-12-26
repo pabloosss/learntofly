@@ -10,23 +10,38 @@ var engine
 var loadout
 var buffs
 var auto_aim = true
-var free_climb = 0.0
+# Wektor szybowania i pionowy składnik grawitacji działają niezależnie.
+# f.vx i f.vy zawsze opisują rzeczywisty ruch, również przy locie wstecz.
+var air_y = 0.0
+var fall = 0.0
 var sink = 0.0
-var response = 0.0
 var rotor = false
 var stall_speed = 0.0
+var full_lift = 0.0
+var control = 0.0
 var turn_time = 0.0
 var last_turn = 0.0
 var guidance = 0.0
 var impulse = 0.0
-var lift_adjust = 0.0
-var touchdown = 0.0
 var skip_count = 0
-var handled = false
 var mouse_pitch = null
-var min_pitch = deg_to_rad(-57.0)
-var max_pitch = deg_to_rad(50.0)
-var climb_in = 1.0
+var roll_arc = 0.0
+var inverted_time = 0.0
+var max_inverted = 0.0
+var dive = 0.0
+var max_dive = 0.0
+var depth = 0.0
+var submerged = false
+var backwards = 0.0
+var near_ground = 0.0
+var boosted = false
+var skid_time = 0.0
+var water_time = 0.0
+var combo_run = false
+var chipped = 0
+var wing_grade = 0.0
+var drag = 0.0
+var rotor_duration = 0.0
 var launch = 0.0
 var length = 0.0
 var vertical = 0.0
@@ -51,16 +66,21 @@ var last_force = 0
 var aid_delay = 0.0
 var time_air = 0.0
 
-func _init(state, effects=BASE, active={}, duel=false):
+func _init(state, effects=BASE, active={}, duel=false, series=false):
 	car = DATA.KIT[0][state.gear[0]]
 	wing = DATA.KIT[1][state.gear[1]]
 	engine = DATA.KIT[2][state.gear[2]]
 	loadout = DATA.KIT[3][state.gear[3]]
 	buffs = effects
 	auto_aim = state.get("assist",true)
-	var act = state.act
-	var goals = [] if duel else (DATA.FOES if act == 1 else ([] if active.is_empty() else [active]))
-	target_idx = state.cleared if act == 1 and not duel else 0
+	combo_run = series and not duel
+	var act = 1 if combo_run else state.act
+	var goals = [] if duel else (DATA.FOES.duplicate(true) if act == 1 else ([] if active.is_empty() else [active]))
+	target_idx = state.cleared if act == 1 and not duel and not combo_run else 0
+	if not combo_run and act==1 and target_idx<goals.size():
+		var foe = goals[target_idx]
+		foe.full_power = foe.power
+		foe.power = maxi(1,foe.power-state.get("damage",0))
 	var rate = 1.0 if act == 1 or duel or not active.is_empty() else 1.0 + state.voyages * 0.1
 	var height = 3.0 + 2.1 * state.levels[1]
 	var mass_time = 1.0 - loadout.loss / 100.0
@@ -68,21 +88,25 @@ func _init(state, effects=BASE, active={}, duel=false):
 	length = (7.8 + 1.24 * wing.glide + 0.95 * state.levels[1]) * buffs.lift * mass_time
 	if loadout.id == "parasol":
 		length *= 1.15
-	# Naturalne wytracanie wznoszenia po wybiciu. Skrzydło decyduje
-	# o opadaniu, nie ma odliczania do końca lotu.
+	# Szybsze skrzydła sprawniej utrzymują nośność. Opór narasta płynnie
+	# w czerwonym zakresie. Parametry dla świata w metrach, krok w sekundach.
 	rotor = wing.art == "fan"
-	# Złożony papier ma małe wychylenie. Nawet przy wciśniętym
-	# klawiszu początkujący ma czas na reakcję przed lądowaniem.
-	if wing.id == "napkin":
-		min_pitch = deg_to_rad(-7.0)
-		max_pitch = deg_to_rad(12.0)
-	vertical = 8.5 + 0.11 * wing.glide + 0.14 * state.levels[1]
-	response = 2.30 + 0.027 * wing.glide
-	var integral = response * (1.0 - exp(-length/response))
-	sink = (height + vertical*integral) / maxf(0.1,length-integral)
-	free_climb = vertical
-	stall_speed = 8.0 + minf(13.0,wing.glide*0.24)
+	wing_grade = clampf(wing.glide/55.0,0.0,1.0)
+	var incline = deg_to_rad(buffs.get("ramp",0.0))
+	var base_rise = 8.5 + 0.11 * wing.glide + 0.14 * state.levels[1]
+	vertical = base_rise + launch*sin(incline)
+	launch *= cos(incline)
 	max_speed = wing.cap * buffs.speed / 3.6
+	stall_speed = 5.3 + wing_grade*7.0
+	full_lift = 14.0 + wing_grade*15.0
+	control = 2.45 + 6.5*sqrt(wing_grade)
+	if wing.art == "kite":control *= 0.88
+	if rotor:control = 1.65 + wing_grade*1.1
+	rotor_duration = length*0.72*buffs.fuel
+	var decay = 0.58
+	var integral = (1.0-exp(-length*decay))/decay
+	sink = (height+base_rise*integral)/maxf(0.1,length-integral)
+	drag = (0.0045 + 0.031/(1.0 + 0.75*wing.glide))*buffs.get("drag",1.0)
 	volume = engine.capacity * (1.0 + state.levels[2]*0.15) * buffs.fuel
 	if loadout.id == "can":
 		volume *= 1.35
@@ -94,6 +118,8 @@ func _init(state, effects=BASE, active={}, duel=false):
 		"act":act, "impact":0.0, "over":false, "crash":0.0, "foes":goals, "next":target_idx,
 		"goal":DATA.OASIS if act==1 else 5000000, "power":0, "shade":buffs.shade, "scale_dist":rate,
 		"steering":false, "splash":0.0, "trim":0.0, "stall":false, "soft":false, "guided":false, "companions":[], "duel":duel, "active_car":car.kick>0, "mode":engine.mode, "assist":auto_aim,
+		"spins":0, "spin_flash":0.0, "speed":0.0, "cap":max_speed, "series":combo_run, "submerged":false,
+		"hud_level":buffs.get("hud",0), "drag_pct":0.0, "rotor_fuel":1.0 if rotor else 0.0,
 		"ids":[car.id,wing.id,engine.id,loadout.id],"max_charges":int(volume),"charges":int(volume) if engine.mode==3 else 0}
 	if duel:
 		f.goal = 99999999
@@ -109,7 +135,7 @@ static func retention(ratio):
 	return 0.40
 
 func impact_power():
-	return force_at(f.vx*3.6,loadout.mass,buffs.power,0 if spent else loadout.flat)
+	return force_at(f.speed*3.6,loadout.mass,buffs.power,0 if spent else loadout.flat)
 
 func _end():
 	f.over = true
@@ -120,22 +146,29 @@ func _hit(enemy):
 	last_force = f.power
 	if f.power < enemy.power:
 		f.soft = false
-		report = "%s • siła %d / %d. Brakuje %d. Dodaj balast!" % [enemy.name,f.power,enemy.power,enemy.power-f.power]
+		if f.act==1 and not combo_run:
+			chipped = f.power
+			report = "%s traci %d pkt. Do rozbicia zostało %d. Uszkodzenia zostają na kolejny lot!" % [enemy.name,f.power,enemy.power-f.power]
+		else:
+			report = "%s • siła %d / %d. Brakuje %d. Dodaj balast!" % [enemy.name,f.power,enemy.power,enemy.power-f.power]
 		_end()
 		return
 	hits += 1
 	defeated = enemy.index == 7
-	report = "%s pokonany! Siła %d / %d. Premia %d $." % [enemy.name,f.power,enemy.power,enemy.cash]
-	prizes[0] += enemy.cash
-	prizes[1] += enemy.xp
-	prizes[2] += enemy.bp
+	if combo_run:
+		report = "Seria trafień ×%d! Ostatni cel to %s." % [hits,enemy.name]
+	else:
+		report = "%s pokonany! Siła %d / %d. Premia %d $." % [enemy.name,f.power,enemy.power,enemy.cash]
+		prizes[0] += enemy.cash
+		prizes[1] += enemy.xp
+		prizes[2] += enemy.bp
 	var left = retention(float(last_force)/enemy.power)
 	f.vx *= left
-	free_climb = maxf(1.2,f.vy*left)
 	if not sliding:
-		f.vy = free_climb
-		lift_adjust = 0.0
-		f.trim = maxf(f.trim,0.0)
+		air_y = maxf(0.0,air_y*left)
+		fall = minf(-1.2,fall*left)
+		f.vy = air_y - fall
+	f.speed = Vector2(f.vx,f.vy).length()
 	guidance = 0.0
 	f.guided = false
 	if loadout.flat > 0:
@@ -167,135 +200,213 @@ func _thrust(dt, held, tapped):
 		f.boost = true
 		impulse = engine.thrust / 3.6 * burn
 
-# Ster zmienia kąt, puszczenie klawisza nie zmienia ustawienia.
-# Krótki ruch koryguje o kilka stopni. Dłuższy pozwala szybko zanurkować.
+# Ster działa na dziób. Prędkość kątowa maleje przy szybkim locie.
+# Krótkie dotknięcie klawisza służy do precyzyjnego celowania.
 func _turn_rate():
-	var equipment = 1.16 if rotor else (1.0 if wing.art=="kite" else 1.07)
-	var speed_ratio = f.vx/max_speed
-	var resistance = 1.0 - 0.25*smoothstep(0.82,1.16,speed_ratio)
-	return equipment * resistance
+	var spin = 165.0 if rotor else (142.0 if wing.art=="kite" else 151.0)
+	var ratio = f.speed/max_speed
+	return deg_to_rad(spin*clampf(1.0+1.25*(0.9-ratio),0.70,1.75))
 
 func _pitch(dt,steer,level):
 	f.steering = mouse_pitch!=null or steer!=0 or level
-	if f.steering:
-		handled = true
+	var before = f.trim
 	if level:
 		f.trim = 0.0
-		climb_in = 0.0
+		f.angle = 0.0
 		turn_time = 0.0
-		aid_delay = 1.35
+		roll_arc = 0.0
 	elif mouse_pitch != null and steer==0.0:
 		turn_time = 0.0
-		f.trim = move_toward(f.trim,clampf(mouse_pitch,min_pitch,max_pitch),deg_to_rad(78.0)*_turn_rate()*dt)
-		aid_delay = 1.35
+		var delta = angle_difference(f.trim,mouse_pitch)
+		var limit = _turn_rate()*dt
+		f.trim += clampf(delta*(1.0-exp(-dt*17.0)),-limit,limit)
+		if absf(delta) < deg_to_rad(0.6):f.trim = mouse_pitch
 	elif steer != 0.0:
-		if signf(steer) != signf(last_turn):
-			turn_time = 0.0
+		if signf(steer)!=signf(last_turn):turn_time = 0.0
 		turn_time += dt
-		var rate = lerpf(24.0,66.0,smoothstep(0.11,0.55,turn_time))*_turn_rate()
-		f.trim = clampf(f.trim+deg_to_rad(rate)*dt*steer,min_pitch,max_pitch)
-		aid_delay = 1.35
+		var rate = lerpf(deg_to_rad(49.0),_turn_rate(),smoothstep(0.085,0.34,turn_time))
+		f.trim += rate*dt*steer
 	else:
-		# Nawet naciśnięcie i puszczenie między klatkami daje małą korektę.
-		if turn_time > 0.0 and turn_time < 0.025:
-			f.trim = clampf(f.trim + deg_to_rad(0.4) * last_turn,min_pitch,max_pitch)
-		if turn_time > 0.0 and absf(f.trim) < deg_to_rad(0.24):
-			f.trim = 0.0
 		turn_time = 0.0
-		aid_delay = maxf(0.0,aid_delay-dt)
+	f.trim = wrapf(f.trim,-PI,PI)
+	if not level and not sliding and not submerged:
+		var change = angle_difference(before,f.trim)
+		# Liczymy pełny obrót od ostatniej zmiany kierunku. S nie nabija wyniku.
+		if change!=0.0:
+			if change*roll_arc < 0:roll_arc = 0.0
+			roll_arc += change
+			if absf(roll_arc)+0.00001>=TAU:
+				f.spins += 1
+				f.spin_flash = 1.15
+				roll_arc -= signf(roll_arc)*TAU
+	f.angle = lerp_angle(f.angle,f.trim,1.0-exp(-dt*22)) if time_air<0.24 and not f.steering else f.trim
 	last_turn = steer
+	aid_delay = 1.35 if f.steering else maxf(0.0,aid_delay-dt)
 
 func _guide(dt,enemy):
-	# Delikatne wsparcie początkujących wyłącznie na neutralnym sterze.
-	# Nie nadpisuje pochylenia ani prędkości pionowej pilota.
 	var correction = 0.0
-	if auto_aim and not enemy.is_empty() and f.x<enemy.x and aid_delay<=0.0 and absf(f.trim)<0.001:
-		var eta = (enemy.x-f.x)/maxf(1.0,f.vx)
+	if auto_aim and not enemy.is_empty() and f.x<enemy.x and f.vx>0 and aid_delay<=0.0 and absf(f.trim)<0.001:
+		var eta = (enemy.x-f.x)/f.vx
 		if eta<5.0 and f.y>enemy.h*0.65:
 			var need = (enemy.h*0.53-f.y)/maxf(0.23,eta)
-			correction = clampf(need-free_climb,-f.vx*0.52,0.0)
+			correction = clampf(need-(air_y-fall),-f.vx*0.52,0.0)
 	guidance = lerpf(guidance,correction,1.0-exp(-dt/0.18))
-	if aid_delay>0.0 or absf(f.trim)>0.001:
-		guidance=0.0
+	if aid_delay>0.0 or absf(f.trim)>0.001:guidance=0.0
 	f.guided = guidance < -0.5
 
 func _glide(dt,enemy,held,tapped):
 	impulse = 0.0
 	_thrust(dt,held,tapped)
-	var pitch = sin(f.trim)
-	var up = maxf(0.0,pitch)
-	var dive = maxf(0.0,-pitch)
-	# Ciąg biegnie wzdłuż dzioba. Wznoszenie zużywa rozpęd, nurkowanie go oddaje.
-	f.vx += impulse*cos(f.trim)
-	free_climb += impulse*(0.075 + 0.58*pitch)
-	var drag = (0.008 + 0.022*pitch*pitch) * f.vx + 0.34*maxf(0.0,f.vx-max_speed)
-	var climb_cost = lerpf(3.55,9.3,smoothstep(0.035,0.64,up)) * (0.74 if rotor else 1.0)
-	var recovery = maxf(0.0,stall_speed*1.04-f.vx)*1.95
-	var gain = dive*5.7 - up*climb_cost*smoothstep(0.55,1.05,f.vx/stall_speed) + recovery
-	f.vx = clampf(f.vx+(gain-drag)*dt,2.0,max_speed*1.16)
-	var lift = smoothstep(0.52,1.19,f.vx/stall_speed)
-	f.stall = f.vx<stall_speed and f.trim>deg_to_rad(6.0)
-	var airflow = clampf(pow(0.72*max_speed/maxf(2.0,f.vx),0.40),0.70,1.85)
-	var falling = sink*airflow + (1.0-lift)*6.0
-	free_climb = lerpf(free_climb,-falling,1.0-exp(-dt/response))
-	var climb = up * lift * (1.13 if rotor else 0.91)
-	var aim = clampf((climb-dive*1.08)*f.vx,-70.0,46.0)
-	lift_adjust = lerpf(lift_adjust,aim,1.0-exp(-dt/0.34))
+	boosted = boosted or f.boost
+	var nose = Vector2.from_angle(f.trim)
+	var velocity = Vector2(f.vx,air_y)
+	# Dopalacz dodaje pęd w osi maszyny, nawet przy locie do tyłu.
+	impulse *= buffs.get("thrust",1.0) * (1.0-0.15*maxf(0.0,nose.y))
+	velocity += nose*impulse
+	var speed = velocity.length()
+	var heading = velocity.angle()
+	var slip = angle_difference(heading,f.trim)
+	var pitch = asin(clampf(nose.y,-1.0,1.0))
+	# Opór w czerwonym polu narasta z nadmiarem prędkości. Zapas ciągu
+	# pozwala na chwilę przekroczyć prędkość znamionową skrzydła.
+	var red = maxf(0.0,speed/max_speed-1.0)
+	var loss = drag + 1.62*minf(5.0,red)*buffs.get("redzone",1.0)
+	var turn_loss = 0.12*(1.0-cos(slip))
+	var climbing = maxf(0.0,pitch/1.484)
+	var diving = maxf(0.0,-pitch/1.484)
+	var climb_drag = climbing*(0.77 if rotor else 1.02)*lerpf(0.34,1.0,smoothstep(0.04,0.44,climbing))
+	# Trzymanie nosa pionowo nie odbiera całej siły rakiecie.
+	if f.boost and impulse>0:climb_drag *= 0.15
+	var resistance = loss + turn_loss + climb_drag
+	f.drag_pct = 100.0*(1.0-exp(-resistance))
+	speed *= exp(-dt*resistance)
+	speed += diving*(8.2 + 0.26*maxf(0.0,fall))*dt
+	# W szybkim obrocie maszyna zachowuje rozpęd. Po puszczeniu
+	# steru skrzydło przejmuje strugę i łapie kierunek dzioba.
+	var roll_rate = absf(last_turn)*smoothstep(0.12,0.33,turn_time)
+	var coupling = control*lerpf(1.0,0.045,roll_rate)
+	heading += slip*(1.0-exp(-dt*coupling))
+	velocity = Vector2.from_angle(heading)*speed
+	# Odwzorowanie krzywej nośności oryginalnego wskaźnika. Nawet przy
+	# umiarkowanym nadmiarze prędkości skrzydło odzyskuje część nośności.
+	var t = sqrt(clampf((speed-stall_speed)/(full_lift-stall_speed),0,1))
+	var lift = clampf(t*(1.845-t*(0.697+0.148*t)),0.0,1.0)
+	var gravity = buffs.get("gravity",1.0)
+	var gravity_pull = lerpf(7.26,sink*0.58,lift)*gravity
+	if rotor:
+		# Wirnik unosi maszynę prostopadle do skrzydła. Po wyczerpaniu
+		# własnego zasilania wyhamowuje jeszcze przez 1,4 sekundy.
+		f.rotor_fuel = maxf(0.0,1.0-time_air/rotor_duration)
+		var prop = 1.0-smoothstep(rotor_duration,rotor_duration+1.4,time_air)
+		velocity.x -= nose.y*1.9*prop*dt
+		gravity_pull = lerpf(gravity_pull,0.58*sink*gravity+1.9*(1.0-nose.x),prop)
+		lift = maxf(lift,prop)
+	fall *= exp(-dt*(0.085+0.495*lift))
+	fall += dt*gravity_pull
+	if impulse>0.0 and absf(pitch)<0.17:
+		fall -= impulse*0.125
+	f.vx = velocity.x
+	air_y = velocity.y
+	f.stall = lift<0.44 and fall>1.0 and not f.boost
 	_guide(dt,enemy)
-	f.vy = free_climb + lift_adjust + guidance
-	var glide_angle = atan2(free_climb+guidance,maxf(2.0,f.vx))
-	# Dziób podąża za sterem szybciej niż tor lotu. W czasie swobodnego
-	# szybowania nie musi wskazywać kierunku opadania maszyny.
-	climb_in = minf(climb_in,1.0-smoothstep(0.12,2.0,time_air))
-	var attitude = glide_angle if f.stall else climb_in*maxf(0.0,glide_angle)
-	if f.guided:
-		attitude = minf(0.0,glide_angle)
-	var nose = clampf(f.trim*lift + attitude,-1.23,1.11)
-	f.angle = lerp_angle(f.angle,nose,1.0-exp(-dt/0.095))
-	f.y += f.vy * dt
+	f.vy = air_y - fall + guidance
+	f.y += f.vy*dt
+	if f.vy<0.0:
+		dive += -f.vy*dt
+		max_dive = maxf(max_dive,dive)
+	else:
+		dive = 0.0
+	if cos(f.angle)<0:
+		inverted_time += dt
+		max_inverted = maxf(max_inverted,inverted_time)
+	else:
+		inverted_time = 0.0
+
+func _bounce(jump,retained):
+	f.vx *= retained
+	f.vy = jump
+	air_y = 0.0
+	fall = -jump
+	guidance = 0.0
+	f.trim = 0.0
+	f.angle = 0.0
+	f.y = 0.06
+	f.stall = false
+	roll_arc = 0.0
 
 func _touch_down():
 	f.y = 0.0
-	# Dwa płaskie odbicia od wody za świadome wyprowadzenie maszyny z nurkowania.
 	var water = (f.act == 1 and f.x>2120.0 and f.x<3890.0) or (f.act==2 and f.foes.is_empty() and f.x/f.goal<0.52)
-	if water and handled and skip_count<2 and f.vx>=25.0 and absf(f.trim)<deg_to_rad(8) and f.vy>=-0.20*f.vx:
-		skip_count+=1
-		free_climb = clampf(-f.vy*0.72+f.vx*0.047,2.4,6.0)
-		lift_adjust = 0.0
-		f.vy = free_climb
-		f.vx *= 0.85
+	var incidence = rad_to_deg(atan2(-f.vy,absf(f.vx)))
+	if water:
 		f.splash = 0.65
-		f.trim = 0.0
-		handled = false
-		return
+		if skip_count < 3 + buffs.get("bounce",0) and absf(f.vx)>=18.0 and incidence<=17.0 and absf(f.trim)<=deg_to_rad(18.0):
+			skip_count+=1
+			_bounce(clampf(-f.vy*0.85+absf(f.vx)*0.07,2.4,11.0),0.85)
+			return
 	if loadout.id=="spring" and not sprung:
 		sprung = true
-		free_climb = clampf(-f.vy*0.72,4.0,10.0)
-		lift_adjust = 0.0
-		f.vy = free_climb
-		f.vx *= 0.82
-		f.trim = 0.0
+		_bounce(clampf(-f.vy*0.72,4.0,12.0),0.82)
 		return
-	if f.vy < -maxf(8.0,0.43*f.vx) or f.trim < deg_to_rad(-25.0):
+	if water:
+		submerged = true
+		f.submerged = true
+		f.boost = false
+		f.stall = false
+		return
+	if incidence>36.0 or absf(f.trim)>deg_to_rad(38.0):
 		report = "Dziób w piachu. Przed lądowaniem wyrównaj lot klawiszem S."
 		_end()
 		return
 	sliding = true
 	f.soft = true
 	f.stall = false
-	coast = f.vx
-	touchdown = time_air
+	coast = absf(f.vx)
 	f.vy = 0.0
+	fall = 0.0
+	air_y = 0.0
 	f.trim = 0.0
 	f.boost = false
+	roll_arc = 0.0
+
+func _underwater(dt):
+	water_time += dt
+	var resistance = exp(-dt*(3.25/maxf(1.0,loadout.mass)))
+	f.vx *= resistance
+	f.vy = f.vy*resistance + dt*13.0
+	f.y += f.vy*dt
+	f.angle = lerp_angle(f.angle,PI*0.5,1.0-exp(-dt*2.15))
+	depth = maxf(depth,-f.y)
+	if f.y>=0.0 or water_time>3.5:
+		f.y = 0.0
+		if depth<0.1:
+			report = "Wodowanie. Do odbicia potrzebujesz co najmniej 65 km/h i płaskiego podejścia."
+		else:
+			report = "Nurkowanie na %s m. Po wodzie odbijesz się przy kącie do 17°." % ("%.1f" % depth).replace(".",",")
+		_end()
+
+func _slide(dt,steer,held,level):
+	skid_time += dt
+	f.vx = move_toward(f.vx*exp(-dt*0.55),0.0,dt*maxf(6.7,coast*0.54))
+	f.angle = lerp_angle(f.angle,0.0,1.0-exp(-dt*9.0))
+	# Na płaskim lądowaniu można raz jeszcze oderwać się od ziemi,
+	# wykorzystując zachowaną prędkość, zanim poślizg wytraci pęd.
+	if not level and (steer>0 or (mouse_pitch!=null and mouse_pitch>0.1)) and f.vx>maxf(10.0,stall_speed*1.5):
+		sliding = false
+		f.soft = false
+		_bounce(clampf(f.vx*0.18,2.5,8.0),0.78)
+		f.trim = deg_to_rad(8.0)
+		f.angle = f.trim
+	elif absf(f.vx)<=0.1:
+		_end()
 
 func step(dt, steer=0.0, held=false, tapped=false, kick=false, level=false):
 	if f.over:
 		f.crash += dt
 		return
 	f.t += dt
-	f.splash = maxf(0.0,f.splash-dt)
-	f.impact = maxf(0.0,f.impact-dt)
+	for key in ["splash","impact","spin_flash"]:
+		f[key] = maxf(0.0,f[key]-dt)
 	if f.ramp < 1:
 		f.ramp = minf(1.0,f.t/1.45)
 		if kick and f.ramp >= 0.68 and car.kick > 0:
@@ -304,30 +415,34 @@ func step(dt, steer=0.0, held=false, tapped=false, kick=false, level=false):
 		f.vx = (launch + (car.kick * buffs.speed / 3.6 if kicked else 0.0)) * f.ramp
 		f.angle = lerpf(-0.25,0.26,pow(f.ramp,4))
 		if f.ramp >= 1.0:
+			fall = -vertical
 			f.vy = vertical
 			f.angle = atan2(f.vy,f.vx)
+		f.speed = Vector2(f.vx,f.vy).length()
 		f.power = impact_power()
 		altitude = f.start_h
-		peak = f.vx * 3.6
+		peak = f.speed * 3.6
 		return
 	time_air += dt
 	var previous = f.x
 	var enemy = f.foes[f.next] if f.next < f.foes.size() else {}
-	if sliding:
-		f.vx = maxf(0.0,f.vx-dt*maxf(7.0,coast*0.93))
-		f.angle = lerp_angle(f.angle,0.0,1.0-exp(-dt*9.0))
-		if f.vx<=0.1:
-			_end()
+	if submerged:
+		_underwater(dt)
+	elif sliding:
+		_slide(dt,steer,held,level)
 	else:
 		_pitch(dt,steer,level)
 		_glide(dt,enemy,held,tapped)
-		if f.y<=0.0:
-			_touch_down()
-	f.x += f.vx * dt * f.scale_dist
-	peak = maxf(peak,f.vx*3.6)
+		if f.y<=0.0:_touch_down()
+	var advance = f.vx*dt
+	f.x += advance*f.scale_dist
+	if advance<0.0:backwards -= advance
+	if not sliding and not submerged and f.y>0.0 and f.y<=5.0:near_ground += absf(advance)
+	f.speed = Vector2(f.vx,f.vy).length()
+	peak = maxf(peak,f.speed*3.6)
 	altitude = maxf(altitude,f.y)
 	f.power = impact_power()
-	if not enemy.is_empty() and previous < enemy.x and f.x >= enemy.x:
+	if not f.over and not submerged and not enemy.is_empty() and ((previous < enemy.x and f.x >= enemy.x) or (previous > enemy.x and f.x <= enemy.x)):
 		if f.y <= enemy.h:
 			_hit(enemy)
 		else:
@@ -344,13 +459,15 @@ func step(dt, steer=0.0, held=false, tapped=false, kick=false, level=false):
 		_end()
 
 func results():
-	var raw = f.x / f.scale_dist
+	var raw = maxf(0.0,f.x / f.scale_dist)
 	var payout = [floori(raw*0.32+maxf(0.0,raw-1000.0)*0.20),floori(altitude),floori(time_air),floori(peak*0.14)]
 	for i in range(4):
 		payout[i] = floori(payout[i]*buffs.pay)
 	var coins = payout[0]+payout[1]+payout[2]+payout[3]+prizes[0]
 	var exp = maxi(3,floori(raw/13.0 + time_air*0.8)) + prizes[1]
-	return {"distance":floori(f.x),"altitude":floori(altitude),"duration":snappedf(time_air,0.1),
-		"airborne":touchdown if sliding else time_air,"speed":floori(peak),"message":report,"cash":coins,"xp":exp,"bp":prizes[2],"hits":hits,
+	return {"distance":maxi(0,floori(f.x)),"altitude":floori(altitude),"duration":snappedf(time_air,0.1),
+		"combo":hits,"spins":f.spins,"skips":skip_count,"depth":depth,"inverted":max_inverted,"backwards":backwards,
+		"near_ground":near_ground,"max_dive":max_dive,"boosted":boosted,"kicked":kicked,"soft":f.soft,
+		"damage":chipped,"series":combo_run,"airborne":time_air-skid_time-water_time,"speed":floori(peak),"message":report,"cash":coins,"xp":exp,"bp":prizes[2],"hits":0 if combo_run else hits,
 		"fuel":f.fuel,"won":finish,"boss":defeated,"pays":payout,"new_record":f.x>=floorf(f.record)+1,
 		"raw":raw,"normal":f.scale_dist==1.0,"impact":last_force}

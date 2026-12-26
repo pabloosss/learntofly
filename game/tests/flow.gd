@@ -48,12 +48,12 @@ func run():
 	u.start()
 	check(u.page=="ready","Brak planu")
 	fly()
-	check(u.page=="results" and u.s.day==2 and u.s.cash==66 and u.s.bp==10,"Pierwsza wypłata")
+	check(u.page=="results" and u.s.day==2 and u.s.cash==91 and u.result.challenge_cash==30 and u.s.bp==10,"Pierwsza wypłata")
 	u.after_results()
 	u.equip(0,1)
 	u.equip(0,0)
 	u.equip(0,1)
-	check(u.s.cash==31 and u.gear(0).id=="box","Ponowna zapłata za własny pojazd")
+	check(u.s.cash==56 and u.gear(0).id=="box","Ponowna zapłata za własny pojazd")
 	u.go("work")
 	var before=u.s.duplicate(true)
 	u.duo=1
@@ -62,7 +62,7 @@ func run():
 	fly()
 	check(u.page=="results" and u.s==before and u.first.distance==u.result.distance,"Pojedynek")
 	u.after_results()
-	for screen in ["team","work","settings","reset","bonus","help","challenges","player","relics","work"]:
+	for screen in ["team","work","settings","reset","bonus","help","challenges","medals","player","relics","work"]:
 		u.go(screen)
 		await process_frame
 	u.s.levels=[10,10,10]
@@ -104,5 +104,5 @@ func run():
 	check(u._valid(data) and data==u.s and not u._valid({"version":1}),"Format zapisu")
 	u.queue_free()
 	await process_frame
-	if errors==0:print("PASS  •  pierwsza gra, zakupy, 20 stron katalogu, pojedynek, oba finały i zapis")
+	if errors==0:print("PASS  •  pierwsza gra, zakupy, 24 strony katalogu, pojedynek, oba finały i zapis")
 	quit(1 if errors>0 else 0)

@@ -334,7 +334,7 @@ func _read(buffer: PackedByteArray, channel: int) -> void:
 		var a = buffer.decode_float(12)
 		if not is_finite(x) or not is_finite(y) or not is_finite(a):
 			return
-		if x < 0 or x > 10000000 or y < -50 or y > 200000 or absf(a) > TAU or buffer[16] > 101:
+		if x < -10000000 or x > 10000000 or y < -50 or y > 200000 or absf(a) > TAU or buffer[16] > 101:
 			return
 		_target = {"x": x, "y": maxf(0.0,y), "angle": a, "fuel": int(buffer[16])}
 		return
@@ -462,7 +462,7 @@ func tick(_u, f: Dictionary, dt: float) -> void:
 	_sent_time = fmod(_sent_time, INTERVAL)
 	var packet = PackedByteArray([75, 67, 1, POSITION])
 	packet.resize(17)
-	packet.encode_float(4, maxf(float(f.x), 0.0))
+	packet.encode_float(4, float(f.x))
 	packet.encode_float(8, float(f.y))
 	packet.encode_float(12, float(f.angle))
 	packet[16] = clampi(roundi(f.fuel*100),0,100) if f.mode != 0 else 101

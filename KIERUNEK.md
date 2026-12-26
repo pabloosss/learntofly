@@ -25,7 +25,7 @@ Każdy dzień to jedna próba z tej samej farmy. Kamera śledzi lot w prawo. Kol
 | Pustynia | Faraon Piachu | Wydmy i piramidy |
 | Tropikalna oaza | Meta | Palmy i plaża pełna bocianów |
 
-Gracz może przelecieć nad przeciwnikiem. Taki manewr liczy się do rekordu dystansu, ale cel pozostaje na liście. Pokonane przeszkody znikają na stałe z bieżącej kampanii. Do finału potrzebne są komplet pokonanych przeciwników i dotarcie do oazy. Pierwszą wyprawę da się ukończyć solo, bez reliktów, zakupów na rynku i ulepszeń z Aktu II.
+Gracz może przelecieć nad przeciwnikiem. Taki manewr liczy się do rekordu dystansu, ale cel pozostaje na liście. Słabsze uderzenia stopniowo osłabiają przeciwnika, a pokonane przeszkody znikają na stałe z bieżącej kampanii. W trybie Seria można ponownie zaatakować wszystkie siedem celów. Do finału potrzebne są komplet pokonanych przeciwników i dotarcie do oazy. Pierwszą wyprawę da się ukończyć solo, bez reliktów, zakupów na rynku i ulepszeń z Aktu II.
 
 Od pierwszego lotu gracz zdobywa EXP, rozwija poziom i stałe statystyki. Już w Akcie I ma mieć dostęp do rozgrywki ze znajomymi i ekwipunku Steam.
 
@@ -43,8 +43,8 @@ Od pierwszego lotu gracz zdobywa EXP, rozwija poziom i stałe statystyki. Już w
 ### Sterowanie w locie
 
 - **Spacja** otwiera plan z warsztatu i rozpoczyna próbę z planszy. W ustawieniach można pominąć plan w grze solo. Samo otwarcie planszy nie zużywa dnia.
-- **A lub ←** podnosi dziób. **D lub →** opuszcza dziób. Krótkie naciśnięcie daje małą poprawkę, dłuższe przyspiesza obrót. Po puszczeniu zostaje wybrany kąt. **S** poziomuje dziób. W aktywnych pojazdach **E** na końcu rampy daje dodatkowe przyspieszenie.
-- **Lewy przycisk myszy** pozwala wskazać kierunek przed dziobem, a prawy wyrównuje lot. Sterowanie z klawiatury od razu przejmuje kontrolę.
+- **A lub ←** podnosi dziób. **D lub →** opuszcza dziób. Krótkie naciśnięcie daje małą poprawkę, dłuższe przyspiesza obrót i pozwala wykonać pełne 360° nawet na pierwszych skrzydłach. Po puszczeniu zostaje wybrany kąt. **S** poziomuje dziób. W aktywnych pojazdach **E** na końcu rampy daje dodatkowe przyspieszenie.
+- **Lewy przycisk myszy** pozwala wskazać dowolny kierunek wokół kurczaka, a prawy wyrównuje lot. Sterowanie z klawiatury od razu przejmuje kontrolę.
 - **Spacja w powietrzu** uruchamia wybrany dopalacz. Zależnie od modelu gracz dozuje ciąg, odpala cały zapas lub wykorzystuje pojedynczy impuls.
 - **Esc** zamyka bieżącą kartkę. Podczas lotu otwiera pauzę w grze solo. W sesji sieciowej otwarcie opcji nie zatrzymuje innych graczy.
 
@@ -62,7 +62,7 @@ Kurczak mruga i ugina nogi przed startem. W rozbiegu grzebień zostaje w tyle. T
 
 Bliskie drzewa, płoty, warstwy chmur i gwiazdy przesuwają się w różnym tempie. Smugi reagują na prędkość poziomą i pionową. Ślad za skrzydłami pokazuje przebytą drogę, również po zmianie kąta. Na dużej wysokości kamera nadal przesuwa się w pionie. Ziemia znika z kadru, a podczas nurkowania wraca w odwrotnej kolejności.
 
-Na podejściu widoczny jest okrągły portret aktywnego przeciwnika z odliczaniem metrów. Gracz widzi swoją siłę, próg przeciwnika i maksymalną wysokość uderzenia. Zielona obwódka oznacza gotowość do trafienia. Jeśli gracz przeleci za wysoko, ostrzeżenie znika po krótkim komunikacie.
+Na podejściu okrągły portret przeciwnika z odliczaniem metrów przesuwa się u dołu ekranu. Na ostatnich metrach znajduje się dokładnie pod celem. Gracz widzi swoją siłę, próg przeciwnika i maksymalną wysokość uderzenia. Zielona obwódka oznacza gotowość do trafienia. Jeśli gracz przeleci za wysoko, ostrzeżenie znika po krótkim komunikacie.
 
 W obu aktach można wzlecieć na wysokość 1 000 m. W tej skali zaczyna się kosmos. Pierwszy taki lot daje 50 PB. Dalsza trasa i cele kampanii pozostają aktywne. Do oazy i na Antarktydę można lecieć również po powrocie z kosmosu.
 

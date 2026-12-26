@@ -42,14 +42,15 @@ func _height_and_approach():
 	for frame in 2000:
 		farm.step(DT,0.0,true)
 		if farm.f.over:break
-	check(farm.hits==1 and farm.last_force==102,"Piąty lot i uderzenie w Pana Słomę")
+	check(farm.hits==1 and farm.last_force==96,"Piąty lot i uderzenie w Pana Słomę")
 	var space=Sim.new({"act":1,"gear":[3,14,12,11],"levels":[3,4,8],"record":5800,"cleared":6})
 	var dive=false
 	var level=false
 	for frame in 11000:
-		if space.f.y>=1010.0:dive=true
-		if dive and space.f.y<=150:level=true
-		space.step(DT,0.0 if level else (-1.0 if dive else 1.0),true,false,false,level)
+		if space.f.y>=1020.0:dive=true
+		if dive and space.f.y<=160:level=true
+		space.mouse_pitch=null if level else deg_to_rad(-55 if dive else 52)
+		space.step(DT,0.0,true,false,false,level)
 		if space.f.over:break
 	var results=space.results()
 	check(results.altitude>=1000 and results.hits==1 and results.won,"Powrót z kosmosu, trafienie Faraona i meta")
@@ -69,69 +70,122 @@ func _initialize():
 	check(idle.f.over and idle.f.soft, "Swobodny lot kończy się miękkim lądowaniem")
 	check(base.airborne > 7.0 and base.airborne < 9.0, "Czas szybowania na starcie")
 	check(base.duration - base.airborne > 0.8, "Osobny czas ślizgu")
-	check(base.distance >= 115 and base.distance <= 135, "Dystans pierwszego lotu")
+	check(base.distance >= 105 and base.distance <= 115, "Dystans pierwszego lotu")
 	check(base.distance < idle.f.foes[0].x - Workshop.DISCOVERY_RANGE, "Zbyt wczesne odkrycie przeciwnika")
 
-	var up = launch()
-	var down = launch()
-	fly(up, 12, 1.0)
-	fly(down, 12, -1.0)
-	var selected = up.f.trim
-	fly(up, 50)
-	fly(down, 50)
-	check(is_equal_approx(selected, up.f.trim) and absf(rad_to_deg(selected)-5.0)<0.4, "Utrzymanie kąta po puszczeniu A")
-	check(up.f.y > down.f.y and up.f.vx < down.f.vx, "Wymiana wysokości na prędkość")
-	fly(up, 1000)
-	fly(down, 1000)
-	check(up.f.over and up.results().distance > base.distance + 10, "Delikatne wznoszenie wydłuża lot")
-	check(down.results().distance < base.distance, "Nurkowanie skraca pierwszy lot")
-	var tap = launch()
-	fly(tap, 1, 1.0)
-	fly(tap, 1)
-	check(tap.f.trim > deg_to_rad(0.5), "Bardzo krótki ruch ginie pomiędzy klatkami")
-
-	var aim = launch()
-	aim.mouse_pitch = deg_to_rad(11.0)
-	fly(aim, 30)
-	aim.mouse_pitch = null
-	fly(aim, 12)
-	check(is_equal_approx(rad_to_deg(aim.f.trim), 11.0), "Kąt wybrany myszą")
-	aim.step(DT, 0.0, false, false, false, true)
-	check(is_zero_approx(aim.f.trim), "S lub prawy przycisk wyrównuje lot")
-	var begin = launch()
-	fly(begin, 1000, -1.0)
-	check(begin.results().airborne > 4.0 and begin.f.soft, "D na papierowym skrzydle kończy lot zbyt wcześnie")
-	var hard = launch(1)
-	fly(hard, 45, -1.0)
-	fly(hard, 180)
-	check(hard.f.over and not hard.f.soft and not hard.report.is_empty(), "Strome uderzenie")
-	var recovery = launch(1)
-	fly(recovery, 120, 1.0)
-	check(recovery.f.stall, "Przeciągnięcie po długim wznoszeniu")
-	recovery.step(DT, 0.0, false, false, false, true)
-	fly(recovery, 120)
-	check(not recovery.f.stall and recovery.f.vx > recovery.stall_speed, "Odzyskanie prędkości po wyrównaniu")
-
-	var near = launch()
-	near.f.x = 340.0
-	near.f.y = 25.0
-	fly(near, 20)
-	check(near.f.guided, "Asysta w pobliżu przeszkody")
-	fly(near, 12, 1.0)
-	fly(near, 90)
-	check(not near.f.guided and is_zero_approx(near.guidance), "Asysta nadpisuje ręczny ster")
-	var rotor = launch(3)
-	fly(rotor, 12, 1.0)
-	check(rotor.f.trim > selected, "Reakcja wirnika na ster")
-	var skip = launch()
-	skip.f.x = 2300.0
-	for i in 3:
-		skip.f.y = 0.01
-		skip.f.vx = 30.0
-		skip.free_climb = -2.0
-		skip.step(DT, 0.0, false, false, false, true)
-		if i<2:
-			check(skip.f.vy>0 and not skip.sliding and skip.f.splash>0, "Odbicie od wody")
-	check(skip.skip_count == 2 and skip.sliding, "Maksymalnie dwa odbicia")
-	print("Próba lotu • bez sterowania %d m / %.2f s • krótko A %d m / %.2f s • krótko D %d m • błędy %d" % [base.distance,base.airborne,up.results().distance,up.results().airborne,down.results().distance,failures])
+	_controls(base)
+	_sea_and_reverse()
+	_marker()
+	print("Lot bez sterowania %d m / %.2f s  •  błędy %d" % [base.distance,base.airborne,failures])
 	quit(1 if failures else 0)
+
+func _controls(base):
+	for direction in [1,-1]:
+		var loop=launch()
+		var upside=false
+		for i in 200:
+			loop.step(DT,direction)
+			if absf(loop.f.angle)>deg_to_rad(170):
+				upside=true
+				check(loop.f.vx>0,"Podczas obrotu maszyna ma zachować pęd")
+			if loop.f.spins>0:break
+		check(upside and loop.f.spins==1 and loop.time_air<2.5,"Obrót na początkowym sprzęcie")
+		print("Obrót %d° w %.2f s" % [360*direction,loop.time_air])
+		loop.step(DT,0,false,false,false,true)
+		fly(loop,1000)
+		check(loop.f.soft and loop.f.spins==1 and loop.f.over,"Lądowanie po wyrównaniu")
+	var two=launch()
+	for i in 320:
+		two.step(DT,1.0)
+		if two.f.spins==2:break
+	check(two.f.spins==2,"Dwa pełne obroty bez puszczania klawisza")
+	var partial=launch()
+	fly(partial,70,1.0)
+	partial.step(DT,0,false,false,false,true)
+	check(partial.f.spins==0 and is_zero_approx(partial.roll_arc),"Wyrównanie nie zalicza sztucznego obrotu")
+	var tap=launch()
+	fly(tap,4,1.0)
+	var selected=tap.f.trim
+	fly(tap,50)
+	check(is_equal_approx(tap.f.trim,selected) and absf(rad_to_deg(selected)-3.27)<0.2,"Krótka korekta steru i utrzymanie kąta")
+	fly(tap,1000)
+	check(tap.results().distance>base.distance+6,"Płaski lot ma wydłużać zasięg")
+	var aim=launch()
+	aim.mouse_pitch=deg_to_rad(11)
+	fly(aim,30)
+	aim.mouse_pitch=null
+	fly(aim,12)
+	check(is_equal_approx(rad_to_deg(aim.f.trim),11.0),"Kąt wybrany myszą")
+	aim.step(DT,0,false,false,false,true)
+	check(is_zero_approx(aim.f.trim),"S lub prawy przycisk wyrównuje lot")
+	aim.f.trim=deg_to_rad(179)
+	aim.mouse_pitch=deg_to_rad(-175)
+	aim.step(DT)
+	check(aim.f.trim<0 and aim.f.trim<deg_to_rad(-174),"Kursor wybiera krótszą drogę przez 180°")
+	var hard=launch()
+	hard.mouse_pitch=deg_to_rad(-55)
+	fly(hard,500)
+	check(hard.f.over and not hard.f.soft and not hard.report.is_empty(),"Strome uderzenie")
+	var slow=launch()
+	slow.mouse_pitch=deg_to_rad(55)
+	for i in 300:
+		slow.step(DT)
+		if slow.f.stall:break
+	check(slow.f.stall and slow.f.y>0,"Przeciągnięcie przy utracie prędkości")
+	var near=launch()
+	near.f.x=340.0
+	near.f.y=25.0
+	fly(near,20)
+	check(near.f.guided,"Asysta w pobliżu przeszkody")
+	fly(near,12,1.0)
+	fly(near,40)
+	check(not near.f.guided and is_zero_approx(near.guidance),"Asysta nadpisuje ręczny ster")
+	var fast=launch()
+	fast.f.vx=fast.max_speed*1.35
+	var v=fast.f.vx
+	fast.step(DT)
+	check(fast.f.vx>fast.max_speed and fast.f.vx<v and fast.f.drag_pct>20,"Opór ponad limitem bez obcięcia prędkości")
+
+func _sea_and_reverse():
+	for kind in ["skip","dive","backwards"]:
+		var cfg={"act":1,"gear":[11,17,16,11],"levels":[10,10,10],"record":0,"cleared":7}
+		if kind=="backwards":
+			cfg.gear=[1,2,13,0]
+			cfg.levels=[1,4,0]
+		var run=Sim.new(cfg)
+		for frame in 11000:
+			var level=false
+			if kind=="skip":
+				level=run.f.x<=2250 or run.skip_count>=2
+				run.mouse_pitch=null if level else deg_to_rad(-8)
+			elif kind=="dive" and run.f.x>2050:run.mouse_pitch=deg_to_rad(-65)
+			elif kind=="backwards":run.mouse_pitch=deg_to_rad(177)
+			run.step(DT,0,kind!="backwards" or run.time_air>1,false,false,level)
+			if run.f.over:break
+		var r=run.results()
+		check(run.f.over,"Nieukończona próba "+kind)
+		match kind:
+			"skip":check(r.skips==2 and r.won,"Dwa odbicia od fal i powrót na trasę")
+			"dive":check(r.depth>=10 and r.skips==0 and run.f.y==0,"Zanurzenie i wypłynięcie")
+			"backwards":check(r.backwards>150 and r.distance==0,"Sterowanie i naliczanie lotu wstecz")
+
+func _marker():
+	var view=preload("res://FlightView.gd").new()
+	view.f={x=400.0}
+	var errors=0
+	for zoom in [0.0,0.2,0.5,0.9,1.0]:
+		view.origin=543.0-zoom*187
+		view.scale_x=34.0-zoom*8
+		for scale_dist in [1.0,1.4]:
+			view.dist_scale=scale_dist
+			view.warning_range=clampf((13+zoom*94)*5,110,540)
+			var last=0.0
+			for i in range(-5400,5401):
+				var d=i/10.0
+				var pin=view._pin_position(view.f.x+d)
+				if pin.x<last-.0001 or pin.x>1208.0 or pin.x<72.0 or pin.y>730 or pin.y<525:errors+=1
+				if pin.distance_to(Vector2(914,724))<57+67 or pin.distance_to(Vector2(1184,722))<89+67:errors+=1
+				if absf(d)<=4.0 and absf(view._target_x(view.f.x+d)-pin.x)>0.001:errors+=1
+				last=pin.x
+	check(errors==0,"Portret ucieka od celu lub zasłania przyrządy")
+	view.free()

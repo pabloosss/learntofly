@@ -4,6 +4,7 @@ extends SceneTree
 ## fizykę, progi i nagrody co gra. Lista określa kolejność, dzień zależy od salda.
 const DATA = preload("res://Data.gd")
 const SIM = preload("res://Sim.gd")
+const PROGRESS = preload("res://Progression.gd")
 const STEP = 1.0 / 60.0
 const UPGRADES = ["długość", "wysokość", "paliwo"]
 const PLAN = [
@@ -32,8 +33,8 @@ func _initialize() -> void:
 		if direction != 0:
 			label = "Spacja, %s przez %.2f s, S po %.2f s" % ["A" if direction > 0 else "D", INPUT_FRAMES * STEP, LEVEL_FRAME * STEP]
 		print("%s  •  pełna trasa w %d dni" % [label.replace(".", ","), days])
-		if days < 30 or days > 42:
-			push_warning("Wynik poza planowanym zakresem 30–42 dni. Sprawdź najdłuższe przestoje.")
+		if days < 25 or days > 42:
+			push_warning("Wynik poza planowanym zakresem 25–42 dni. Sprawdź najdłuższe przestoje.")
 	print("PASS  •  Akt I, gotówka i siła uderzeń")
 	quit(0)
 
@@ -56,7 +57,10 @@ func _fail(reason: String) -> int:
 	return 0
 
 func _campaign(direction: int, verbose: bool) -> int:
-	var state = {"act":1, "gear":[0,0,0,0], "levels":[0,0,0], "cash":0, "record":0, "cleared":0, "assist":true}
+	var state = {"act":1, "gear":[0,0,0,0], "levels":[0,0,0], "cash":0, "record":0, "cleared":0, "assist":true,
+		"day":1,"best":[0,0,0,0],"badges":[],"bonus":[],"bp":0,"polar":0,"damage":0,"finished":false}
+	var logbook = PROGRESS.new()
+	logbook.setup(state)
 	var earned = 0
 	var spent = 0
 	var next = 0
@@ -105,7 +109,7 @@ func _campaign(direction: int, verbose: bool) -> int:
 			if flying:
 				air_frames += 1
 			if sim.f.next > before:
-				var target: Dictionary = DATA.FOES[before]
+				var target: Dictionary = sim.f.foes[before]
 				if sim.last_force < target.power or before != state.cleared + hits:
 					return _fail("Błędnie zaliczony cel %s." % target.name)
 				if first_hit == 0:
@@ -124,9 +128,14 @@ func _campaign(direction: int, verbose: bool) -> int:
 			base += amount
 		if r.hits != hits or r.cash != base + reward:
 			return _fail("Dzień %d. Nie zgadzają się trafienia lub wypłata." % day)
+		if r.hits>0:state.damage=0
+		state.damage+=r.damage
+		state.cleared+=r.hits
+		logbook.award(state,r)
+		state.day+=1
+		state.bp+=r.bp
 		state.cash += r.cash
 		earned += r.cash
-		state.cleared += hits
 		state.record = maxi(state.record, r.distance)
 		if verbose:
 			var purchases = ", ".join(orders) if not orders.is_empty() else "oszczędzanie"

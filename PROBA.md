@@ -1,53 +1,76 @@
 # Próba przejścia Aktu I
 
-**Oaza w dniu 39 bez ręcznego sterowania.** Pierwsza próba dała 124 m i 66 $. W piątym locie kurczak rozbił Pana Słomę. Siódmy cel padł w dniu 38, a w następnym locie kurczak doleciał do oazy. Łącznie zdobył 78 477 $, wydał 55 875 $ i zakończył kampanię z saldem 22 602 $.
+**Oaza w dniu 28 przy samej spacji.** W piątym locie kurczak rozbił Pana Słomę. W ostatnim pokonał Faraona i dotarł do mety. Łącznie zdobył **55 669 $**, wydał **35 475 $** i zakończył kampanię z saldem **20 194 $**.
 
-Na starcie gracz ma 0 $, podstawowy sprzęt i wszystkie paski ulepszeń na poziomie zerowym. Asysta jest włączona. W głównej próbie gracz po wybiciu z rampy **trzyma spację do końca lotu**. Używa wyłącznie pasywnych pojazdów. Nie wydaje punktów postaci ani PB, nie korzysta z reliktów i nie dostaje pomocy od partnera.
-
-## Kolejność zakupów
-
-Zakupy w danym wierszu wykonuj po kolei, gdy tylko wystarczy pieniędzy. Liczby przy długości i wysokości rampy oraz paliwie to docelowe poziomy. Dzień w tabeli wskazuje udane trafienie na końcu danego etapu.
-
-| Dzień | Cel | Dystans celu | Uderzenie / próg | Zakupy od poprzedniego celu |
-| --- | --- | --- | --- | --- |
-| 5 | Pan Słoma | 400 m | 102 / 80 | Długość 1, Gazowana oranżada, Torba na chleb, wysokość 1, Skrzynka po jajach, wysokość 2, Latawiec |
-| 9 | Don Śmigło | 720 m | 168 / 120 | Worek ziemniaków, Rakieta z odpustu, paliwo 1, Parasol ogrodowy, paliwo 2 |
-| 13 | Dziad Borowy | 1 100 m | 218 / 160 | Wysokość 3, długość 2, Kacze lotki |
-| 17 | Kapitan Mewa | 1 850 m | 233 / 220 | Paliwo 3 i 4, Paleta cegieł, wysokość 4, długość 3, Taczka sąsiada, Proch z młyna |
-| 24 | Kraken | 2 950 m | 281 / 280 | Żagiel z kutra, paliwo 5 i 6, Kowadło |
-| 32 | Baron Głaz | 4 300 m | 345 / 340 | Rakieta na miód, Płaszczka |
-| 38 | Faraon Piachu | 5 800 m | 403 / 400 | Paliwo 7 i 8, Fragment meteorytu |
-| 39 | Oaza | 6 000 m | — | Bez kolejnych zakupów |
-
-## Co warto obserwować podczas gry
-
-- Pierwsze cztery loty zakończyły się na 124, 144, 309 i 386 m. Po zakupie Latawca kurczak dotarł do pierwszego przeciwnika i pokonał jeszcze 103 m.
-- W dniu 20 kurczak dotarł do Krakena, ale miał tylko 236 siły. Dwa poziomy paliwa zwiększyły ją do 241. Dopiero Kowadło pozwoliło przekroczyć próg o jeden punkt.
-- Najdłuższe przerwy między zakupami trwały po cztery dni. W dniach 28–31 gracz odkładał na Płaszczkę za 10 600 $, a w dniach 34–37 na Fragment meteorytu za 16 500 $.
-- Po ostatnim uderzeniu kurczak zatrzymał się na 5 937 m, czyli 63 m przed metą. W następnym locie miał wolną drogę i dotarł do mety z tym samym wyposażeniem.
+Test zaczyna się od 0 $, podstawowego sprzętu i zerowych poziomów rampy oraz baku. Asysta jest włączona. Po wybiciu gracz trzyma spację do końca lotu. Używa wyłącznie pasywnych pojazdów. Zbiera nagrody za wyzwania i medale, ale nie wydaje PB ani punktów postaci. Leci bez reliktów i pomocy partnera.
 
 ## Wpływ krótkiej korekty
 
-W obu dodatkowych próbach gracz po 0,25 s w powietrzu wychyla ster na 0,20 s. Puszcza klawisz i po 0,70 s od wybicia naciska **S**, aby wyrównać. W każdym locie trzyma też spację. Kolejność zakupów jest identyczna.
+W dwóch dodatkowych próbach gracz po 0,25 s w powietrzu wychyla ster na 0,20 s. Puszcza klawisz i po 0,70 s od wybicia naciska **S**, aby wyrównać. W każdym locie trzyma też spację. Kolejność zakupów pozostaje taka sama, a dzień zakupu zależy od salda.
 
-| Sterowanie | Pierwszy cel | Kraken | Faraon | Oaza |
-| --- | --- | --- | --- | --- |
-| Sama spacja | Dzień 5 | Dzień 24 | Dzień 38 | Dzień 39 |
-| Spacja, krótko A, potem S | Dzień 5 | Dzień 24 | Dzień 38 | Dzień 39 |
-| Spacja, krótko D, potem S | Dzień 5 | Dzień 29 | Dzień 39 | Dzień 40 |
+| Sterowanie | Dzień dotarcia do oazy | Różnica względem samej spacji |
+| --- | --- | --- |
+| Sama spacja | 28 | — |
+| Spacja, krótko A, potem S | 26 | 2 dni wcześniej |
+| Spacja, krótko D, potem S | 30 | 2 dni później |
 
-## Powrót z kosmosu
+## Dziennik lotów z samą spacją
 
-Test pilotażu używa zestawu z dnia 38. Taczka sąsiada, Płaszczka, Rakieta na miód i Fragment meteorytu przy poziomach rampy 3 i 4 oraz paliwie 8 pozwalają przekroczyć 1 000 m. Test przytrzymuje A i spację, na 1 010 m zmienia A na D, a przy zejściu do 150 m wyrównuje klawiszem S. Kurczak osiąga 1 036 m wysokości, pokonuje Faraona i dociera do oazy w jednym locie.
+Zakupy odbywają się przed startem, według ustalonej listy. Liczby przy długości i wysokości rampy oraz paliwie to docelowe poziomy. Wypłata obejmuje wynik lotu, nowe wyzwania i premie za pokonanych przeciwników. Przy trafieniu podano siłę uderzenia i wytrzymałość celu przed uderzeniem.
+
+| Dzień | Zakupy przed startem | Koszt ($) | Dystans (m) | Wypłata ($) | Saldo ($) | Trafienie |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | — | 0 | 110 | 91 | 91 | — |
+| 2 | Długość 1, Gazowana oranżada | 90 | 185 | 90 | 91 | — |
+| 3 | Torba na chleb, wysokość 1 | 75 | 299 | 146 | 162 | — |
+| 4 | Skrzynka po jajach, wysokość 2 | 105 | 329 | 175 | 232 | — |
+| 5 | Latawiec | 130 | 438 | 316 | 418 | Pan Słoma 96 / 80 |
+| 6 | Worek ziemniaków | 175 | 436 | 188 | 431 | — |
+| 7 | Rakieta z odpustu, paliwo 1 | 325 | 536 | 227 | 333 | — |
+| 8 | — | 0 | 536 | 227 | 560 | — |
+| 9 | Parasol ogrodowy, paliwo 2 | 445 | 849 | 636 | 751 | Don Śmigło 158 / 120 |
+| 10 | Wysokość 3, długość 2 | 205 | 851 | 342 | 888 | — |
+| 11 | — | 0 | 851 | 342 | 1 230 | — |
+| 12 | — | 0 | 851 | 342 | 1 572 | — |
+| 13 | Kacze lotki, paliwo 3 | 1 520 | 1 543 | 1 257 | 1 309 | Dziad Borowy 216 / 160 |
+| 14 | Paliwo 4, Paleta cegieł, wysokość 4 | 1 245 | 1 672 | 763 | 827 | — |
+| 15 | Długość 3, Taczka sąsiada | 370 | 1 699 | 778 | 1 235 | — |
+| 16 | Proch z młyna | 1 120 | 1 948 | 1 980 | 2 095 | Kapitan Mewa 229 / 220 |
+| 17 | — | 0 | 1 967 | 925 | 3 020 | — |
+| 18 | — | 0 | 1 967 | 925 | 3 945 | — |
+| 19 | — | 0 | 1 967 | 925 | 4 870 | — |
+| 20 | Żagiel z kutra, paliwo 5 | 4 820 | 2 950 | 1 634 | 1 684 | Kraken 250 / 280 |
+| 21 | Paliwo 6 | 1 350 | 3 976 | 5 196 | 5 530 | Kraken 251 / 30 |
+| 22 | Kowadło | 3 200 | 3 822 | 1 939 | 4 269 | — |
+| 23 | — | 0 | 3 822 | 1 939 | 6 208 | — |
+| 24 | — | 0 | 3 822 | 1 939 | 8 147 | — |
+| 25 | Rakieta na miód | 7 400 | 4 300 | 2 710 | 3 457 | Baron Głaz 266 / 340 |
+| 26 | — | 0 | 4 916 | 7 896 | 11 353 | Baron Głaz 266 / 74 |
+| 27 | Płaszczka | 10 600 | 5 800 | 3 016 | 3 769 | Faraon Piachu 316 / 400 |
+| 28 | Paliwo 7 | 2 300 | 6 000 | 18 725 | 20 194 | Faraon Piachu 321 / 84 i oaza |
+
+## Co wpłynęło na wynik
+
+- **Pierwszy lot** dał 110 m i 91 $. Za parametry lotu wpadło 61 $, a za przekroczenie 100 m dystansu, 10 m wysokości i 60 km/h po 10 $. Dwa medale dały łącznie 10 PB.
+- **Najdłuższa przerwa w zakupach** trwała trzy dni. W dniach 17–19 gracz odłożył 2 775 $ na Żagiel z kutra i piąty poziom paliwa.
+- **Uszkodzenia z poprzednich prób** pozwoliły rozbić trzy ostatnie cele. Krakenowi zostało 30 z 280 punktów, Baronowi Głazowi 74 z 340, a Faraonowi 84 z 400. Każdy z nich padł przy kolejnym uderzeniu.
+- **Zestaw na mecie** to Taczka sąsiada, Płaszczka, Rakieta na miód i Kowadło. Długość rampy miała poziom 3, wysokość 4, a paliwo 7. Po rozbiciu Faraona kurczak pokonał jeszcze 200 m do oazy.
+
+## Osobny test powrotu z kosmosu
+
+Test pilotażu używa Taczki sąsiada, Płaszczki, Rakiety na miód i Fragmentu meteorytu. Długość rampy ma poziom 3, wysokość 4, a paliwo 8. Na trasie pozostał tylko Faraon.
+
+Po starcie trzymaj spację i ustaw myszą dziób na **52° w górę**. Po osiągnięciu 1 020 m skieruj go **55° w dół**. Gdy w drodze powrotnej zejdziesz do 160 m, wyrównaj klawiszem **S**. W symulacji kurczak osiągnął 1 038 m wysokości, pokonał Faraona i dotarł do oazy w jednym locie.
 
 ## Powtarzanie pomiaru
 
-Z katalogu zawierającego folder `game` uruchom polecenie
+Uruchom z katalogu zawierającego folder `game`.
 
 ```sh
 godot --headless --path game --script res://tests/balance.gd
+godot --headless --path game --script res://tests/piloting.gd
 ```
 
-Skrypt korzysta z bieżących plików `Data.gd` i `Sim.gd`. Symulacja działa w 60 Hz. Dla próby głównej skrypt wypisuje zakupy, wypłatę i saldo każdego dnia. Sprawdza kolejność trafień, ich siłę, uzyskane premie, rozliczenie salda i dotarcie do oazy. W próbach z korektą sprawdza też, czy po puszczeniu klawisza ster zachowuje wychylenie i czy S je zeruje.
+Pierwszy skrypt symuluje loty w 60 Hz. Wypisuje dziennik głównej próby, sprawdza trafienia, nagrody i bilans zakupów. W wariantach z korektą sprawdza też utrzymanie kąta po puszczeniu klawisza i wyrównanie klawiszem S. Drugi skrypt obejmuje między innymi obroty i powrót z kosmosu.
 
-Wynik poza zakresem 5–7 prób do pierwszego celu lub 30–42 do mety powoduje ostrzeżenie w teście. Gra nie ma limitu liczby dni. Wyniki opisują jedną listę zakupów. Ocenę trudności dla początkujących trzeba uzupełnić próbami z udziałem graczy.
+Planowany zakres to **5–7 prób do pierwszego celu i 25–42 do mety**. Wynik poza zakresem powoduje ostrzeżenie w teście. Gra nie ma limitu liczby dni. Te pomiary dotyczą jednej listy zakupów i trzech sposobów sterowania. Do oceny trudności dla początkujących potrzebne są jeszcze próby z udziałem graczy.
