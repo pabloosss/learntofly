@@ -22,13 +22,19 @@ const TIPS = [
 	"Jeśli widzę własny ogon, chyba za mocno zadarłem dziób.",
 	"Skrzydła rozłożyć przed lotem. Wczoraj zapomniałem."
 ]
-const FLIGHT_TIPS = [
-	"Gdy tracisz prędkość, pochyl dziób i nabierz rozpędu.",
-	"Przed celem zanurkuj. Do mocnego uderzenia potrzeba prędkości.",
-	"Krótkie ruchy ułatwiają sterowanie. Obserwuj kąt lotu.",
-	"Zanim odpalisz dopalacz, sprawdź, dokąd celujesz dziobem."
+const FIRST_FLIGHTS = [
+	"A unosi dziób, D go opuszcza. Puść klawisz, żeby utrzymać kąt.",
+	"Wznosząc się, tracisz prędkość. Zanurkuj, żeby ją odzyskać.",
+	"Żeby łagodnie szybować, leć prawie poziomo. Przed lądowaniem wciśnij S."
 ]
-const CATEGORIES = ["Dystans", "Wysokość", "Czas lotu", "Prędkość maks."]
+const FLIGHT_TIPS = [
+	"Tracisz prędkość? Opuść dziób i nabierz rozpędu.",
+	"Przed lądowaniem wciśnij S. Wyrównasz lot i potoczysz się dalej.",
+	"Lekkie ruchy wystarczą. Puść A lub D, by utrzymać kąt lotu.",
+	"Blisko poziomu łagodnie szybujesz. W górę tracisz prędkość."
+]
+const DISCOVERY_RANGE = 110
+const CATEGORIES = ["Dystans", "Wysokość", "Lot + ślizg", "Prędkość maks."]
 const UNITS = [" m", " m", " s", " km/h"]
 const STATS = ["distance", "altitude", "duration", "speed"]
 const PAINTS = ["#9adbe9b3", "#9fdcadbb", "#bcbbe3ac", "#fac37dae"]
@@ -109,6 +115,8 @@ func _work(u) -> void:
 	var base_text = TIPS[int(u.s.day - 1) % TIPS.size()]
 	if u.s.act == 2:
 		base_text = "Na długą wyprawę zabieram sprzęt z warsztatu i kanapki z plaży."
+	elif u.s.day <= FIRST_FLIGHTS.size():
+		base_text = FIRST_FLIGHTS[int(u.s.day) - 1]
 	var note_text = u.txt(tip, base_text, Rect2(92, 40, 702, 66), 29, "thin", INK)
 	_row(u, tip, intro, Rect2(90, 6, 480, 38), 32, "hand", RED)
 	for i in range(3):
@@ -297,25 +305,40 @@ func _plan(u) -> void:
 	_row(u, day, str(int(u.s.day)), Rect2(8, 51, 138, 72), 65, "marker", INK, "center")
 	var note = u.paper(Rect2(42, 609, 548, 157), 2, "yellow", "tape")
 	_row(u, note, "Rada od bociana", Rect2(30, 11, 468, 46), 36, "hand", RED)
-	var tip = FLIGHT_TIPS[int(u.s.day - 1) % FLIGHT_TIPS.size()]
-	if u.duo == 2:
-		tip = "Pobij dystans pierwszego gracza. Macie identyczny sprzęt."
-	u.txt(note, tip, Rect2(32, 54, 486, 89), 30, "thin", INK)
+	if u.duo or (u.s.act == 1 and u.s.cleared == 0 and not _known(u, 0)):
+		var lesson = [
+			"Po wybiciu lekko naciśnij A i puść. Celuj w 5°.",
+			"Możesz też przytrzymać lewy przycisk myszy",
+			"i wskazać kierunek. Prawy wyrównuje lot."
+		]
+		for i in range(lesson.size()):
+			_row(u, note, lesson[i], Rect2(30, 53 + i * 31, 490, 31), 24)
+	else:
+		var tip = FLIGHT_TIPS[int(u.s.day - 1) % FLIGHT_TIPS.size()]
+		if u.s.act == 1 and u.s.cleared < u.foes.size() and _known(u, u.s.cleared):
+			tip = "Przed celem obniż lot. Z rozpędu uderzysz mocniej."
+		u.txt(note, tip, Rect2(32, 54, 486, 89), 29, "thin", INK)
 	var pad = u.paper(Rect2(621, 569, 610, 177), -3)
 	_fly(u, pad, Rect2(18, 32, 271, 106), "Start!", u.go.bind("flight"), 65)
-	_row(u, pad, "A / D", Rect2(305, 32, 86, 51), 29, "body", BLUE, "center")
-	_row(u, pad, "kąt lotu", Rect2(414, 32, 179, 51), 29)
-	_row(u, pad, "Spacja", Rect2(305, 94, 86, 51), 29, "body", BLUE, "center")
-	_row(u, pad, "start / ciąg", Rect2(414, 94, 179, 51), 29)
-	for y in [32, 94]:
-		_ink(pad, [Vector2(304,y+4),Vector2(395,y+2),Vector2(397,y+50),Vector2(301,y+49),Vector2(304,y+4)], 2.1, BLUE)
+	var controls = [["A / D", "kąt lotu"], ["S", "wyrównaj lot"], ["Spacja", "start / ciąg"]]
+	for i in range(controls.size()):
+		var y = 16 + 51 * i
+		_row(u, pad, controls[i][0], Rect2(305, y, 86, 43), 28, "body", BLUE, "center")
+		_row(u, pad, controls[i][1], Rect2(414, y, 179, 43), 28)
+		_ink(pad, [Vector2(304,y+3),Vector2(395,y+2),Vector2(397,y+42),Vector2(301,y+41),Vector2(304,y+3)], 2.1, BLUE)
 	var back = u.btn(u, "Warsztat", Rect2(2, 48, 224, 67), u.go.bind("work"), 39, "back")
 	back.rotation_degrees = -5
 
+func _known(u, i: int) -> bool:
+	return i < u.s.cleared or (i == u.s.cleared and u.s.record >= u.foes[i].x - DISCOVERY_RANGE)
+
 func _goals(u, plan) -> void:
-	# Siedem nazw prowadzi po trasie z lewej do prawej. Oaza zamyka drugi rząd.
-	for i in range(8):
-		var label = u.foes[i].name if i < 7 else "Oaza"
+	# Kilometraż jest znany od startu. Nazwa pojawia się po zbliżeniu do celu.
+	for i in range(u.foes.size() + 1):
+		var label = "Oaza · %s m" % u.num(u.goal())
+		var known = i == u.foes.size() or _known(u, i)
+		if i < u.foes.size():
+			label = u.foes[i].name if known else "?   %s m" % u.num(u.foes[i].x)
 		var left = 19 + 159 * (i % 4)
 		var top = 96 if i < 4 else 158
 		var reached = i < u.s.cleared
@@ -325,7 +348,7 @@ func _goals(u, plan) -> void:
 			bg.polygon = PackedVector2Array([Vector2(left, top+15), Vector2(left+151, top+7), Vector2(left+155, top+41), Vector2(left+6, top+49)])
 			bg.color = Color("#ffde6b9f")
 			plan.add_child(bg)
-		var tint = TEAL if reached else (RED if current else INK)
+		var tint = TEAL if reached else (RED if current else (INK if known else GREY))
 		_row(u, plan, label, Rect2(left+2, top, 153, 55), 30, "hand", tint, "center")
 		if reached:
 			_ink(plan, [Vector2(left+15, top+33), Vector2(left+145, top+22)], 2.9, "#a33b2fcd")
@@ -333,6 +356,14 @@ func _goals(u, plan) -> void:
 	var target = u.target()
 	if target.is_empty():
 		_row(u, plan, "Trasa wolna!   Do oazy  %s m" % u.num(u.goal()), Rect2(28, 228, 619, 68), 36, "hand", TEAL, "center")
+	elif not _known(u, u.s.cleared):
+		var reveal_at = target.x - DISCOVERY_RANGE
+		var aim = "Wzbij się i wypróbuj skrzydła!" if u.s.record <= 0 else "Pobij swój rekord  ·  %s m" % u.num(u.s.record)
+		var tip = "Przy %s m odkryjesz pierwszy cel." % u.num(reveal_at)
+		if u.s.record > 0:
+			tip = "Odkrycie przy %s m   ·   Brakuje %s m" % [u.num(reveal_at), u.num(ceili(reveal_at - u.s.record))]
+		_row(u, plan, aim, Rect2(26, 220, 622, 47), 36, "hand", TEAL, "center")
+		_row(u, plan, tip, Rect2(26, 266, 622, 36), 25, "body", BLUE, "center")
 	else:
 		_target_stats(u, plan, target)
 
@@ -400,8 +431,8 @@ func _results(u) -> void:
 			fill.tween_interval(0.10 * i)
 			fill.tween_property(meter, "scale:x", 1.0, 0.50).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_row(u, page, CATEGORIES[i], Rect2(68, y, 246, 57), 32)
-		_row(u, page, u.num(amount) + UNITS[i], Rect2(319, y, 272, 57), 33, "body", INK, "right")
-		var other = u.num(u.first[STATS[i]]) + UNITS[i] if duel else "+" + u.money(r.pays[i])
+		_row(u, page, _result_text(u, r, i), Rect2(319, y, 272, 57), 33, "body", INK, "right")
+		var other = _result_text(u, u.first, i) if duel else "+" + u.money(r.pays[i])
 		_row(u, page, other, Rect2(609, y, 274, 57), 35, "hand", INK, "right")
 		_ink(page, [Vector2(52,y+58),Vector2(902,y+58)], 1.1, "#343a4252")
 	if duel:
@@ -420,3 +451,10 @@ func _results(u) -> void:
 		u.btn(page, "Warsztat", Rect2(52, 589, 260, 83), u.after_results, 43)
 		_ink(page, [Vector2(94,631),Vector2(55,632),Vector2(65,622),Vector2(55,632),Vector2(66,641)], 2.7)
 		_fly(u, page, Rect2(531, 579, 368, 97), "Rewanż!" if duel else "Jeszcze raz!", u.retry, 54)
+
+func _result_text(u, result, i):
+	if STATS[i] == "duration":
+		var air = snappedf(result.airborne, 0.1)
+		var roll = snappedf(maxf(0.0, result.duration - air), 0.1)
+		return ("%.1f + %.1f s" % [air, roll]).replace(".", ",")
+	return u.num(result[STATS[i]]) + UNITS[i]

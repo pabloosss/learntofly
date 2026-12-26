@@ -35,15 +35,16 @@ Od pierwszego lotu gracz zdobywa EXP, rozwija poziom i stałe statystyki. Już w
 | --- | --- | --- |
 | Warsztat | Zmienić sprzęt czy lecieć? | Dzień, saldo, rekord, cztery pola sprzętu i paski długości rampy, wysokości rampy oraz paliwa. Obok każdego paska koszt kolejnego poziomu. |
 | Katalog | Co założyć? | Po lewej obecny sprzęt. Po prawej warianty, parametry, cena i informacja o brakującej kwocie. Zakupiony sprzęt można założyć ponownie. |
-| Plan lotu | W co celować? | Dzień, rekord, trasa z siedmioma celami, przekreślone przeszkody i wyróżniony najbliższy niepokonany przeciwnik. Obok jego portretu dystans, wysokość oraz próg uderzenia. |
+| Plan lotu | W co celować? | Dzień, rekord, trasa z siedmioma celami i przekreślone przeszkody. Początkowo widać same odległości. Gdy do najbliższego celu brakuje najwyżej 110 m w rekordowym locie, w planie pojawiają się nazwa, wysokość i próg uderzenia. |
 | Start | Czy zestaw pasuje do celu? | Na tej samej planszy widać założony sprzęt, krótką wskazówkę i sterowanie. „Warsztat” wraca do zakupów, „Start!” rozpoczyna lot. |
 | Lot | Kiedy nurkować i kiedy zużyć paliwo? | Postać i tor lotu pozostają widoczne. Przyrządy w prawym dolnym rogu zmieniają wygląd wraz z ulepszeniami. Flaga oznacza poprzedni rekord. |
 | Wynik | Co poprawić w kolejnej próbie? | Dystans, wysokość, czas, maksymalna prędkość i rozliczenie nagród. Po trafieniu pokazujemy siłę uderzenia obok wymaganego progu. Dostępne są „Jeszcze raz!” i „Warsztat”. |
 
-### Sterowanie do testów
+### Sterowanie w locie
 
 - **Spacja** otwiera plan z warsztatu i rozpoczyna próbę z planszy. W ustawieniach można pominąć plan w grze solo. Samo otwarcie planszy nie zużywa dnia.
-- **A lub ←** podnosi dziób. **D lub →** opuszcza dziób. W aktywnych pojazdach **E** na końcu rampy daje dodatkowe przyspieszenie.
+- **A lub ←** podnosi dziób. **D lub →** opuszcza dziób. Krótkie naciśnięcie daje małą poprawkę, dłuższe przyspiesza obrót. Po puszczeniu zostaje wybrany kąt. **S** poziomuje dziób. W aktywnych pojazdach **E** na końcu rampy daje dodatkowe przyspieszenie.
+- **Lewy przycisk myszy** pozwala wskazać kierunek przed dziobem, a prawy wyrównuje lot. Sterowanie z klawiatury od razu przejmuje kontrolę.
 - **Spacja w powietrzu** uruchamia wybrany dopalacz. Zależnie od modelu gracz dozuje ciąg, odpala cały zapas lub wykorzystuje pojedynczy impuls.
 - **Esc** zamyka bieżącą kartkę. Podczas lotu otwiera pauzę w grze solo. W sesji sieciowej otwarcie opcji nie zatrzymuje innych graczy.
 

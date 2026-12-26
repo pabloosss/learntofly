@@ -227,10 +227,38 @@ func num(n):
 func money(n):
 	return num(n)+" $"
 
+# Podmuch o zmiennej głośności i wysokości, bez próbek zewnętrznych.
+func wind_player():
+	if not noises.has("wind"):
+		var wave=AudioStreamWAV.new()
+		wave.mix_rate=16000
+		wave.format=AudioStreamWAV.FORMAT_16_BITS
+		wave.loop_mode=AudioStreamWAV.LOOP_FORWARD
+		wave.loop_end=32000
+		var samples=PackedByteArray()
+		samples.resize(wave.loop_end*2)
+		var rng=RandomNumberGenerator.new()
+		rng.seed=177
+		var low=0.0
+		var band=0.0
+		for i in range(wave.loop_end):
+			band=lerpf(band,rng.randf_range(-1,1),0.17)
+			low=lerpf(low,band,0.034)
+			var envelope=minf(1.0,minf(float(i),float(wave.loop_end-i))/140)
+			samples.encode_s16(i*2,int(23000*(band-low)*envelope))
+		wave.data=samples
+		noises.wind=wave
+	var wind=AudioStreamPlayer.new()
+	wind.stream=noises.wind
+	wind.volume_db=-50
+	add_child(wind)
+	wind.play()
+	return wind
+
 func sound(kind):
 	if not s.get("audio",true): return
 	if not noises.has(kind):
-		var params={"click":[0.055,660,0.11],"engine":[0.28,92,0.45],"smack":[0.33,86,0.63],"win":[0.48,340,0.03],"start":[0.19,184,0.14],"buy":[0.12,825,0.07]}[kind]
+		var params={"click":[0.055,660,0.11],"engine":[0.28,92,0.45],"land":[0.30,102,0.34],"water":[0.42,210,0.84],"smack":[0.33,86,0.63],"win":[0.48,340,0.03],"start":[0.19,184,0.14],"buy":[0.12,825,0.07]}[kind]
 		var clip=AudioStreamWAV.new()
 		clip.mix_rate=22050
 		clip.format=AudioStreamWAV.FORMAT_16_BITS

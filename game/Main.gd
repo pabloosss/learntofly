@@ -40,6 +40,10 @@ var view
 var pause_layer
 var queued_press=false
 var queued_kick=false
+var queued_level=false
+var quick_turn=0
+var pointer_flight=false
+var air_noise
 var saving=true
 var load_issue=false
 var engine_noise=0.0
@@ -135,7 +139,7 @@ func target():
 	return foes[s.cleared] if s.cleared<foes.size() else {}
 
 func goal():
-	return 4600 if s.act==1 else 5000000
+	return Data.OASIS if s.act==1 else 5000000
 
 func record():
 	return s.record if s.act==1 else s.polar
@@ -186,6 +190,10 @@ func after_results():
 	go("ending" if s.epilogue else "work")
 
 func _clear():
+	if is_instance_valid(air_noise):
+		air_noise.stop()
+		air_noise.queue_free()
+		air_noise=null
 	for c in get_children():
 		if c is AudioStreamPlayer:continue
 		remove_child(c)
@@ -292,15 +300,16 @@ func _help():
 	var p=_card("Szkoła latania")
 	var lines=[
 		["Cel","Rozbij po kolei siedem przeszkód i doleć do oazy. Pokonane cele znikają na stałe."],
-		["A / ←    D / →","Podnieś lub opuść dziób. Przed przeszkodą obniż lot. Zbyt długie wznoszenie wytraca prędkość."],
+		["A / D    S","A podnosi dziób, D opuszcza. Wystarczy lekki ruch. Puść, by utrzymać kąt. S go wyrównuje. Działają też strzałki."],
+		["Mysz","Przytrzymaj lewy przycisk i wskaż kierunek przed dziobem. Puść, by utrzymać kąt. Prawy przycisk wyrównuje."],
 		["Spacja","Dopalacz dozowany przytrzymaj, ciągły odpal raz. Przy impulsowym naciskaj osobno dla każdego ładunku."],
 		["E","W aktywnych pojazdach wciśnij na końcu rampy, gdy pojawi się zielone pole."],
 		["Siła","Liczy się prędkość pozioma i obciążenie. Przed startem sprawdź próg. Po porażce kup balast lub wydłuż rampę."],
 		["Esc","Pauza w locie solo. W LAN czas płynie dalej. F wysyła partnerowi porcję paliwa."]]
 	for i in range(lines.size()):
-		var y=120+i*89
-		txt(p,lines[i][0],Rect2(51,y,167,84),33,"hand",RED)
-		txt(p,lines[i][1],Rect2(237,y,649,84),25,"body",INK)
+		var y=111+i*78
+		txt(p,lines[i][0],Rect2(51,y,167,76),33,"hand",RED)
+		txt(p,lines[i][1],Rect2(237,y,649,76),24,"body",INK)
 
 func _award(r):
 	var flags=[true,r.distance>=100,r.speed>=150,r.altitude>=35,r.duration>=30,r.distance>=1000,
@@ -363,13 +372,23 @@ func _launch():
 	add_child(view)
 	queued_press=false
 	queued_kick=false
+	queued_level=false
+	quick_turn=0
+	pointer_flight=false
 	engine_noise=0.0
+	if s.audio:
+		air_noise=wind_player()
 	btn(self,"Esc",Rect2(1176,15,85,49),_pause,29,"tab")
 	team.flight_ui(self)
 	sound("start")
 
 func _pause():
 	if page!="flight" or sim.f.over:return
+	pointer_flight=false
+	queued_level=false
+	quick_turn=0
+	if is_instance_valid(air_noise) and not team.online():
+		air_noise.stream_paused=not is_instance_valid(pause_layer)
 	if is_instance_valid(pause_layer):
 		pause_layer.queue_free()
 		pause_layer=null
@@ -380,21 +399,59 @@ func _pause():
 	btn(p,"Leć dalej",Rect2(91,127,344,79),_pause,44,"go")
 	btn(p,"Przerwij lot",Rect2(91,231,344,65),go.bind("work"),36,"warn")
 
+func _input(ev):
+	if page!="flight" or is_instance_valid(pause_layer) or sim.f.over:return
+	if ev is InputEventMouseButton:
+		if ev.button_index==MOUSE_BUTTON_LEFT:
+			pointer_flight=ev.pressed and not Rect2(1156,0,124,85).has_point(get_local_mouse_position())
+		elif ev.button_index==MOUSE_BUTTON_RIGHT and ev.pressed:
+			queued_level=true
+			pointer_flight=false
+	elif ev is InputEventKey and ev.pressed and not ev.echo:
+		match ev.keycode:
+			KEY_S: queued_level=true
+			KEY_LEFT,KEY_UP,KEY_A,KEY_W: quick_turn=1
+			KEY_RIGHT,KEY_DOWN,KEY_D: quick_turn=-1
+			_: return
+		pointer_flight=false
+
 func _physics_process(dt):
 	if page!="flight":return
 	if is_instance_valid(pause_layer) and not team.online():return
-	var up=Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
-	var down=Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
+	var up=Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
+	var down=Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_DOWN)
 	var boost=Input.is_key_pressed(KEY_SPACE)
 	var step_before=sim.hits
 	var was_over=sim.f.over
 	var ramp=sim.f.ramp
-	sim.step(dt,float(up)-float(down),boost or queued_press,queued_press,queued_kick)
+	var steer=float(up)-float(down)
+	if not up and not down and quick_turn!=0:
+		steer=quick_turn*1.0
+	var level_now=queued_level or Input.is_key_pressed(KEY_S)
+	sim.mouse_pitch=null
+	if pointer_flight and not level_now and ramp>=1.0 and not sim.sliding:
+		var offset=get_local_mouse_position()-view.actor
+		sim.mouse_pitch=clampf(atan2(-offset.y,maxf(170.0,offset.x)),sim.min_pitch,sim.max_pitch)
+		if absf(sim.mouse_pitch)<deg_to_rad(1.0):sim.mouse_pitch=0.0
+	sim.f.pointer=sim.mouse_pitch
+	var old_skip=sim.skip_count
+	var was_soft=sim.f.soft
+	sim.step(dt,steer,boost or queued_press,queued_press,queued_kick,level_now)
+	queued_level=false
+	quick_turn=0
+	if sim.skip_count>old_skip:sound("water")
+	if sim.f.soft and not was_soft:sound("land")
+	if is_instance_valid(air_noise):
+		var airspeed=Vector2(sim.f.vx,sim.f.vy).length()
+		var gust=clampf((airspeed-5.0)/64.0,0.0,1.0)
+		var db=-54.0 if sim.f.over or sim.sliding else lerpf(-31.0,-13.0,sqrt(gust))
+		air_noise.volume_db = lerpf(air_noise.volume_db,db,1.0-exp(-dt*5.0))
+		air_noise.pitch_scale = 0.81 + 0.67*gust
 	if ramp>=1.0:queued_press=false
 	queued_kick=false
 	if ramp<1.0 and sim.f.ramp>=1.0:sound("start")
 	if sim.hits>step_before:sound("smack")
-	if sim.f.over and not was_over:sound("win" if sim.finish or sim.defeated else "smack")
+	if sim.f.over and not was_over and not sim.f.soft:sound("win" if sim.finish or sim.defeated else "smack")
 	engine_noise-=dt
 	if sim.f.boost and engine_noise<=0:
 		sound("engine")
@@ -447,7 +504,7 @@ func _land():
 			s.finished=true
 		s.epilogue=true
 	if not r.message:
-		r.message="Wydłuż rampę. Przy kolejnym starcie podnieś dziób na sekundę klawiszem A." if s.day==2 and s.cash>=25 else "Każdy metr to zarobek. Przed startem sprawdź siłę uderzenia."
+		r.message="Kup dłuższą rampę. Po wybiciu krótko stuknij A. Spróbuj utrzymać około 5°." if s.day==2 and s.cash>=25 else "Ustaw niewielki kąt, puść klawisz i szybuj. Dopalacz przedłuży lot."
 		if s.act==2:
 			r.message="Udane wyprawy   %s    •    Zasięg mapy   ×%.1f"%[num(s.voyages),1.0+s.voyages*0.1]
 	save_game()

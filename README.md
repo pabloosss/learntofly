@@ -8,7 +8,7 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 ## Pierwszy lot
 
-Otwórz warsztat, wybierz **Lecimy!** i obejrzyj plan. Po zjeździe z rampy przytrzymaj **A przez około sekundę**, potem puść. Odłóż pieniądze na długość rampy, oranżadę i pierwsze skrzydła. Pierwszy przeciwnik stoi 100 m od startu. Musisz przelecieć na wysokości do 5 m z siłą co najmniej 80.
+Otwórz warsztat, wybierz **Lecimy!** i obejrzyj plan. Po wybiciu krótko naciśnij **A** i puść. Na pierwszych skrzydłach wystarczy około 5°. Przy zbyt dużym kącie kurczak wytraci prędkość. **S** ustawia dziób poziomo. Odłóż pieniądze na długość rampy, oranżadę i pierwsze skrzydła. Startowy papier ogranicza kąt do zakresu od −7° do +12°. Kupione skrzydła pozwalają na ostrzejsze manewry. Po osiągnięciu 290 m w planie zobaczysz, kto czeka na 400. metrze. Musisz przelecieć na wysokości do 5 m z siłą co najmniej 80.
 
 | Sterowanie | Działanie |
 | --- | --- |
@@ -16,6 +16,8 @@ Otwórz warsztat, wybierz **Lecimy!** i obejrzyj plan. Po zjeździe z rampy przy
 | Spacja lub Enter | Dalej, plan lotu, start, powrót z wyników |
 | A / strzałka w lewo | Unieś dziób kosztem prędkości |
 | D / strzałka w prawo | Zanurkuj, żeby nabrać prędkości lub trafić w cel |
+| S lub prawy przycisk myszy | Wyrównaj lot |
+| Lewy przycisk myszy w locie | Przytrzymaj i wskaż kierunek przed dziobem. Puść, aby zachować kąt |
 | Spacja w locie | Uruchom dopalacz. Impulsy wymagają oddzielnych naciśnięć |
 | E | Wybij się na zielonym polu aktywnego pojazdu |
 | F | Wyślij paliwo partnerowi w LAN |
@@ -24,7 +26,7 @@ Otwórz warsztat, wybierz **Lecimy!** i obejrzyj plan. Po zjeździe z rampy przy
 
 ## Zawartość
 
-- **Akt I** prowadzi z łąki przez wzgórza, las, wybrzeże, morze, klify i pustynię do oazy. Siedmiu przeciwników znika po trafieniu. Metę na 4 600 m można osiągnąć solo.
+- **Akt I** prowadzi z łąki przez wzgórza, las, wybrzeże, morze, klify i pustynię do oazy. Siedmiu przeciwników znika po trafieniu. Metę na 6 000 m można osiągnąć solo.
 - **Warsztat** oferuje 12 pojazdów, 18 wariantów skrzydeł i wirników, 18 opcji napędu oraz 12 opcji gadżetów i ładunków. Wlicza to zestaw startowy. Każdy z trzech pasków ulepszeń ma 10 poziomów.
 - **Postać** zdobywa EXP, punkty cech, relikty, skórki i rzadkie skrzynki już od pierwszego aktu. Za 12 wyzwań i trafienia wpadają punkty do sklepu bonusowego.
 - **Akt II** dodaje wyprawę na Antarktydę, zadania dzienne, kontrakty, trzech bossów i ulepszanie części powyżej +10 z użyciem serc.
@@ -43,7 +45,7 @@ To samodzielna wersja z lokalnym ekwipunkiem i osiągnięciami. Wspólne loty LA
 | Dokument | Zawartość |
 | --- | --- |
 | [BALANS.md](BALANS.md) | Wszystkie części, ceny, statystyki, 30 ulepszeń, siła i nagrody przeciwników |
-| [PROBA.md](PROBA.md) | Przykładowe przejście kampanii w 31 dni gry i pomiar tempa zakupów |
+| [PROBA.md](PROBA.md) | Przykładowe przejście kampanii w 39 dni gry i pomiar tempa zakupów |
 | [META.md](META.md) | EXP, ekwipunek, skala mapy, kontrakty, bossowie i koszty ulepszeń |
 | [KIERUNEK.md](KIERUNEK.md) | Fabuła, wygląd i plany rozwoju, w tym funkcje Steam |
 | [LICENCJE.txt](LICENCJE.txt) | Informacje o silniku, zależnościach i fontach |
@@ -63,9 +65,10 @@ Skrypty testowe omijają prawdziwy zapis gracza.
 godot --headless --path game --script res://tests/balance.gd
 godot --headless --path game --script res://tests/meta.gd
 godot --headless --path game --script res://tests/flow.gd
+godot --headless --path game --script res://tests/piloting.gd
 ```
 
-Pierwszy test odtwarza trzy warianty przejścia Aktu I w 31–32 lotach bez bonusów. Drugi sprawdza profil i aktywności polarne. Trzeci obejmuje między innymi zakupy, ponowne zakładanie sprzętu, pojedynek i oba zakończenia. Test finału Aktu II korzysta z przygotowanego profilu. Docelowy czas rozwoju polarnego wymaga dalszych pomiarów z graczami.
+Pierwszy test odtwarza trzy warianty przejścia Aktu I w 39–40 lotach bez bonusów. Drugi sprawdza profil i aktywności polarne. Trzeci obejmuje między innymi zakupy, ponowne zakładanie sprzętu, pojedynek i oba zakończenia. Czwarty obejmuje pierwszy lot, sterowanie, przeciągnięcie, asystę i lądowanie. Test finału Aktu II korzysta z przygotowanego profilu. Docelowy czas rozwoju polarnego wymaga dalszych pomiarów z graczami.
 
 ## Eksport
 

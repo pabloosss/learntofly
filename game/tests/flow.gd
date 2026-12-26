@@ -48,12 +48,12 @@ func run():
 	u.start()
 	check(u.page=="ready","Brak planu")
 	fly()
-	check(u.page=="results" and u.s.day==2 and u.s.cash==47 and u.s.bp==5,"Pierwsza wypłata")
+	check(u.page=="results" and u.s.day==2 and u.s.cash==66 and u.s.bp==10,"Pierwsza wypłata")
 	u.after_results()
 	u.equip(0,1)
 	u.equip(0,0)
 	u.equip(0,1)
-	check(u.s.cash==12 and u.gear(0).id=="box","Ponowna zapłata za własny pojazd")
+	check(u.s.cash==31 and u.gear(0).id=="box","Ponowna zapłata za własny pojazd")
 	u.go("work")
 	var before=u.s.duplicate(true)
 	u.duo=1
@@ -69,7 +69,7 @@ func run():
 	u.s.gear=[11,17,16,11]
 	u.s.cleared=6
 	fly()
-	check(u.s.act==2 and u.s.cleared==7 and u.s.epilogue and u.result.distance==4600,"Finał Aktu I")
+	check(u.s.act==2 and u.s.cleared==7 and u.s.epilogue and u.result.distance==6000,"Finał Aktu I")
 	u.after_results()
 	check(u.page=="ending","Brak finału")
 	u._story_next()

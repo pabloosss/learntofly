@@ -1,13 +1,14 @@
 extends RefCounted
 
+const OASIS = 6000
 const FOES = [
-	{"index": 0, "name": "Pan Słoma", "x": 100, "h": 5, "power": 80, "cash": 75, "xp": 25, "bp": 5, "biome": "Farma i łąki"},
-	{"index": 1, "name": "Don Śmigło", "x": 240, "h": 12, "power": 120, "cash": 150, "xp": 50, "bp": 10, "biome": "Wietrzne wzgórza"},
-	{"index": 2, "name": "Dziad Borowy", "x": 400, "h": 22, "power": 160, "cash": 350, "xp": 100, "bp": 15, "biome": "Las"},
-	{"index": 3, "name": "Kapitan Mewa", "x": 1000, "h": 40, "power": 220, "cash": 1000, "xp": 200, "bp": 25, "biome": "Wybrzeże"},
-	{"index": 4, "name": "Kraken", "x": 2200, "h": 75, "power": 280, "cash": 2500, "xp": 400, "bp": 50, "biome": "Morze"},
-	{"index": 5, "name": "Baron Głaz", "x": 3250, "h": 120, "power": 340, "cash": 5000, "xp": 750, "bp": 75, "biome": "Skaliste klify"},
-	{"index": 6, "name": "Faraon Piachu", "x": 4500, "h": 350, "power": 400, "cash": 15000, "xp": 1500, "bp": 150, "biome": "Pustynia"}
+	{"index": 0, "name": "Pan Słoma", "x": 400, "h": 5, "power": 80, "cash": 75, "xp": 25, "bp": 5, "biome": "Farma i łąki"},
+	{"index": 1, "name": "Don Śmigło", "x": 720, "h": 12, "power": 120, "cash": 150, "xp": 50, "bp": 10, "biome": "Wietrzne wzgórza"},
+	{"index": 2, "name": "Dziad Borowy", "x": 1100, "h": 22, "power": 160, "cash": 350, "xp": 100, "bp": 15, "biome": "Las"},
+	{"index": 3, "name": "Kapitan Mewa", "x": 1850, "h": 40, "power": 220, "cash": 1000, "xp": 200, "bp": 25, "biome": "Wybrzeże"},
+	{"index": 4, "name": "Kraken", "x": 2950, "h": 75, "power": 280, "cash": 2500, "xp": 400, "bp": 50, "biome": "Morze"},
+	{"index": 5, "name": "Baron Głaz", "x": 4300, "h": 120, "power": 340, "cash": 5000, "xp": 750, "bp": 75, "biome": "Skaliste klify"},
+	{"index": 6, "name": "Faraon Piachu", "x": 5800, "h": 350, "power": 400, "cash": 15000, "xp": 1500, "bp": 150, "biome": "Pustynia"}
 ]
 const COSTS = [
 	[25, 60, 130, 280, 560, 1000, 1750, 2800, 4700, 7600],
@@ -30,24 +31,24 @@ const KIT = [
 	{"id": "express", "name": "Bocian Express", "art": "car", "price": 15200, "info": "+88 km/h  ·  automat", "desc": "Bilet w jedną stronę. Miejsce przy oknie.", "type": "pasywny", "launch": 88, "kick": 0}
 ],
 [
-	{"id": "napkin", "name": "Papier po maśle", "art": "kite", "price": 0, "info": "+0 s  ·  limit 78 km/h", "desc": "Składaj ostrożnie, brudzi pióra.", "type": "szybowiec", "glide": 0, "cap": 78},
-	{"id": "bag", "name": "Torba na chleb", "art": "kite", "price": 45, "info": "+1.8 s  ·  limit 94 km/h", "desc": "Łapie powietrze i odrobinę okruchów.", "type": "szybowiec", "glide": 1.8, "cap": 94},
-	{"id": "kite", "name": "Latawiec", "art": "kite", "price": 130, "info": "+4 s  ·  limit 112 km/h", "desc": "Kij, sznurek i wczorajsza gazeta.", "type": "szybowiec", "glide": 4, "cap": 112},
-	{"id": "mill", "name": "Wiatraczek", "art": "fan", "price": 245, "info": "+6 s  ·  limit 102 km/h", "desc": "Zawisaj dłużej, gdy ciągniesz w górę.", "type": "wirnik", "glide": 6, "cap": 102},
-	{"id": "bat", "name": "Parasol ogrodowy", "art": "glider", "price": 350, "info": "+7 s  ·  limit 138 km/h", "desc": "Szeroka czasza ułatwia pierwsze dłuższe loty.", "type": "szybowiec", "glide": 7, "cap": 138},
-	{"id": "rotor", "name": "Wiatrak z kuchni", "art": "fan", "price": 570, "info": "+10 s  ·  limit 128 km/h", "desc": "Śmigło pomaga przy wznoszeniu.", "type": "wirnik", "glide": 10, "cap": 128},
-	{"id": "cloth", "name": "Obrus w kratę", "art": "kite", "price": 880, "info": "+11 s  ·  limit 166 km/h", "desc": "Nie leć nad piknikiem. Mogą go rozpoznać.", "type": "szybowiec", "glide": 11, "cap": 166},
-	{"id": "duck", "name": "Kacze lotki", "art": "glider", "price": 1350, "info": "+15 s  ·  limit 186 km/h", "desc": "W sam raz na wycieczkę do portu.", "type": "szybowiec", "glide": 15, "cap": 186},
-	{"id": "gyro", "name": "Żyrokopter", "art": "fan", "price": 2100, "info": "+20 s  ·  limit 167 km/h", "desc": "Trzy łopaty i duży zapas czasu w powietrzu.", "type": "wirnik", "glide": 20, "cap": 167},
-	{"id": "dune", "name": "Skrzydło wydmowe", "art": "glider", "price": 3000, "info": "+21 s  ·  limit 209 km/h", "desc": "Lubi nurkowanie. Piasek trochę mniej.", "type": "szybowiec", "glide": 21, "cap": 209},
-	{"id": "sail", "name": "Żagiel z kutra", "art": "kite", "price": 4100, "info": "+25 s  ·  limit 217 km/h", "desc": "Połowa masztu wystaje, ale ciągnie jak trzeba.", "type": "szybowiec", "glide": 25, "cap": 217},
-	{"id": "mixer", "name": "Śmigłowiec", "art": "fan", "price": 5100, "info": "+31 s  ·  limit 195 km/h", "desc": "Dłuższy lot kosztem prędkości.", "type": "wirnik", "glide": 31, "cap": 195},
-	{"id": "alba", "name": "Albatros", "art": "glider", "price": 6800, "info": "+32 s  ·  limit 240 km/h", "desc": "Stworzony do przekraczania morza.", "type": "szybowiec", "glide": 32, "cap": 240},
-	{"id": "dragon", "name": "Ważka", "art": "fan", "price": 8700, "info": "+39 s  ·  limit 219 km/h", "desc": "Dwa wirniki do długiego patrolu.", "type": "wirnik", "glide": 39, "cap": 219},
-	{"id": "ray", "name": "Płaszczka", "art": "glider", "price": 10600, "info": "+40 s  ·  limit 265 km/h", "desc": "Płaska, szybka i odporna na mewy.", "type": "szybowiec", "glide": 40, "cap": 265},
-	{"id": "heli", "name": "Helikopter ratunkowy", "art": "fan", "price": 13400, "info": "+50 s  ·  limit 232 km/h", "desc": "Najdłuższy lot na jednym wirniku.", "type": "wirnik", "glide": 50, "cap": 232},
-	{"id": "stork", "name": "Skrzydła bociana", "art": "glider", "price": 16900, "info": "+48 s  ·  limit 289 km/h", "desc": "Podpatrzone na dachu sąsiada.", "type": "szybowiec", "glide": 48, "cap": 289},
-	{"id": "condor", "name": "Kondor polarny", "art": "glider", "price": 23000, "info": "+57 s  ·  limit 315 km/h", "desc": "Długodystansowe pióra na mroźny poranek.", "type": "szybowiec", "glide": 57, "cap": 315}
+	{"id": "napkin", "name": "Papier po maśle", "art": "kite", "price": 0, "info": "+0 s  ·  limit 78 km/h", "desc": "Mały zakres steru od −7° do +12°. Kup skrzydła, żeby ostrzej nurkować.", "type": "szybowiec", "glide": 0, "cap": 78},
+	{"id": "bag", "name": "Torba na chleb", "art": "kite", "price": 45, "info": "+2,2 s  ·  limit 94 km/h", "desc": "Od teraz możesz ostro nurkować. Pilnuj prędkości przy wznoszeniu.", "type": "szybowiec", "glide": 1.8, "cap": 94},
+	{"id": "kite", "name": "Latawiec", "art": "kite", "price": 130, "info": "+5 s  ·  limit 112 km/h", "desc": "Kij, sznurek i wczorajsza gazeta.", "type": "szybowiec", "glide": 4, "cap": 112},
+	{"id": "mill", "name": "Wiatraczek", "art": "fan", "price": 245, "info": "+7,4 s  ·  limit 102 km/h", "desc": "Zawisaj dłużej, gdy ciągniesz w górę.", "type": "wirnik", "glide": 6, "cap": 102},
+	{"id": "bat", "name": "Parasol ogrodowy", "art": "glider", "price": 350, "info": "+8,7 s  ·  limit 138 km/h", "desc": "Szeroka czasza ułatwia pierwsze dłuższe loty.", "type": "szybowiec", "glide": 7, "cap": 138},
+	{"id": "rotor", "name": "Wiatrak z kuchni", "art": "fan", "price": 570, "info": "+12,4 s  ·  limit 128 km/h", "desc": "Śmigło pomaga przy wznoszeniu.", "type": "wirnik", "glide": 10, "cap": 128},
+	{"id": "cloth", "name": "Obrus w kratę", "art": "kite", "price": 880, "info": "+13,6 s  ·  limit 166 km/h", "desc": "Nie leć nad piknikiem. Mogą go rozpoznać.", "type": "szybowiec", "glide": 11, "cap": 166},
+	{"id": "duck", "name": "Kacze lotki", "art": "glider", "price": 1350, "info": "+18,6 s  ·  limit 186 km/h", "desc": "W sam raz na wycieczkę do portu.", "type": "szybowiec", "glide": 15, "cap": 186},
+	{"id": "gyro", "name": "Żyrokopter", "art": "fan", "price": 2100, "info": "+24,8 s  ·  limit 167 km/h", "desc": "Trzy łopaty i duży zapas czasu w powietrzu.", "type": "wirnik", "glide": 20, "cap": 167},
+	{"id": "dune", "name": "Skrzydło wydmowe", "art": "glider", "price": 3000, "info": "+26 s  ·  limit 209 km/h", "desc": "Lubi nurkowanie. Piasek trochę mniej.", "type": "szybowiec", "glide": 21, "cap": 209},
+	{"id": "sail", "name": "Żagiel z kutra", "art": "kite", "price": 4100, "info": "+31 s  ·  limit 217 km/h", "desc": "Połowa masztu wystaje, ale ciągnie jak trzeba.", "type": "szybowiec", "glide": 25, "cap": 217},
+	{"id": "mixer", "name": "Śmigłowiec", "art": "fan", "price": 5100, "info": "+38,4 s  ·  limit 195 km/h", "desc": "Dłuższy lot kosztem prędkości.", "type": "wirnik", "glide": 31, "cap": 195},
+	{"id": "alba", "name": "Albatros", "art": "glider", "price": 6800, "info": "+39,7 s  ·  limit 240 km/h", "desc": "Stworzony do przekraczania morza.", "type": "szybowiec", "glide": 32, "cap": 240},
+	{"id": "dragon", "name": "Ważka", "art": "fan", "price": 8700, "info": "+48,4 s  ·  limit 219 km/h", "desc": "Dwa wirniki do długiego patrolu.", "type": "wirnik", "glide": 39, "cap": 219},
+	{"id": "ray", "name": "Płaszczka", "art": "glider", "price": 10600, "info": "+49,6 s  ·  limit 265 km/h", "desc": "Płaska, szybka i odporna na mewy.", "type": "szybowiec", "glide": 40, "cap": 265},
+	{"id": "heli", "name": "Helikopter ratunkowy", "art": "fan", "price": 13400, "info": "+62 s  ·  limit 232 km/h", "desc": "Najdłuższy lot na jednym wirniku.", "type": "wirnik", "glide": 50, "cap": 232},
+	{"id": "stork", "name": "Skrzydła bociana", "art": "glider", "price": 16900, "info": "+59,5 s  ·  limit 289 km/h", "desc": "Podpatrzone na dachu sąsiada.", "type": "szybowiec", "glide": 48, "cap": 289},
+	{"id": "condor", "name": "Kondor polarny", "art": "glider", "price": 23000, "info": "+70,7 s  ·  limit 315 km/h", "desc": "Długodystansowe pióra na mroźny poranek.", "type": "szybowiec", "glide": 57, "cap": 315}
 ],
 [
 	{"id": "none_boost", "name": "Bez napędu", "art": "none", "price": 0, "info": "Paliwo nie jest potrzebne", "desc": "Tylko ty, wiatr i siła rozpędu.", "type": "brak", "mode": 0, "thrust": 0, "capacity": 0},

@@ -7,24 +7,33 @@ const SIM = preload("res://Sim.gd")
 const STEP = 1.0 / 60.0
 const UPGRADES = ["długość", "wysokość", "paliwo"]
 const PLAN = [
-	"długość", "cola", "bag",
-	"wysokość", "box", "wysokość", "kite", "potato",
-	"spark", "paliwo", "bat",
-	"paliwo", "wysokość", "długość", "duck", "paliwo",
-	"paliwo", "brick", "wysokość", "długość", "cart", "powder", "alba",
-	"anvil", "paliwo", "paliwo", "honey",
-	"ray", "diesel", "paliwo", "paliwo"
+	"długość", "cola", "bag", "wysokość", "box", "wysokość", "kite",
+	"potato", "spark", "paliwo", "bat", "paliwo",
+	"wysokość", "długość", "duck",
+	"paliwo", "paliwo", "brick", "wysokość", "długość", "cart", "powder",
+	"sail", "paliwo", "paliwo", "anvil",
+	"honey", "ray",
+	"paliwo", "paliwo", "meteor"
 ]
 
+# Próba główna bez sterowania. Kolejne dwie symulują krótką korektę
+# kierunku po ćwierć sekundy w powietrzu, bez zmieniania planu zakupów.
+const INPUT_START = 15
+const INPUT_FRAMES = 12
+const LEVEL_FRAME = 42
+
 func _initialize() -> void:
-	for frames in [60, 54, 63]:
-		var days = _campaign(frames, frames == 60)
+	for direction in [0, 1, -1]:
+		var days = _campaign(direction, direction == 0)
 		if days == 0:
 			quit(1)
 			return
-		print("A przez %.2f s  •  pełna trasa w %d dni" % [frames * STEP, days])
-		if days < 25 or days > 35:
-			push_warning("Wynik poza planowanym zakresem 25–35 dni. Sprawdź najdłuższe przestoje.")
+		var label = "Sama spacja"
+		if direction != 0:
+			label = "Spacja, %s przez %.2f s, S po %.2f s" % ["A" if direction > 0 else "D", INPUT_FRAMES * STEP, LEVEL_FRAME * STEP]
+		print("%s  •  pełna trasa w %d dni" % [label.replace(".", ","), days])
+		if days < 30 or days > 42:
+			push_warning("Wynik poza planowanym zakresem 30–42 dni. Sprawdź najdłuższe przestoje.")
 	print("PASS  •  Akt I, gotówka i siła uderzeń")
 	quit(0)
 
@@ -46,7 +55,7 @@ func _fail(reason: String) -> int:
 	push_error(reason)
 	return 0
 
-func _campaign(lift_frames: int, verbose: bool) -> int:
+func _campaign(direction: int, verbose: bool) -> int:
 	var state = {"act":1, "gear":[0,0,0,0], "levels":[0,0,0], "cash":0, "record":0, "cleared":0, "assist":true}
 	var earned = 0
 	var spent = 0
@@ -54,6 +63,7 @@ func _campaign(lift_frames: int, verbose: bool) -> int:
 	var passed = PackedStringArray()
 	var gap = 0
 	var longest_gap = 0
+	var first_hit = 0
 	# Granice czasu wykrywają zawieszenie testu. Gra nie ogranicza liczby dni.
 	for day in range(1, 101):
 		var orders = PackedStringArray()
@@ -82,15 +92,24 @@ func _campaign(lift_frames: int, verbose: bool) -> int:
 		var report = PackedStringArray()
 		for frame in range(60 * 190):
 			var flying = sim.f.ramp >= 1.0
-			var steer = 1.0 if flying and air_frames < lift_frames else 0.0
+			var correct = flying and air_frames >= INPUT_START and air_frames < INPUT_START + INPUT_FRAMES
+			var steer = float(direction) if correct else 0.0
+			var level = direction != 0 and flying and air_frames == LEVEL_FRAME
 			var before: int = sim.f.next
-			sim.step(STEP, steer, flying, false, false)
+			sim.step(STEP, steer, flying, flying and air_frames == 0, false, level)
+			if day == 1 and flying and direction != 0:
+				if air_frames == LEVEL_FRAME - 1 and sim.f.trim * direction <= 0.0:
+					return _fail("Nie utrzymano ustawienia po puszczeniu steru.")
+				if level and not is_zero_approx(sim.f.trim):
+					return _fail("Nie udało się wyrównać klawiszem S.")
 			if flying:
 				air_frames += 1
 			if sim.f.next > before:
 				var target: Dictionary = DATA.FOES[before]
 				if sim.last_force < target.power or before != state.cleared + hits:
 					return _fail("Błędnie zaliczony cel %s." % target.name)
+				if first_hit == 0:
+					first_hit = day
 				hits += 1
 				reward += target.cash
 				passed.append("%s D%d" % [target.name, day])
@@ -118,6 +137,8 @@ func _campaign(lift_frames: int, verbose: bool) -> int:
 				return _fail("Niepełna trasa lub niespójny bilans.")
 			if verbose:
 				print("  ·  ".join(passed))
-				print("Zdobyto %d $, wydano %d $, zostało %d $. Najdłużej bez zakupu  •  %d dni." % [earned, spent, state.cash, longest_gap])
+				print("Zdobyto %d $, wydano %d $, zostało %d $. Najdłuższa przerwa między zakupami trwała %d dni." % [earned, spent, state.cash, longest_gap])
+			if first_hit < 5 or first_hit > 7:
+				push_warning("Pierwszy pokonany cel w dniu %d. Planowany przedział to dni 5–7." % first_hit)
 			return day
 	return _fail("Nie udało się dotrzeć do oazy w 100 próbach. Zaliczone cele %d." % state.cleared)
