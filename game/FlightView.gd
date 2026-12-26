@@ -236,9 +236,12 @@ const TWEEN_KEYS=["t","ramp","x","y","vx","vy","speed"]
 func record_step(state):
 	earlier=latest
 	latest=state.duplicate()
-	drawn_fraction=0.0
-	f=latest
-	queue_redraw()
+	drawn_fraction=-1.0
+	# Zanim powstanie pierwsza para próbek, _ready może zlecić rysowanie.
+	if earlier.is_empty():f=latest
+	# Kolejne kroki jedynie zapisują stan. Godot potrafi wykonać _draw już
+	# po fizyce, przed interpolacją. Pokazanie tu latest cofałoby potem
+	# zegar kamery przy każdej klatce pośredniej.
 
 func freeze_motion():
 	if latest.is_empty():return
@@ -256,9 +259,10 @@ func _sample_motion(fraction:float):
 	return sample
 
 func _process(_dt):
-	if earlier.is_empty() or latest.over:return
+	if earlier.is_empty():return
 	var part=clampf(Engine.get_physics_interpolation_fraction(),0.0,1.0)
-	if part<drawn_fraction:return
+	if part<=drawn_fraction:return
+	if latest.over and drawn_fraction>=0.0:return
 	drawn_fraction=part
 	f=_sample_motion(part)
 	queue_redraw()
@@ -330,8 +334,9 @@ func _draw():
 		var deck=(228.0-Model.FOOT_Y.get(equip[0],165))*CAR_SCALE
 		var lift=(deck*cos(rail_pitch)+64.0)*zoom
 		py-=(lift-32.0)*(1.0-smoothstep(DATA.RAMP_TIME,DATA.RAMP_TIME+.4,f.t))
-		if f.vy<0 or f.get("soft",false):
-			py+=12*(1-smoothstep(0,1.8,height))
+		# Ta sama odległość od tafli przed odbiciem i po nim. Zmiana
+		# znaku prędkości pionowej nie może przestawiać postaci o 12 px.
+		py+=12*(1-smoothstep(0,1.8,height))
 		if f.y<0:
 			py=ground-20+58*(1.0-exp(f.y/1.6))
 	if f.over:
@@ -706,6 +711,23 @@ func _bird(n,x,y,w,cx,cy,mod=Color.WHITE):
 		var h=w*im.get_height()/im.get_width()
 		draw_texture_rect(im,Rect2(x-w*cx,y-h*cy,w,h),false,mod)
 
+func _pilot(shade):
+	# Ta sama sylwetka i punkty mocowania przez cały lot. Dawne pozy
+	# 05/06/08/09 miały różne proporcje głowy, szyi, skrzydeł i nóg.
+	_bird(7,0,0,243,.46,.58,shade)
+	var blink_time=fmod(clock,3.8)
+	if blink_time<=.35 or blink_time>=.54 or f.get("stall",false):return
+	# Powieki są w lokalnym układzie pozy 07. Obracają się razem z głową.
+	var a=smoothstep(.35,.41,blink_time)*(1.0-smoothstep(.47,.54,blink_time))
+	var white=Color("#fffdf5")*shade
+	var lid=Color("#110e0b")
+	white.a*=a
+	lid.a=a
+	_oval(91.8,-8,2.1,2.65,white)
+	_oval(106.6,-13.5,1.9,2.5,white)
+	draw_polyline(PackedVector2Array([Vector2(74,-6),Vector2(82,-3),Vector2(92,-7)]),lid,2.0,true)
+	draw_polyline(PackedVector2Array([Vector2(96,-13),Vector2(101,-11),Vector2(107,-13)]),lid,2.0,true)
+
 func _others():
 	for guest in f.companions:
 		var x=_target_x(guest.x)
@@ -779,17 +801,7 @@ func _hero(u):
 	_wing(equip[1])
 	_move_canvas(x,y,angle,zoom)
 	if equip[3]!="parasol":_payload(equip[3])
-	var idx=7
-	if f.get("stall",false) or f.vy< -9 and f.y<9:
-		idx=8+floori(clock*9)%2
-	elif clock<DATA.RAMP_TIME+.23 and f.angle>.34:
-		idx=5
-	elif fmod(clock,3.8)>.35 and fmod(clock,3.8)<.54:
-		idx=6
-	if idx<=7:
-		_bird(idx,0,0,218 if idx==5 else 243,.46,.58,shade)
-	else:
-		_bird(idx,0,-6,214,.45,.54,shade)
+	_pilot(shade)
 	_motor(equip[2])
 	_reset()
 	if f.impact>0:

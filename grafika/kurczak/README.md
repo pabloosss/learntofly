@@ -26,11 +26,11 @@ Numery na planszy odpowiadają nazwom plików. Przykładowo **07** to `Kurczak_0
 | [02](../../game/bird/2.png) | Rozbieg II | Wyciągnięta noga podczas długiego kroku. |
 | [03](../../game/bird/3.png) | Rozbieg III | Nogi uginają się przed kolejnym wybiciem. |
 | [04](../../game/bird/4.png) | Rozbieg IV | Drugi długi krok zamyka cykl biegu. |
-| [05](../../game/bird/5.png) | Wybicie | Tuż po stromym starcie oraz na ekranie nowego rekordu, jeśli lot nie zakończył się zwycięstwem. |
-| [06](../../game/bird/6.png) | Mrugnięcie | Krótkie przymknięcie oczu podczas szybowania. |
-| [07](../../game/bird/7.png) | Szybowanie | Podstawowa sylwetka w powietrzu. Tej samej pozy używa partner w LAN. |
-| [08](../../game/bird/8.png) | Machnięcie I | Skrzydła schowane, nogi w rozkroku. Początek trzepotania przy przeciągnięciu lub szybkim opadaniu tuż nad ziemią. |
-| [09](../../game/bird/9.png) | Machnięcie II | Skrzydło w dół. Gra przełącza pozy 08 i 09 z szybkością 9 klatek na sekundę. |
+| [05](../../game/bird/5.png) | Wybicie | Na ekranie nowego rekordu, jeśli lot nie zakończył się zwycięstwem. |
+| [06](../../game/bird/6.png) | Mrugnięcie | Zapasowy rysunek. Od v11 powieki poruszają się na pozie 07. |
+| [07](../../game/bird/7.png) | Szybowanie | Stała sylwetka od oderwania od rampy do lądowania, także przy przeciągnięciu. Tej samej pozy używa partner w LAN. |
+| [08](../../game/bird/8.png) | Machnięcie I | Zapasowa poza ze schowanymi skrzydłami i nogami w rozkroku. |
+| [09](../../game/bird/9.png) | Machnięcie II | Zapasowa poza ze skrzydłem w dół. Do v10 gra przełączała pozy 08 i 09 przy przeciągnięciu. |
 | [10](../../game/bird/10.png) | Dziób w dół | Zapasowa poza do pikowania. |
 | [11](../../game/bird/11.png) | Kraksa | Po twardym lądowaniu oraz na ekranie wyników bez zwycięstwa i nowego rekordu. |
 | [12](../../game/bird/12.png) | Łapanie równowagi | Ostatnia faza miękkiego lądowania przed powrotem do pozycji stojącej. |
@@ -42,10 +42,14 @@ Numery na planszy odpowiadają nazwom plików. Przykładowo **07** to `Kurczak_0
 
 **Rozbieg bez pojazdu** wykorzystuje sekwencję 01 → 02 → 03 → 04 w tempie 12 klatek na sekundę. Obecnie każdy pojazd, łącznie z deską startową, ma własną grafikę. Dlatego w zwykłej rozgrywce na rampie widzisz pozę 00. Pozy 10, 13, 15 i 17 czekają na wykorzystanie.
 
+## Stabilność w locie
+
+Pozy 05, 06, 08 i 09 mają inny obrys oraz inne położenie głowy względem tułowia. Od v11 podczas lotu gra zachowuje jedną sylwetkę, więc zmiana wyrazu oczu nie przesuwa nóg, grzebienia ani dzioba. Współrzędne powiek są dopasowane do rysunku 07 o szerokości 243 jednostek przed skalowaniem. Przy wymianie grafiki sprawdź pozycję źrenic i mrugnięcie. Ustawienia importu dla 00 i 07 zawierają mipmapy, żeby drobne linie mniej migotały w małym oknie.
+
 ## Zmiana postaci
 
 - W [kodzie rysunku](zrodla/kurczak.cjs) funkcja `pose` ustawia sylwetkę, `face` odpowiada za mimikę, `plume` za ruch grzebienia, a `wing` i `leg` za skrzydła i nogi. Tablica `KLATKI` przypisuje numerom z planszy momenty z animacji źródłowej.
-- W [FlightView.gd](../../game/FlightView.gd) funkcja `_hero` wybiera pozę w locie, `_touchdown` steruje lądowaniem, a `_bird` ustala położenie sylwetki. Podczas obrotu o 360° gra obraca całą maszynę razem z postacią.
+- W [FlightView.gd](../../game/FlightView.gd) funkcja `_pilot` rysuje w locie pozę 07 i powieki, `_touchdown` steruje lądowaniem, a `_bird` ustala położenie sylwetki. Podczas obrotu o 360° gra obraca całą maszynę razem z postacią.
 - [Meta.gd](../../game/Meta.gd) wyświetla skórki, a [Workshop.gd](../../game/Workshop.gd) dobiera ilustrację wyniku. Kolory skórek gra nakłada podczas rysowania.
 
 ### Eksport 18 plików PNG

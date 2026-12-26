@@ -8,6 +8,12 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 11 • stabilny lot
+
+Kurczak i sprzęt są teraz rysowane razem, raz na klatkę. Poprzednio kamera potrafiła podczas wznoszenia przeskakiwać między dwiema wysokościami. Przy mrugnięciu poruszają się tylko powieki. Podczas przeciągnięcia pozostają widoczne czerwone obramowanie wskaźnika i podpowiedź o wyrównaniu.
+
+[Pomiar drgań przy 30–240 kl./s](PROBA.md#stabilność-lotu-w-v11) obejmuje ten sam manewr przed poprawką i po niej. Fizyka, przyciski i zapis gry pozostają bez zmian.
+
 ## Co zmienia wersja 10
 
 - **Sterowanie.** Krótkie naciśnięcie A na papierze szybciej podnosi tor lotu. Przy dużej prędkości szybowce zataczają szerszy łuk. S wyrównuje dziób, a skrzydło stopniowo wyprowadza kurczaka z zakrętu.
@@ -118,6 +124,7 @@ godot --headless --path game --script res://tests/motion.gd
 godot --headless --path game --script res://tests/models.gd
 godot --headless --path game --script res://tests/glide.gd
 godot --headless --path game --script res://tests/camera.gd
+godot --headless --path game --script res://tests/stability.gd --fixed-fps 144
 ```
 
 W trzech próbach bez wydawania PB kurczak ukończył Akt I odpowiednio po 28, 26 i 32 lotach. Testy obejmują oba zakończenia, obroty w obu kierunkach, 19 modeli skrzydeł, 19 napędów, wszystkie poziomy rampy, lot wstecz, odbicia i powrót z kosmosu. Testy widoku sprawdzają przejścia między krainami, znaczniki wszystkich dziesięciu bossów, granice trafień i piętra nieba do 8 100 m. Próba sprzętu obejmuje osobny lot z każdą z 64 pozycji. Test ruchu tła sprawdza tempo przewijania przy 30, 60, 120 i 144 klatkach na sekundę. Dodatkowe próby sprawdzają odzyskanie sterowności po przeciągnięciu, przejście przez ±180°, prowadzenie kamery, pauzę i odbicie od wody. Test finału Aktu II korzysta z przygotowanego zapisu.

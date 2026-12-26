@@ -185,3 +185,24 @@ W tym locie obie wersje osiągnęły te same pozycje w świecie. Przy prawie tej
 Próby nad morzem zaczynają się po ustawieniu dystansu tuż po starcie na 2 028 m dla przejścia przez brzeg oraz 2 140 m dla odbicia. W drugim przypadku mysz wskazuje −6,5° przez cały manewr. Test sprawdza, czy po odbiciu kurczak leci dalej, a rozbryzg pozostaje we współrzędnych miejsca uderzenia.
 
 Kamera korzysta z czasu symulacji. Podczas pauzy nie przesuwa świata. Profil ruchu w pionie porównano dla 30, 60, 120 i 144 Hz. Warstwy terenu korzystają ze wspólnej odległości od rampy. Położenie budynków zależy od tego samego profilu zbocza, po którym biegnie droga. Chmury mają stałą głębokość, więc zmiana prędkości nie przenosi ich na inny plan.
+
+## Stabilność lotu w v11
+
+Krok fizyki zapisuje dwie kolejne pozycje. Przed wyświetleniem obrazu gra oblicza położenie między tymi próbkami. W v10 rysowanie mogło wykonać się już po kroku fizyki, a następnie ponownie z wcześniejszym czasem. Kamera zerowała wtedy opóźnienie i kurczak drgał w pionie. W v11 cały widok dostaje raz na klatkę ten sam czas.
+
+[Test stabilności](game/tests/stability.gd) uruchamia pętlę Godota z fizyką 60 Hz. Od startu utrzymuje +25° i dopalacz na zestawie `[8, 13, 16, 6]` z ulepszeniami `[6, 2, 3]`. Mierzy kroki 215–294, gdy prędkość wznoszenia jest już ustalona. Skok to największa bezwzględna różnica położenia w pionie pomiędzy kolejnymi wyświetlanymi klatkami przy rozdzielczości odniesienia 1280 × 800.
+
+| Liczba klatek na sekundę | Klatki w próbie | Cofnięcia czasu v10 → v11 | Skok v10 → v11 (px) |
+| ---: | ---: | ---: | ---: |
+| 30 | 40 | 40 → 0 | 0,000 → 0,134 |
+| 60 | 80 | 80 → 0 | 0,000 → 0,069 |
+| 75 | 100 | 80 → 0 | 6,406 → 0,055 |
+| 120 | 160 | 80 → 0 | 4,052 → 0,035 |
+| 144 | 192 | 80 → 0 | 6,664 → 0,030 |
+| 240 | 320 | 80 → 0 | 6,020 → 0,018 |
+
+Przy stałych 30 i 60 kl./s w v10 po każdym cofnięciu kurczak trafiał na tę samą wysokość w kadrze. Stąd zera mimo wielokrotnego rysowania. W v11 położenie zmienia się o ułamki piksela, zgodnie z ruchem kamery. Wyniki opisują konkretny lot przy zadanym tempie pętli, bez pomiaru wydajności karty graficznej.
+
+W osobnym nagraniu Web kamera zaczyna pracę od kroku 182. W każdym ujęciu zapisano 192 klatki z tym samym sterowaniem. W v10 przesunięcie pionowe przekroczyło 1 piksel we wszystkich 191 odstępach między klatkami, w v11 w żadnym. Film pokazuje stałe wycinki obu obrazów w tempie 24 kl./s, sześć razy wolniej niż w grze.
+
+Aby powtórzyć pomiar od startu, uruchom z katalogu repozytorium polecenie `godot --headless --path game --script res://tests/stability.gd --fixed-fps 144`. Zmień ostatnią liczbę, żeby sprawdzić inne tempo. Test kontroluje też stałość sylwetki, zatrzymanie gry i animację końca lotu.

@@ -3,3 +3,6 @@
 *.uid
 build/
 !models/*.svg.import
+
+!bird/0.png.import
+!bird/7.png.import
