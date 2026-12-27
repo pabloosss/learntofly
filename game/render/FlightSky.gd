@@ -93,12 +93,12 @@ func paint(v,h):
 	var m=World.track_m(v.f.x,v.dist_scale)
 	var grove=0.0 if v.f.act==2 else smoothstep(460,1050,m)*(1.0-smoothstep(1390,1870,m))
 	var amber=v.region.desert*(1.0-v.region.oasis*.64)
-	var high=Color("#2a87c2").lerp(Color("#4576b2"),grove)
-	var mid=Color("#8bdbef").lerp(Color("#74c4cf"),grove)
-	var low=Color("#ffead0").lerp(Color("#f4e3bf"),grove)
-	high=high.lerp(Color("#157dc0"),v.region.sea).lerp(Color("#9e749e"),amber)
-	mid=mid.lerp(Color("#76e1ed"),v.region.sea).lerp(Color("#ffb27b"),amber)
-	low=low.lerp(Color("#ecfff3"),v.region.sea).lerp(Color("#ffdf92"),amber)
+	var high=Color("#127abe").lerp(Color("#335fab"),grove)
+	var mid=Color("#7adef7").lerp(Color("#60c5d6"),grove)
+	var low=Color("#ffecbf").lerp(Color("#f4e3bf"),grove)
+	high=high.lerp(Color("#1366b8"),v.region.sea).lerp(Color("#8a5da5"),amber)
+	mid=mid.lerp(Color("#67e3ed"),v.region.sea).lerp(Color("#ffac70"),amber)
+	low=low.lerp(Color("#ecfff3"),v.region.sea).lerp(Color("#ffe796"),amber)
 	high=high.lerp(Color("#166db6"),clear).lerp(Color("#173880"),upper)
 	mid=mid.lerp(Color("#75c6e8"),clear).lerp(Color("#357fc1"),upper)
 	low=low.lerp(Color("#d7eff8"),clear).lerp(Color("#a9e3f1"),upper)
@@ -110,9 +110,9 @@ func paint(v,h):
 	if night>0:
 		var fjord=night*smoothstep(World.FJORDS-960,World.FJORDS+890,m)
 		var dawn=night*smoothstep(World.GLACIER-1100,World.POLAR_GOAL,m)
-		high=high.lerp(Color("#182964"),fjord).lerp(Color("#46428d"),dawn)
-		mid=mid.lerp(Color("#176f86"),fjord).lerp(Color("#8d7dc1"),dawn)
-		low=low.lerp(Color("#7fddd4"),fjord).lerp(Color("#ffcaa3"),dawn)
+		high=high.lerp(Color("#23154d"),fjord).lerp(Color("#443390"),dawn)
+		mid=mid.lerp(Color("#11597a"),fjord).lerp(Color("#a975bc"),dawn)
+		low=low.lerp(Color("#64efd2"),fjord).lerp(Color("#ffce98"),dawn)
 	var line=468+237*smoothstep(0,7700,v.rise)+94*upper
 	# Łagodna krzywa światła przy horyzoncie. Najjaśniejszy pas zajmuje
 	# mniej miejsca w zenicie, a nad morzem dodaje chłodne odbicie.
@@ -443,6 +443,14 @@ func _orbit(v,h):
 	var x=1070-143*atan(v.travel/123000.0)
 	var y=114+143*smoothstep(.78,1.93,h)
 	var r=62+24*smoothstep(.83,1.37,h)
+	# W głębi orbity wschodzi druga planeta. Przesuwa się znacznie
+	# wolniej od satelity i znajduje się wysoko nad horyzontem.
+	var distant=smoothstep(.86,1.22,h)
+	if distant>.002:
+		var gx=217.-84.*atan(v.travel/190000.)
+		var gy=145.+74.*smoothstep(.88,1.91,h)
+		v._blit("sky_glow",gx-139,gy-139,278,278,Color(1,.52,.78,.28*distant))
+		v._blit("gas_giant",gx-98,gy-58,196,116,Color(1,1,1,.91*distant))
 	v._blit("sky_glow",x-2*r,y-2*r,4*r,4*r,Color(.81,.87,1,.28*a))
 	v._blit("moon",x-r,y-r,2*r,2*r,Color(1,1,1,a))
 	if h>=1.0:

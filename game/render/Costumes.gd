@@ -54,13 +54,16 @@ static func _path(d:String,fill:String="A",width:int=4)->String:
 static func _dot(x:int,y:int,r:int,fill:String="B")->String:
 	return '<circle cx="%d" cy="%d" r="%d" fill="%s"/>'%[x,y,r,fill]
 
+const STAMP='<path d="M-13 6Q-1 16 13 3Q7 19 -8 12Z" stroke="none" fill="#51244a" opacity=".38"/><path d="M-12 -7L-8 -11" stroke="#fffce1" stroke-width="3"/>'
+
 static func _badge(i:int,x:int,y:int)->String:
-	return '<g transform="translate(%d %d) scale(.8)">'%[x,y]+_dot(0,0,17)+_path(SIGNS[i>>2],"none",3)+'</g>'
+	return '<g transform="translate(%d %d) scale(.8)">'%[x,y]+_dot(0,0,17)+STAMP+_path(SIGNS[i>>2],"none",3)+'</g>'
 
 static func _hat(i:int)->String:
 	var band=_path("M-54 -27Q-22 -41 31 -40L32 -24Q-17 -25 -51 -10Z","B")
 	var brim=_path("M-59 -11Q-16 -23 40 -27Q61 -38 33 -39Q-72 -32 -59 -11Z","A")
 	var cap=_path("M-54 -11Q-71 -78 -20 -77Q26 -77 33 -29Q-7 -33 -54 -11Z")
+	cap+='<path d="M-52 -47Q-40 -77 1 -69Q-32 -66 -52 -47Z" fill="white" opacity=".38" stroke="none"/>'
 	var crown=_path("M-54 -14L-81 -80L-34 -58L-21 -104L9 -63L39 -88L29 -30Z")
 	var fin=_path("M-38 -56Q-94 -54 -101 -103Q-64 -96 -38 -56Z","B")+_path("M-80 -85L-34 -44","none",3)
 	var badge=_badge(i,-8,-51)
@@ -141,6 +144,8 @@ static func _hat(i:int)->String:
 
 static func _coat(i:int)->String:
 	var jacket=_path("M-44 1Q-33 -27 13 -24L44 -15L39 10L16 22L-40 23L-30 13Z")
+	jacket+='<path d="M-29 17Q4 17 40 1L37 9L14 20L-35 21Z" stroke="none" fill="#220f3a" opacity=".4"/>'
+	jacket+='<path d="M-25 16L-20 16M-15 16L-10 16M-5 16L0 16M32 -14L37 -12" stroke="#fff1ba" stroke-width="2"/>'
 	jacket+=_path("M-4 -19L10 19L23 14L18 -24Z","B",3)
 	jacket+=_path("M-46 5Q-35 -19 2 -14L-6 -6L7 0L-25 16L-21 7Z","C",3)
 	jacket+=_path("M-38 4L-18 -3M-34 10L-12 2","none",2)

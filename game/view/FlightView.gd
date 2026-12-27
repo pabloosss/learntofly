@@ -292,13 +292,16 @@ func _enemy(foe,where):
 	var top=_boss_top(foe,h)
 	if top>832:return
 	var w=h*Collision.WIDTH
-	if ground<825:_oval(where,ground-2,w*.43,18,Color(.18,.15,.13,.26))
+	if ground<825:
+		_oval(where+13,ground-1,w*.44,18,Color("#25203b32"))
+		_oval(where,ground-4,w*.32,12,Color("#1a244544"))
 	# Wieża i przeciwnicy nie kołyszą się na boki względem podłoża.
 	var key="mill_body" if sprite==1 else "enemy"+str(sprite)
-	_blit(key,where-w*.5-5,top+6,w,h,Color("#152e3b38"))
+	_blit(key,where-w*.5+7,top+8,w,h,Color("#17244249"))
 	_blit(key,where-w*.5,top,w,h)
 	if sprite==1:
 		_move_canvas(where,top+h*Mill.AXLE.y/320.0,Mill.angle(clock),h/320.0)
+		_blit("mill_rotor",-121,-120,248,248,Color("#44204440"))
 		_blit("mill_rotor",-124,-124,248,248)
 		_reset()
 

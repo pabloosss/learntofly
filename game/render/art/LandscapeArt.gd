@@ -93,6 +93,7 @@ static func _landmarks(v):
 	""",1.0)
 
 static func prepare(v):
+	_vistas(v)
 	_southern_shore(v)
 	_landmarks(v)
 	# Elementy wielokrotnie wykorzystywane na stoku. Wektor jest
@@ -368,3 +369,62 @@ static func _southern_shore(v):
 	<path d="M14 48L57 42L88 29L105 30L148 10L160 11L203 32L224 32L249 44L180 37L161 27L140 33L156 17L111 40L91 33L82 39L99 41Z" fill="#fff" stroke="none"/>
 	<path d="M160 12L192 37L154 40L173 34ZM126 48L178 47L229 52L198 55Z" fill="#90bee0" stroke="none"/>
 	""")
+
+# Motywy krain przygotowujemy razem z pozostałymi ilustracjami.
+# Światło pada z góry po prawej, a cień w zagłębieniach wpada w granat.
+static func _vistas(v):
+	v._svg("icefall",540,225,"""
+	<defs>
+	<linearGradient id="mantle" x1="0%" y1="0%" x2="0%" y2="100%">
+	<stop offset="0" stop-color="#424886"/><stop offset=".54" stop-color="#516ca6"/>
+	<stop offset="1" stop-color="#7cb4ca"/></linearGradient>
+	<linearGradient id="glaze" x1="12%" y1="100%" x2="90%" y2="0%">
+	<stop offset="0" stop-color="#659cce"/><stop offset=".58" stop-color="#9de9ed"/>
+	<stop offset="1" stop-color="#fff5e3"/></linearGradient>
+	</defs>
+	<g stroke="none">
+	<path d="M1 222L56 163L82 155L104 91L124 74L136 44L162 71L174 104L199 79L212 82L242 31L266 32L297 4L318 53L337 55L360 106L382 94L398 65L433 106L448 153L475 150L539 222Z" fill="url(#mantle)"/>
+	<path d="M51 177L83 156L135 47L118 113L135 103L104 157L133 142L93 196ZM157 158L200 79L211 85L197 124L204 125ZM211 188L240 114L248 138L294 11L276 130L251 157L252 174ZM327 159L337 71L347 116L364 114L374 154ZM381 147L396 74L413 121L402 114L417 153Z" fill="#454f8e"/>
+	<path d="M39 184L82 155L104 91L124 74L136 44L162 71L174 104L199 79L212 82L242 31L266 32L297 4L318 53L337 55L360 106L382 94L398 65L432 106L443 140L416 105L411 116L398 88L379 123L378 110L335 158L317 172L331 117L323 124L335 87L318 98L298 46L280 79L280 53L258 95L246 86L225 120L222 106L197 153L192 127L169 145L149 105L140 107L135 75L113 125L113 109L89 162Z" fill="url(#glaze)"/>
+	<path d="M136 44L162 71L174 104L194 84L188 100L169 121L154 81L148 93ZM242 31L266 32L297 4L318 53L337 55L360 106L344 96L351 127L325 67L317 76L296 26L262 58L267 39L252 45ZM398 65L433 106L424 104L433 124L405 91Z" fill="#fff3dc"/>
+	<path d="M179 179L231 117L232 128L261 104L237 146L247 141L217 179ZM292 76L306 95L313 124L305 119L317 148L295 132L284 96L298 105ZM322 87L323 101L308 92L294 42Z" fill="#a0d4e5"/>
+	<path d="M85 210Q160 184 187 154L199 161L226 149L241 156L257 149L299 162L318 152L347 161L365 139L375 144L391 125L432 166L478 154L519 203L537 223H6Z" fill="#77a6c8"/>
+	<path d="M180 223Q204 212 215 174L224 179L231 157L252 159L266 151L287 161L291 154L329 164L326 174L349 170Q353 199 412 224Z" fill="url(#glaze)"/>
+	<path d="M120 189L212 161L229 151L248 155L264 147L292 154L313 150L347 161L380 151L342 174L321 170L290 164L283 175L260 160L247 163L234 174L226 169L216 182Z" fill="#e1fbff"/>
+	<path d="M205 220L226 173L217 214ZM248 173L258 170L253 205ZM280 188L294 161L315 194L294 180ZM319 173L354 219L328 200ZM371 161L403 146L413 157Z" fill="#557eb3"/>
+	<path d="M15 210L122 192L134 197L198 186L173 200L225 203L266 196L375 207L410 186L437 190L473 164L491 185L532 222H3Z" fill="#85b5d3"/>
+	<path d="M60 155L131 152L220 159L157 159ZM309 130L396 125L465 129L438 135L454 136L371 131ZM335 193L407 188L491 192L418 198Z" fill="#e7f7ff" opacity=".57"/>
+	</g>""",1.35)
+	# Bezszwowe grupy ze wspólnym cieniem, rysowane jak jeden obiekt.
+	var bloom="""
+	<path d="M0 -22L7 -14L13 -18L14 -10L21 -8L17 -2L23 4L14 8L15 16L7 15L2 22L-4 16L-13 18L-12 10L-21 8L-16 1L-22 -5L-14 -9L-14 -17L-6 -14Z" fill="#ffb222" stroke="#996025" stroke-width="2.6"/>
+	<path d="M-19 -5L-11 -7L-12 -14L-5 -11L0 -19L6 -11L11 -14L13 -8L18 -7L14 -2L19 3L12 5Q8 -8 -9 -3L-14 1Z" fill="#ffe555" stroke="none"/>
+	<circle cx="0" cy="0" r="10" fill="#603d40" stroke="#a75423"/>
+	<path d="M-6 0Q-2 -10 6 -4" stroke="#d79639" stroke-width="3"/>"""
+	v._svg("sunflowers",147,113,"""
+	<ellipse cx="70" cy="102" rx="68" ry="7" stroke="none" fill="#366942" opacity=".37"/>
+	<path d="M52 101Q52 41 35 40M71 99Q78 52 72 24M103 101Q94 76 114 54" stroke="#256348" stroke-width="6"/>
+	<path d="M39 100Q12 103 7 73Q27 72 42 94Q35 76 35 64Q49 68 55 84L60 99Q50 96 53 73Q71 77 69 93Q73 67 95 70Q96 84 80 95Q93 83 105 93Q108 71 139 78Q132 100 117 101L90 106L43 106Z" fill="#63ae38" stroke="#30683f" stroke-width="3"/>
+	<path d="M23 95Q12 91 7 73Q28 75 38 90Q17 77 23 95M46 81L36 65Q49 68 52 81ZM76 91Q78 72 94 72ZM109 93Q122 73 138 79L128 87Z" fill="#c7dd34" stroke="none"/>
+	<g transform="translate(36 41) rotate(-17) scale(.84)">"""+bloom+"""</g>
+	<g transform="translate(72 25) rotate(13)">"""+bloom+"""</g>
+	<g transform="translate(115 54) rotate(8) scale(.71)">"""+bloom+"""</g>""")
+	v._svg("whitecap",408,49,"""
+	<g stroke="none">
+	<path d="M4 35L143 26Q190 23 210 11Q240 -4 257 12Q272 33 314 28L404 36L315 39L192 37L140 43Z" fill="#55ebe0"/>
+	<path d="M29 36L134 36Q188 38 235 12Q227 26 176 36L234 34L178 41L105 42ZM237 43L274 36L343 42L283 45Z" fill="#197da5"/>
+	<path d="M53 29Q176 26 199 12Q244 -8 258 11L238 9L256 15Q244 30 242 16L220 15Q186 25 172 26L131 25ZM237 34L270 29L294 31ZM312 25L351 23L330 28ZM43 43H116L73 46Z" fill="#fffdf3"/>
+	<circle cx="267" cy="8" r="3" fill="#fff"/><circle cx="278" cy="16" r="2" fill="#fff"/>
+	</g>""",1.1)
+	# Mała kolonia na ruchomej względem kamery krze. Jest częścią krajobrazu.
+	var bird="""
+	<path d="M-8 -3Q-19 0 -21 -16Q-24 -29 -16 -37Q-15 -57 -2 -57Q12 -57 13 -40Q24 -7 10 -2Z" fill="#243858" stroke="#253956" stroke-width="3"/>
+	<path d="M-7 -26Q-1 -44 4 -40Q14 -37 14 -14Q11 -3 4 -3Q-12 -5 -7 -26" stroke="none" fill="#e1faff"/>
+	<path d="M-6 -45Q1 -53 9 -49L8 -44Q0 -46 -3 -42Z" fill="#ffbd39" stroke="none"/>
+	<path d="M12 -43L25 -39L12 -37ZM-7 -5L3 -5L8 0L-10 0ZM6 -6L16 -6L21 -1L8 -1Z" fill="#ff9a3e" stroke="#664149"/>
+	<circle cx="6" cy="-46" r="2.4" fill="#172944" stroke="none"/>"""
+	v._svg("rookery",177,90,"""
+	<ellipse cx="86" cy="82" rx="83" ry="6" fill="#698ebf" stroke="none" opacity=".51"/>
+	<g transform="translate(32 80) scale(1.19)">"""+bird+"""</g>
+	<g transform="translate(82 82) scale(.76)">"""+bird+"""</g>
+	<g transform="translate(144 80) scale(-1.3 1.3)">"""+bird+"""</g>""")

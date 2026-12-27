@@ -3,7 +3,7 @@ extends RefCounted
 ## Wskaźniki w układzie 1280 × 800. Obudowy, emalie i nadruki trafiają do
 ## pamięci raz, tylko wskazówki i odczyty zależą od klatki symulacji.
 const INK=Color("#211935")
-const PETROL=Color("#275399")
+const PETROL=Color("#124263")
 const IVORY=Color("#fffae5")
 const HONEY=Color("#ffce37")
 const RED=Color("#b83027")
@@ -44,23 +44,24 @@ func _set_dial(limit: float):
 
 func prepare(v):
 	v._svg("ticket",218,114,"""
-	<path d="M5 10L207 7L213 89L193 109L8 111Z" fill="#183641" opacity=".27" stroke="none"/>
-	<path d="M5 6L206 3L210 84L191 103L5 106Z" fill="#deb069" stroke="#211935" stroke-width="2.6"/>
-	<path d="M5 4L207 4L209 79L189 101L6 102Z" fill="#fff4c9" stroke="#211935" stroke-width="2.6"/>
-	<path d="M7 6H205L206 61H7Z" fill="#204888" stroke="none"/>
-	<path d="M8 7H205L205 16L8 39Z" fill="#3075c4" stroke="none"/>
-	<path d="M8 63H206" stroke="#d59b52" stroke-width="3"/>
-	<path d="M190 101L187 82L209 79" fill="#f3c26b" stroke="#83683d"/>
-	<path d="M22 48V18L41 26L22 34" fill="#ff7051" stroke="#fff5c9" stroke-width="3"/>
-	<path d="M16 48H30M49 16V50" stroke="#efd19b" stroke-width="2"/>
-	<path d="M16 89L25 74L32 80L36 76L45 89Z" fill="#477c76" stroke="#274c52"/>
+	<path d="M4 13L212 10L213 85L190 111H8Z" fill="#192441" opacity=".32" stroke="none"/>
+	<path d="M3 9L11 3H202L211 11V83L191 105H11L4 100Z" fill="#b86632" stroke="#241934" stroke-width="4"/>
+	<path d="M7 10L12 6H200L207 12V80L186 99H12L7 95Z" fill="#fff1ce" stroke="#ffc460" stroke-width="3"/>
+	<path d="M7 11L13 6H199L206 12V61H7Z" fill="#114262" stroke="#261935" stroke-width="2.8"/>
+	<path d="M9 13L14 8H198L204 13V18L9 39Z" fill="#28668b" stroke="none"/>
+	<path d="M12 14L18 10H67M73 10H78" stroke="#7ab5c5" stroke-width="2.5"/>
+	<path d="M9 63H205" stroke="#faa837" stroke-width="4"/>
+	<path d="M188 101L186 80L207 80" fill="#ffa041" stroke="#762f26"/>
+	<path d="M22 48V18L43 25L22 35Z" fill="#ff6137" stroke="#fff5c9" stroke-width="3"/>
+	<path d="M16 48H30M49 16V50" stroke="#fdd884" stroke-width="2"/>
+	<path d="M16 89L25 74L32 80L36 76L45 89Z" fill="#39aa95" stroke="#274c52"/>
 	<path d="M22 79L25 74L30 79L26 78L23 80Z" fill="#fff6da" stroke="none"/>
-	""")
+	""",2.5)
 	v._svg("goal_note",404,96,"""
 	<path d="M5 9H400V83L373 91H9Z" stroke="none" fill="#183942" opacity=".32"/>
 	<path d="M4 5L399 4L396 82L361 83L359 80L327 84L9 86Z" fill="#fff3d6" stroke="#211935" stroke-width="3"/>
-	<path d="M6 7L397 6V40H8Z" fill="#275399" stroke="none"/>
-	<path d="M7 8L396 7V14L8 24Z" fill="#3481cb" stroke="none"/>
+	<path d="M6 7L397 6V40H8Z" fill="#124263" stroke="none"/>
+	<path d="M7 8L396 7V14L8 24Z" fill="#29678a" stroke="none"/>
 	<path d="M9 42L395 41" stroke="#e5b35b" stroke-width="3"/>
 	<circle cx="31" cy="24" r="13" fill="#f6cf73" stroke="#152f38"/>
 	<circle cx="31" cy="24" r="8" fill="#ca5038" stroke="#fffbe0" stroke-width="2.6"/>
@@ -68,14 +69,18 @@ func prepare(v):
 	<path d="M349 11L359 22L350 35M362 11L372 22L363 35M375 11L385 22L376 35" stroke="#fec463" stroke-width="4"/>
 	""")
 	v._svg("panel",440,128,"""
-	<path d="M4 133L16 91Q26 39 61 36L191 33L250 10L431 1L447 142Z" fill="#1e3037" stroke-width="4"/>
-	<path d="M10 133L22 91Q31 44 66 44L198 39L252 16L431 6L440 135Z" fill="#a16b37" stroke="#ffe0a2" stroke-width="4"/>
-	<path d="M23 127L31 92Q35 55 73 52L193 47L281 18L428 12L438 136Z" fill="#3176af" stroke="#211935" stroke-width="4"/>
-	<path d="M54 71L283 56L280 123H54Z" fill="#273470" stroke="none"/>
-	<path d="M50 74L247 60L228 120L107 117Z" fill="#234689" stroke="none"/>
-	<path d="M125 85H263V116H125Z" fill="#1c1c42" stroke="#8ba598" stroke-width="1.5"/>
-	<path d="M137 77H248" stroke="#99b7ac"/>
-	""")
+	<path d="M4 135L15 79Q20 38 62 35L192 31L250 9L433 2L447 142Z" fill="#99442b" stroke="#211935" stroke-width="6"/>
+	<path d="M12 135L21 80Q23 44 66 40L198 36L252 14L431 7L440 135Z" fill="#ff9a2c" stroke="#ffed96" stroke-width="4"/>
+	<path d="M20 134L29 90Q34 55 73 50L194 44L261 22L432 13L438 136Z" fill="#1e6482" stroke="#211935" stroke-width="4"/>
+	<path d="M57 77L292 48L270 122H54Z" fill="#143a56" stroke="none"/>
+	<path d="M122 84L126 79H259L265 85V113L259 118H125L120 112Z" fill="#141931" stroke="#72aeb7" stroke-width="2"/>
+	<path d="M134 50L238 48L231 53L131 56Z" fill="#5a9db3" stroke="none"/>
+	<g fill="#ffc957" stroke="#251835" stroke-width="2.5">
+	<circle cx="142" cy="65" r="6"/><circle cx="238" cy="65" r="6"/>
+	<path d="M140 67L144 63M236 67L240 63"/>
+	</g>
+	<path d="M160 35L169 41M175 34L184 40M190 33L199 39" stroke="#a84420" stroke-width="4"/>
+	""",2.5)
 	# Trzy płaskie kolory metalu i światło z lewej strony obręczy.
 	v._svg("ring",192,192,"""
 	<circle cx="95" cy="99" r="92" fill="#221939" opacity=".38" stroke="none"/>
@@ -85,11 +90,14 @@ func prepare(v):
 	<path d="M31 143A81 81 0 0 0 160 145" stroke="#da5816" stroke-width="6"/>
 	<circle cx="96" cy="96" r="74" fill="#ffebae" stroke="#211935" stroke-width="5"/>
 	<circle cx="96" cy="99" r="68" fill="#fffcdf" stroke="none"/>
-	<path d="M33 87Q42 36 95 31Q56 42 46 86Z" fill="white" opacity=".65" stroke="none"/>
+	<path d="M31 92Q37 27 99 30Q65 37 44 78Z" fill="#ffe4a0" stroke="none"/>
+	<path d="M41 117Q104 154 153 89Q151 143 96 162Q60 161 41 117Z" fill="#ffb751" opacity=".26" stroke="none"/>
+	<path d="M50 95A47 47 0 0 1 124 56L71 120Z" fill="#fff" opacity=".47" stroke="none"/>
+	<path d="M35 90A61 61 0 0 1 82 37M90 36H99" stroke="#fff" stroke-width="5"/>
 	<g fill="#fff999" stroke="#211935" stroke-width="2.8">
 	<circle cx="37" cy="37" r="4.3"/><circle cx="155" cy="37" r="4.3"/><circle cx="155" cy="155" r="4.3"/><circle cx="37" cy="155" r="4.3"/>
 	<path d="M35 39L39 35M153 35L157 39M153 157L157 153M35 153L39 157"/>
-	</g>""",2.0)
+	</g>""",2.5)
 	v._svg("horizon",96,96,"""
 	<circle cx="48" cy="48" r="46" fill="#83d3ea"/>
 	<path d="M4 40Q8 21 25 12L13 33L25 26L40 42L52 37L74 18L85 26L93 47L90 62H7Z" fill="#55abbf" stroke="none"/>
@@ -99,7 +107,7 @@ func prepare(v):
 	<path d="M15 66L30 59L62 71L79 59L85 67Q46 118 15 66" fill="#975534" stroke="none"/>
 	<path d="M5 48H91" stroke="#fff7d6" stroke-width="4.5"/>
 	<circle cx="48" cy="48" r="46.5" stroke="#1d353e" stroke-width="3.5"/>
-	""",2.0)
+	""",2.5)
 	v._svg("badge",118,46,"""
 	<path d="M6 5H111L116 11L113 41H4L2 12Z" fill="#211935" stroke="#211935" stroke-width="3"/>
 	<path d="M6 13L9 9L108 8L111 12" stroke="#59818c"/>

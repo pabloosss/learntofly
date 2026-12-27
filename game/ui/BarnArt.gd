@@ -90,14 +90,18 @@ func _poly(shape, fill, width=0.0):
 
 func _draw():
 	_wall()
+	_stamp(Rect2(383,425,126,150),Rect2(222,385,132,153))
+	if _polar:
+		_stamp(Rect2(1045,260,131,137),Rect2(373,376,160,169))
+	_window_light()
 	_outside()
 	_table()
 	if _polar:
 		PolarDecor.supplies(self)
 
 func _wall():
-	var upper = Color("#183d53") if _polar else Color("#69343b")
-	var lower = Color("#397779") if _polar else Color("#864641")
+	var upper = Color("#11243d") if _polar else Color("#452139")
+	var lower = Color("#408c86") if _polar else Color("#ac5b37")
 	Draft.quad(self,Rect2(0,0,1600,900),upper,lower)
 	for i in 18:
 		var x := 1.0 + i*73.5
@@ -107,6 +111,24 @@ func _wall():
 		draw_line(Vector2(x+4,0),Vector2(x+4,900),Color("#83e9db3b") if _polar else Color("#ac64503b"),2)
 		var y := (i*251)%540
 		_poly([x+22,y,x+17,y+140,x+23,y+200,x+21,y+149], "#4314293a")
+		if i<5 or i>15:continue
+		var knot := Vector2(x+34+(i*59)%19,260+(139*i)%352)
+		draw_set_transform(knot,.04,Vector2(.44,1))
+		draw_circle(Vector2.ZERO,11,Color("#160d2255"),true,-1,true)
+		draw_circle(Vector2.ZERO,17,Color("#160d2240"),false,2.7,true)
+		draw_set_transform(Vector2.ZERO)
+		for side in [-1,1]:
+			var grain:=PackedVector2Array()
+			for j in 17:
+				var d:=float(j-8)
+				grain.append(knot+Vector2(side*(7+5*exp(-d*d*.33))+sin(j*.8),d*18))
+			draw_polyline(grain,Color("#ffc77821") if side==1 else Color("#35142644"),2.6,true)
+		for row in [104,642]:
+			var nail:=Vector2(x+16+28*(i%2),row)
+			draw_circle(nail,4.7,Color("#170f2a87"),true,-1,true)
+			draw_circle(nail+Vector2(1,-1),2.6,Color("#e2ba8878"),true,-1,true)
+	Draft.quad(self,Rect2(0,80,1194,148),Color("#160e2c70"),Color("#160e2c00"))
+	Draft.quad(self,Rect2(0,535,1194,130),Color("#260f2900"),Color("#260f296d"))
 	# Poprzeczki, rygle i łaty dachu.
 	for i in 19:
 		var x := i*68-38
@@ -126,6 +148,19 @@ func _wall():
 	_poly([279,139,420,-8,482,-8,297,182],"#c36533",6)
 	_poly([330,122,439,-3,452,-3,345,119],"#ef853d")
 
+func _window_light():
+	# Trzy smugi na deskach. Leżą pod maszyną, pamiątkami i przyciskami.
+	for beam in [[164,280,365,520],[328,352,620,640],[371,462,773,902]]:
+		var points:=PackedVector2Array([Vector2(1188,beam[0]),Vector2(1188,beam[1]),
+			Vector2(beam[3],676),Vector2(beam[2],676)])
+		var light:=Color("#fff6a82b") if _polar else Color("#ffde6c4a")
+		var fade:=Color(light,.01)
+		draw_polygon(points,PackedColorArray([light,light,fade,fade]))
+	for i in 16:
+		var x := 1160-(i*107)%684
+		var y := 198+(1160-x)*.57+((i*37)%57)
+		draw_circle(Vector2(x,y),1.2+i%3*.55,Color("#fff8cb80"),true,-1,true)
+
 func _outside():
 	if _polar:
 		PolarDecor.beach(self)
@@ -139,6 +174,13 @@ func _outside():
 	_poly([1186,-10,1240,-10,1240,696,1190,696],"#cd6d39",5)
 	_poly([1196,-10,1212,-10,1216,690,1202,690],"#ef8a42")
 	_poly([1221,319,1227,123,1230,461,1223,558],"#aa512c")
+	_poly([1229,93,1238,93,1238,677,1233,670,1235,337],"#ffce69")
+	for y in [157,572]:
+		_poly([1184,y,1238,y-2,1238,y+40,1185,y+42],"#405266",4)
+		_poly([1190,y+3,1236,y+1,1236,y+10,1190,y+8],"#8ab2b8")
+		for x in [1198,1225]:
+			draw_circle(Vector2(x,y+21),7,INK,true,-1,true)
+			draw_circle(Vector2(x+1,y+20),4,Color("#ffc258"),true,-1,true)
 	_poly([1410,-10,1473,-10,1606,129,1606,214],"#c8692f",6)
 	_poly([1482,45,1605,177,1605,190],"#f69a47")
 	_poly([962,-10,1015,-10,1059,33,1008,33],"#ad502b",5)
@@ -160,6 +202,17 @@ func _table():
 	_poly([359,707,399,704,462,707,402,710],"#bf6230")
 	_poly([1030,698,1118,693,1162,696,1137,700],"#bd5e2c")
 	_poly([1104,715,1116,711,1148,713,1130,717],"#bd5e2c")
+	_poly([403,688,1168,681,1198,697,844,712,671,709],"#ffdb7c")
+	_poly([943,709,1181,692,1207,714,1185,719],"#fff3a4")
+	for i in 2:
+		var y:=691+18*i
+		draw_line(Vector2(394-28*i,y),Vector2(1175+21*i,y-2),Color("#83362d6e"),2.2,true)
+		draw_line(Vector2(393-28*i,y+2),Vector2(1175+21*i,y),Color("#ffe289"),1.8,true)
+	draw_line(Vector2(340,727),Vector2(1201,724),Color("#ffe47f"),4,true)
+	for x in [357,474,1005,1180]:
+		draw_circle(Vector2(x,741),6.5,FRAME,true,-1,true)
+		draw_circle(Vector2(x+1,740),4.3,Color("#adb2ac"),true,-1,true)
+		draw_line(Vector2(x-2,741),Vector2(x+3,739),FRAME,2,true)
 	draw_set_transform(Vector2(768,707),0.0,Vector2(1.0,.049))
 	draw_circle(Vector2.ZERO,306,Color("#66262ac4"))
 	draw_set_transform(Vector2.ZERO)

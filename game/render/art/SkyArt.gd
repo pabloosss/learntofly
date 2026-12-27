@@ -3,11 +3,12 @@ extends RefCounted
 static func prepare(v):
 	v._svg("sun_disk",200,200,"""
 	<defs><linearGradient id="disk" x1="0%" y1="0%" x2="0%" y2="100%">
-	<stop offset="0" stop-color="#fffdeb"/><stop offset=".54" stop-color="#fffad3"/>
-	<stop offset="1" stop-color="#ffdc78"/></linearGradient></defs>
+	<stop offset="0" stop-color="#fffce5"/><stop offset=".54" stop-color="#ffef99"/>
+	<stop offset="1" stop-color="#ffba43"/></linearGradient></defs>
 	<g stroke="none"><circle cx="100" cy="100" r="68" fill="#fff1a7" fill-opacity=".12"/>
 	<circle cx="100" cy="100" r="57" fill="#ffe291" fill-opacity=".28"/>
-	<circle cx="100" cy="100" r="49" fill="url(#disk)" stroke="#fffdee" stroke-width="2.5"/>
+	<circle cx="100" cy="100" r="49" fill="url(#disk)" stroke="#fffdee" stroke-width="3.5"/>
+	<path d="M32 89L16 84L33 83ZM40 67L25 52L44 61ZM71 38L62 21L78 34ZM98 32L101 11L105 32ZM125 37L140 17L132 41ZM152 55L171 44L156 61ZM165 80L187 79L166 87ZM160 128L176 143L156 134ZM135 158L140 172L128 162ZM102 168L97 189L95 167ZM70 161L56 176L63 157ZM45 142L26 149L42 136ZM32 114L15 115L32 108Z" fill="#fff7c3" opacity=".63"/>
 	<path d="M66 79Q78 50 114 60Q86 59 66 79ZM90 135L135 130L130 133ZM120 126L141 122L138 125Z" fill="#fffdf3"/>
 	<path d="M42 110C34 80 59 45 87 43Q38 58 42 110ZM117 159Q154 149 161 108Q154 145 117 159Z" fill="#ffefb6" opacity=".8"/>
 	<path d="M40 107L119 105L96 109L141 111L52 114ZM91 116L158 112L142 117L169 118L134 120Z" fill="#fffbd8" opacity=".61"/>
@@ -96,14 +97,43 @@ static func prepare(v):
 	<path d="M23 70Q32 27 61 24" stroke="white" stroke-width="8"/>
 	<path d="M48 211H76V234H48ZM77 213L96 198M47 216L29 189" fill="#e5a041" stroke="#435871"/>
 	<rect x="57" y="214" width="12" height="9" fill="#5996b6"/>""")
+	# Balon pocztowy ma ten sam rozmiar i punkt zawieszenia co wcześniej.
 	v._svg("balloon",116,180,"""
-	<path d="M37 118L50 158M76 118L66 159" stroke="#584841" stroke-width="3"/>
-	<path d="M5 56Q6 6 57 4Q109 4 111 54Q115 96 68 135H46Q3 98 5 56Z" fill="#c85a41" stroke="#803e37" stroke-width="3"/>
-	<path d="M57 5Q-4 40 51 134H47Q-34 34 57 5Q139 24 68 134H64Q114 31 57 5Z" fill="#ffdb92" stroke="none"/>
-	<path d="M56 5Q33 41 55 134H61Q76 40 56 5Z" fill="#ffefbb" stroke="none"/>
-	<path d="M8 78Q61 105 109 73Q101 103 68 135H46Q16 108 8 78Z" fill="#96413c" opacity=".29" stroke="none"/>
-	<path d="M44 152H71L68 171H47Z" fill="#c29151" stroke="#694039" stroke-width="3"/>
-	""")
+	<g stroke="#513548" stroke-width="3">
+	<path d="M37 118L50 158M76 118L66 159M54 132L52 154M61 132L63 154"/>
+	<path d="M5 56Q6 6 57 4Q109 4 111 54Q115 96 68 135H46Q3 98 5 56Z" fill="#ed4930"/>
+	<g stroke="none">
+	<path d="M53 5Q-4 40 51 134H47Q-34 34 53 5Q-1 35 15 73Q11 18 53 5ZM61 5Q139 24 68 134H64Q114 31 61 5Z" fill="#ffd047"/>
+	<path d="M55 5Q32 47 54 134H62Q80 47 59 5Z" fill="#fff3c3"/>
+	<path d="M9 78Q61 105 109 73Q101 103 68 135H46Q16 108 9 78Z" fill="#8f273d" opacity=".39"/>
+	<path d="M13 90Q60 112 102 89L96 100Q58 119 19 102Z" fill="#fcb338"/>
+	<path d="M14 41Q26 6 63 8Q28 9 14 41ZM63 7Q94 11 100 41Q95 37 91 33L87 36Q82 17 63 7Z" fill="#ffe891"/>
+	<path d="M88 46L90 39L94 43L97 49L91 51Z" fill="#fff7c0"/>
+	</g>
+	<path d="M39 69Q16 71 15 50L48 57L68 58L101 50Q99 70 76 69" fill="#fff3c2"/>
+	<path d="M19 58L37 62M78 62L96 58" stroke="#dc8552" stroke-width="2"/>
+	<circle cx="58" cy="61" r="24" fill="#163456"/>
+	<path d="M39 64L78 45L63 77L57 65Z" fill="#fff9cd" stroke="#ffe8ae" stroke-width="2"/>
+	<path d="M57 64L78 45L52 73L53 64Z" fill="#ffb535" stroke="none"/>
+	<path d="M44 130H71V137H44Z" fill="#d87922"/>
+	<path d="M48 154V141Q45 143 37 142L35 148L41 151L32 155L37 161L45 159Z" fill="#e64329" stroke-width="2"/>
+	<path d="M44 152H71L68 172H47Z" fill="#d88238"/>
+	<path d="M45 155H70" stroke="#fff4b7"/><path d="M48 165H67M56 159V170"/>
+	</g>""")
+	v._svg("gas_giant",290,171,"""
+	<defs><linearGradient id="giant" x1="20%" y1="97%" x2="85%" y2="15%">
+	<stop offset="0" stop-color="#4c326f"/><stop offset=".46" stop-color="#af4d95"/><stop offset="1" stop-color="#f6af75"/></linearGradient></defs>
+	<g stroke="none">
+	<path d="M7 138Q-14 104 130 49Q255 2 279 24L260 36Q257 19 133 65Q7 118 26 128Z" fill="#bcade5"/>
+	<circle cx="143" cy="83" r="72" fill="url(#giant)"/>
+	<path d="M74 63Q151 42 167 15Q187 23 196 34Q146 73 71 86ZM81 117Q146 89 215 85L212 101Q149 109 92 134Z" fill="#ef9979"/>
+	<path d="M76 57Q141 38 163 14L152 11Q135 30 82 43ZM72 80Q142 67 169 44L148 65L74 91ZM92 134Q152 106 207 116L201 125Q148 121 103 142Z" fill="#ffdd90"/>
+	<path d="M81 47Q55 95 94 134Q145 185 202 124Q66 165 81 47Z" fill="#361a65" opacity=".48"/>
+	<path d="M99 26Q177 -16 214 68Q186 0 99 26Z" fill="#ffecb3"/>
+	<path d="M279 24Q314 55 158 115Q13 165 7 138L26 128Q29 140 154 94Q269 47 260 36Z" fill="#ffdaba"/>
+	<path d="M283 36Q246 93 47 146Q249 81 283 36Z" fill="#ac6bb1"/>
+	<path d="M279 56Q216 109 44 153Q215 114 279 56Z" fill="#e4caed"/>
+	</g>""",1.3)
 	v._svg("crescent",88,88,"""
 	<g stroke="none"><circle cx="44" cy="44" r="41" fill="#4a80a8" fill-opacity=".29"/>
 	<path d="M56 3A43 43 0 1 0 85 57A39 39 0 0 1 56 3Z" fill="#fffdee"/>
@@ -116,10 +146,10 @@ static func prepare(v):
 	<stop offset="0" stop-color="#d5f1fb"/><stop offset=".46" stop-color="#fff7db"/>
 	<stop offset=".78" stop-color="#fffff8"/><stop offset="1" stop-color="#ffecbc"/></linearGradient>
 	<linearGradient id="puff" x1="20%" y1="96%" x2="74%" y2="5%">
-	<stop offset="0" stop-color="#aed0e3"/><stop offset=".42" stop-color="#dfecfa"/>
+	<stop offset="0" stop-color="#97c6e2"/><stop offset=".42" stop-color="#deebfa"/>
 	<stop offset="1" stop-color="#fff5df"/></linearGradient>
 	<linearGradient id="shade" x1="0%" y1="0%" x2="0%" y2="100%">
-	<stop offset="0" stop-color="#95badd"/><stop offset="1" stop-color="#c6dcec"/></linearGradient></defs>"""
+	<stop offset="0" stop-color="#799dc9"/><stop offset="1" stop-color="#c7def2"/></linearGradient></defs>"""
 	v._svg("cloud",342,156,sunlight+"""
 	<g stroke="none">
 	<path d="M8 116Q22 103 51 108Q51 76 81 85Q84 47 127 61Q130 24 164 30C189 -6 241 10 238 50Q270 42 277 83Q297 80 302 101L337 113L286 118Q245 144 202 128Q129 144 104 127L40 125L78 119Z" fill="url(#edge)"/>

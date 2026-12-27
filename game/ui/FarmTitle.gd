@@ -125,7 +125,10 @@ func _eye(pos:Vector2, radius:float):
 	var pupil=Node2D.new()
 	eye.add_child(pupil)
 	pupils.append(pupil)
-	pupil.draw.connect(func():pupil.draw_circle(Vector2.ZERO,4.6,UI.INK,true,-1,true))
+	pupil.draw.connect(func():
+		pupil.draw_circle(Vector2.ZERO,5.1,UI.INK,true,-1,true)
+		pupil.draw_circle(Vector2(1.6,-1.7),1.6,Color.WHITE,true,-1,true)
+	)
 
 func _autumn():
 	for i in 3:
@@ -226,13 +229,21 @@ func _paint(c,b,featured:bool):
 	c.draw_colored_polygon(points,Color("#4c1b29"))
 	c.draw_set_transform(Vector2(0,3 if b.button_pressed else 0))
 	c.draw_colored_polygon(points,face)
+	# Ścięte, ręcznie malowane deseczki. Włókna są przy samych krawędziach.
+	c.draw_colored_polygon(PackedVector2Array([Vector2(4,h-9),Vector2(w*.59,h-10),Vector2(w-30,h-12),
+		Vector2(w-4,h*.5),Vector2(w-21,h-4),Vector2(w-31,h),Vector2(15,h-1)]),Color("#98253647"))
+	c.draw_colored_polygon(PackedVector2Array([Vector2(18,6),Vector2(w-31,4),
+		Vector2(w-19,10),Vector2(w*.75,8),Vector2(31,12),Vector2(6,16)]),Color("#fff6c650"))
 	points.append(points[0])
 	c.draw_polyline(points,UI.HONEY if hot else UI.INK,5.4,true)
 	c.draw_polyline(PackedVector2Array([Vector2(7,15),Vector2(18,8),Vector2(w-36,6)]),Color("#fff6e793"),2.7,true)
 	c.draw_line(Vector2(19,h-6),Vector2(w-30,h-5),Color("#9a402630"),3.0,true)
 	c.draw_line(Vector2(8,h*.53),Vector2(19,h*.53),Color("#682834"),2.6,true)
 	for x in [18,w-19]:
-		c.draw_circle(Vector2(x,h*.53),2.6,Color("#6b2a25" if featured else "#3c1b2b"),true,-1,true)
+		var at:=Vector2(x,h*.53)
+		c.draw_circle(at,4.5,UI.INK,true,-1,true)
+		c.draw_circle(at,2.7,Color("#ffbc51" if featured else "#93989d"),true,-1,true)
+		c.draw_circle(at+Vector2(1,-1),1.1,UI.LIGHT,true,-1,true)
 
 func _process(delta):
 	elapsed+=delta

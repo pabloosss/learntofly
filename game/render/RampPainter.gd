@@ -26,8 +26,10 @@ func _bunting(v, a: Vector2, b: Vector2, span: int) -> void:
 			var start=a.lerp(b,t-1.0/6)+Vector2(0,76*(t-1.0/6)*(1.0-t+1.0/6))
 			var tip=(point+start)*.5+Vector2(4,27)
 			var col=FLAG_COLORS[(i/2+span)%3]
+			if v.f.act==2:col=Color("#92f7ff") if i==3 else Color("#ff8634") if i==5 else Color("#1b6999")
 			v._poly([start.x,start.y,point.x,point.y,tip.x,tip.y],col,Color("#573928"),1.5)
 			v._poly([last.x,last.y,point.x-1,point.y+2,tip.x,tip.y-2],col.darkened(.17))
+			v.draw_line(start.lerp(tip,.14),point.lerp(tip,.14),Color("#fff8cf9f"),2,true)
 		last=point
 
 func paint(v) -> void:
@@ -75,7 +77,13 @@ func paint(v) -> void:
 		v._box(x-15,y+39,30,17,Color("#556572"),v.DARK,2)
 		v._line(x-13,y+42,x+13,y+42,Color("#c6d9cd"),3)
 		v._dot(x,y+47,4,Color("#dfce98"),v.DARK)
-		v._box(x-23,lower-12,46,16,Color("#8b8072"),v.DARK,2)
+		v._box(x-23,lower-12,46,16,Color("#91aebe") if steel else Color("#8b7461"),v.DARK,2)
+		v._line(x-20,lower-9,x+19,lower-9,edge,2.5)
+		if steel and lower-y>137:
+			# Identyfikacja stalowych filarów z daleka.
+			for n in 3:
+				var sy=y+68+13*n
+				v._poly([x-9,sy,x+9,sy-7,x+9,sy+1,x-9,sy+8],Color("#ffbe46"))
 	# Chorągiewka w miejscu startu i obrotowy rękaw na progu.
 	if start_x*zoom> -199:
 		v.draw_set_transform(Vector2(start_x,y0)*zoom,v.camera.slope(0),scale_track)

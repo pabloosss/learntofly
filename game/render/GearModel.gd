@@ -62,6 +62,9 @@ static func _rotor(c,id,r,phase,flight):
 			var end=hub+axis
 			c.draw_line(hub,end,INK,width*1.72,true)
 			c.draw_line(hub+axis*.044,end,Color("#b8cbd1") if pass_id else Color("#72909e"),width,true)
+			if pass_id and scale_x>.5:
+				var glint=Vector2(0,-width*.30)
+				c.draw_line(hub+axis*.14+glint,hub+axis*.64+glint,Color("#fffdf1"),width*.27,true)
 			c.draw_line(hub+axis*.78,end,tip,width,true)
 			c.draw_line(hub+axis*.69,hub+axis*.74,Color("#fff4d2"),width,true)
 	if flight:
@@ -94,8 +97,45 @@ static func paint(c,id:String,r:Rect2,phase=0.0,flight=false,parts={},time=-1.0)
 		Island.paint(c,id,r,time)
 	else:
 		c.draw_texture_rect_region(ATLASES[cell.x],r,region(cell.y))
+		if cell.x==1 and r.size.x>230 and id in ["napkin","bag","kite"]:
+			_creases(c,id,r)
 	if ENDS.has(id):_rotor(c,id,r,phase,flight)
 	Island.hardware(c,cell.x,r,parts.get("parasol" if id=="parasol_folded" else id,0),time)
+
+# Załamania papieru i przeszycia większych modeli z pierwszego warsztatu.
+static func _creases(c,id:String,r:Rect2):
+	var b:=Island.Brush.new()
+	b.c=c
+	b.origin=r.position
+	b.k=r.size/CELL
+	var shade:=Color("#63334945")
+	match id:
+		"napkin":
+			b.poly([34,121,154,161,324,152,299,159,137,166],shade)
+			b.poly([236,139,255,140,302,128,321,135,301,145,197,151],Color("#c583424c"))
+			b.poly([154,89,235,81,215,85,198,92],Color("#fffbdf"))
+			b.line([64,96,110,71,131,69],Color("#fffcdd"),5)
+			b.line([136,69,144,69],Color("#fffce1"),4)
+			for j in 6:
+				var x=292+12*j
+				b.line([x,65+j*4,x+5,67+j*4],Color("#a86044"),2.8)
+			b.poly([372,112,411,105,367,119],Color("#ffdc62"))
+		"bag":
+			b.poly([103,95,394,106,389,114,264,103],shade)
+			b.poly([31,88,67,103,44,104],shade)
+			b.poly([80,159,170,154,120,164,215,173,104,171],shade)
+			b.poly([370,113,399,107,383,171,373,166,382,121],shade)
+			b.line([57,68,99,59,135,62],Color("#fff9d1"),4)
+			for j in 5:
+				var x=111+5*j
+				b.line([x,97,x+5,103],Color("#884725"),2)
+		"kite":
+			b.poly([151,122,218,117,220,172],Color("#ffde6d"))
+			b.poly([247,114,372,104,264,121,254,142],Color("#fe6d35"))
+			b.poly([280,71,383,92,321,92],Color("#ffef9c"))
+			for j in 6:
+				var q=256+16*j
+				b.line([q,166-j*8.6,q+8,162-j*8.6],Color("#ffd379"),3)
 
 func choose(id:String):
 	model_id=id

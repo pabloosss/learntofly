@@ -44,7 +44,8 @@ static func pin(card: Sprite2D, best: float) -> void:
 	)
 
 static func beach(c) -> void:
-	Draft.quad(c,Rect2(1230,133,355,232),Color("#28cafe"),Color("#ffeeb2"))
+	Draft.quad(c,Rect2(1230,133,355,232),Color("#159de6"),Color("#fff0b3"))
+	c.draw_circle(Vector2(1377,234),72,Color("#fffac027"),true,-1,true)
 	c.draw_circle(Vector2(1377,234),51,Color("#fffac044"),true,-1,true)
 	c.draw_circle(Vector2(1377,234),37,Color("#ffcf41"),true,-1,true)
 	c.draw_circle(Vector2(1377,234),36,CREAM,false,5,true)
@@ -52,10 +53,27 @@ static func beach(c) -> void:
 		for dot in [Vector3(-29,0,14),Vector3(-6,-8,22),Vector3(18,-3,15),Vector3(37,2,9)]:
 			c.draw_circle(pos + Vector2(dot.x,dot.y),dot.z,CREAM,true,-1,true)
 		c.draw_line(pos+Vector2(-45,9),pos+Vector2(48,9),CREAM,7,true)
+		c._poly([pos.x-37,pos.y+6,pos.x-13,pos.y+2,pos.x,pos.y+5,pos.x+21,pos.y+2,pos.x+42,pos.y+7],"#c0ece9")
+	for bird in [Vector2(1448,270),Vector2(1480,251)]:
+		c.draw_polyline(PackedVector2Array([bird+Vector2(-12,-3),bird+Vector2(-5,-2),bird+Vector2(1,3),bird+Vector2(5,-3),bird+Vector2(11,-6)]),Color("#316284"),2.6,true)
 	c._poly([1438,362,1475,349,1517,314,1532,331,1553,302,1583,324,1583,365],"#63b2ac")
 	c._poly([1471,363,1500,346,1518,348,1559,324,1582,332,1582,369],"#319c96")
-	Draft.quad(c,Rect2(1230,360,355,243),Color("#149ec6"),Color("#79efc6"))
+	# Latarnia na końcu cypla.
+	c._poly([1450,362,1475,345,1494,341,1505,350,1528,353,1538,360],"#226b78")
+	c._poly([1471,347,1480,294,1494,294,1502,346],"#fff4cf",2)
+	c._poly([1479,305,1494,313,1496,324,1477,315],"#e74335")
+	c._poly([1476,296,1476,282,1498,282,1498,296],"#ffc032",2)
+	c._poly([1471,282,1487,271,1503,282],"#ec4935",2)
+	c.draw_line(Vector2(1470,298),Vector2(1503,298),INK,3,true)
+	c.draw_circle(Vector2(1486,289),5,CREAM,true,-1,true)
+	Draft.quad(c,Rect2(1230,360,355,243),Color("#117ebd"),Color("#75f1c2"))
 	c.draw_line(Vector2(1230,360),Vector2(1584,360),Color("#d3ffed"),3)
+	c._poly([1355,362,1399,362,1427,496,1303,475],"#fffad023")
+	for i in 12:
+		var x := 1376+(i*61)%51-25
+		var y := 366+i*7+i*i*.31
+		var w := 8+((i*73)%23)
+		c._poly([x-w,y,x-5,y-2,x+w,y,x,y+2],"#ffe998" if i%4==0 else "#fdffdb")
 	for j in 17:
 		var x := 1248 + j*71 % 283
 		var y := 371 + j*37 % 144
@@ -65,6 +83,11 @@ static func beach(c) -> void:
 	c._poly([1416,320,1416,367,1390,367],"#fffcdd",2.5)
 	c._poly([1420,329,1440,363,1420,363],"#ffbe31",2.5)
 	c.draw_line(Vector2(1384,384),Vector2(1447,384),CREAM,3,true)
+	c._poly([1399,388,1435,388,1426,392,1411,392],"#155b82")
+	c._poly([1400,398,1434,398,1414,402],"#b8ffff")
+	for pos in [Vector2(1358,409),Vector2(1440,445),Vector2(1317,464)]:
+		c.draw_line(pos-Vector2(8,0),pos+Vector2(8,0),CREAM,2.7,true)
+		c.draw_line(pos-Vector2(0,7),pos+Vector2(0,7),CREAM,2.4,true)
 	c._poly([1230,476,1266,478,1303,492,1317,501,1382,513,1428,530,1516,538,1584,514,1584,704,1230,704],"#fff5ce")
 	c._poly([1230,489,1260,485,1315,513,1377,521,1425,539,1516,546,1584,523,1584,704,1230,704],"#f8cb72")
 	c._poly([1230,565,1354,549,1423,562,1584,548,1584,704,1230,704],"#f2a952")

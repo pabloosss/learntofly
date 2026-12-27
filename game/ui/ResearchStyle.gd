@@ -66,22 +66,32 @@ static func plate(c,r:Rect2,bg:Color,rim:Color,weight=2.0,notch=10.0):
 	var e=r.end
 	var q=PackedVector2Array([p+Vector2(notch,0),Vector2(e.x,p.y),e-Vector2(0,notch),
 			e-Vector2(notch,0),Vector2(p.x,e.y),p+Vector2(0,notch)])
-	var top=bg.lightened(.055)
-	c.draw_polygon(q,PackedColorArray([top,top,bg,bg,bg,top]))
+	var top=bg.lightened(.092)
+	var base=bg.darkened(.13)
+	c.draw_polygon(q,PackedColorArray([top,top,base,base,base,bg]))
 	q.append(q[0])
 	c.draw_polyline(q,rim,weight,true)
-	c.draw_line(p+Vector2(notch,3),Vector2(e.x-2,p.y+3),Color("#ffffff12"),2)
+	c.draw_line(p+Vector2(notch,3),Vector2(e.x-2,p.y+3),Color("#ffffff39"),2,true)
+	c.draw_line(Vector2(p.x+2,e.y-4),e-Vector2(notch+2,4),Color("#100c214a"),3,true)
+	if r.size.x>125 and r.size.y>=69:
+		var left=p+Vector2(notch+5,4)
+		c.draw_line(left,left+Vector2(r.size.x*.25,0),Color("#ffffdc57"),2.6,true)
+		for j in 3:
+			var end=e-Vector2(notch+8+j*7,4)
+			c.draw_line(end-Vector2(4,0),end-Vector2(0,5),Color(rim,.52),2.3,true)
 
 static func wire(c,points:Array,ink:Color,w:float=3.0):
 	var path=PackedVector2Array(points)
 	var end=path[-1]
 	path[-1].x-=8
+	c.draw_polyline(path,Color("#05111ac7"),w+4,true)
 	c.draw_polyline(path,ink,w,true)
 	c.draw_colored_polygon(PackedVector2Array([end,end+Vector2(-10,-6),end+Vector2(-10,6)]),ink)
 
 static func check(c,p:Vector2,r:float):
-	c.draw_circle(p,r+2,INK,true,-1,true)
+	c.draw_circle(p+Vector2(0,1.5),r+3,INK,true,-1,true)
 	c.draw_circle(p,r,MINT,true,-1,true)
+	c.draw_arc(p,r-2,3.55,5.25,10,Color("#ffffdcbc"),2,true)
 	c.draw_polyline(PackedVector2Array([p+Vector2(-.52,0)*r,p+Vector2(-.17,.37)*r,p+Vector2(.5,-.4)*r]),INK,3,true)
 
 static func lock(c,p:Vector2,col:Color):
@@ -144,11 +154,12 @@ func _draw():
 		for j in 60:
 			var dir=Vector2.from_angle(j*TAU/60)
 			draw_line(p+dir*(168 if j%5==0 else 175),p+dir*181,Color("#8fd3de22"),2,true)
-	draw_rect(Rect2(0,0,1600,97),INK)
+	u.Draft.quad(self,Rect2(0,0,1600,97),Color("#123549"),INK)
+	draw_line(Vector2(0,4),Vector2(1600,4),Color("#69d4ec38"),3,true)
 	draw_rect(Rect2(0,95,1600,2),Color("#466675"))
 	for x in [228,1094,1330]:
 		draw_line(Vector2(x,21),Vector2(x,75),Color("#36505b"),2)
-	draw_rect(Rect2(0,740,1600,160),Color("#0b1c26"))
+	u.Draft.quad(self,Rect2(0,740,1600,160),Color("#113040"),Color("#0a1b27"))
 	draw_rect(Rect2(0,738,1600,3),EDGE)
 	for j in 64:
 		var x=j*25

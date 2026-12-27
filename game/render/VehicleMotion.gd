@@ -90,6 +90,19 @@ static func paint(c, id: String, rect: Rect2, t = -1.0, travel = 0.0, speed = 0.
 		var joint = Transform2D(angle, offset+pivot-pivot.rotated(angle))
 		c.draw_set_transform_matrix(base * joint)
 		c.draw_texture_rect_region(Sheet,Rect2(part[2],src.size),Rect2(src.position*density,src.size*density),tint)
+		# Blik pozostaje na górnym rancie felgi, gdy koło się obraca.
+		if tag=="wheel" and rect.size.x>242:
+			c.draw_set_transform_matrix(base)
+			var radius:float=part[4]
+			c.draw_arc(pivot,radius*.79,3.54,4.76,8,Color("#fffde17d"),radius*.09,true)
+			c.draw_arc(pivot,radius*.82,.46,2.1,10,Color("#22143059"),radius*.15,true)
+			c.draw_circle(pivot-Vector2.ONE*radius*.072,radius*.062,Color("#fffbded6"),true,-1,true)
+		if id=="plank" and tag=="body" and src.size.x>400 and rect.size.x>242:
+			c.draw_line(Vector2(238,188),Vector2(341,188),Color("#8f4b2a"),2.7,true)
+			c.draw_line(Vector2(253,190),Vector2(311,190),Color("#ffe576"),2.4,true)
+			c.draw_line(Vector2(119,208),Vector2(182,207),Color("#ffbc56"),2.2,true)
+			c.draw_line(Vector2(278,217),Vector2(345,216),Color("#df703e"),2.6,true)
+			c.draw_line(Vector2(369,214),Vector2(399,184),Color("#59748a"),4,true)
 	c.draw_set_transform_matrix(frame)
 
 

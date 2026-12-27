@@ -17,16 +17,16 @@ const VIEW_LEFT = -SIDE_STEPS*STEP
 const VIEW_RIGHT = 1280.0-VIEW_LEFT
 const SAMPLES = 57+2*SIDE_STEPS
 # Kolejno od horyzontu po wierzch i spód ziemi.
-const MEADOW = [Color("#9bcabd"),Color("#63a997"),Color("#7fcb4a"),Color("#b6de48"),Color("#66bc40"),Color("#98d747"),Color("#27825a")]
+const MEADOW = [Color("#96cacc"),Color("#529f96"),Color("#8ed049"),Color("#c4e94b"),Color("#5dbc40"),Color("#95da44"),Color("#177254")]
 const WHEAT = [Color("#aac7ad"),Color("#98b786"),Color("#cdd980"),Color("#ffda5b"),Color("#fbb649"),Color("#abcf4e"),Color("#4f9450")]
-const FOREST = [Color("#8fb5ae"),Color("#729e91"),Color("#619679"),Color("#68b864"),Color("#389c5e"),Color("#83c752"),Color("#257365")]
+const FOREST = [Color("#86b5b8"),Color("#538e94"),Color("#43957d"),Color("#63bc62"),Color("#238d59"),Color("#74ce54"),Color("#126956")]
 const COAST = [Color("#a3c5b8"),Color("#88b6a0"),Color("#a7cf86"),Color("#c7e478"),Color("#9ad267"),Color("#99d749"),Color("#709d57")]
 const CHALK = [Color("#a1baae"),Color("#9ab59d"),Color("#e3ce9e"),Color("#acc875"),Color("#a4b570"),Color("#c5d578"),Color("#91795e")]
-const SAND = [Color("#e2b87d"),Color("#d79164"),Color("#ffd270"),Color("#f29f46"),Color("#ffd971"),Color("#ffc454"),Color("#c56839")]
+const SAND = [Color("#e6ae86"),Color("#d47b56"),Color("#ffd674"),Color("#ed8e44"),Color("#ffd971"),Color("#ffc454"),Color("#b75a42")]
 const GARDEN = [Color("#edc68d"),Color("#deaf71"),Color("#bec576"),Color("#8cbe70"),Color("#64a877"),Color("#afcf6a"),Color("#548e5f")]
-const FROST = [Color("#9dbbd2"),Color("#7296b4"),Color("#bddfeb"),Color("#92bfdb"),Color("#c8e7f2"),Color("#ecfafd"),Color("#a2cde6")]
-const FJORD = [Color("#57799d"),Color("#375378"),Color("#5a90a8"),Color("#4795ac"),Color("#9acedb"),Color("#d2f3ff"),Color("#6eafcb")]
-const GLACIER = [Color("#b8c5ed"),Color("#9398d3"),Color("#c0cef8"),Color("#b5c5ee"),Color("#e7eafe"),Color("#fffafa"),Color("#afbdec")]
+const FROST = [Color("#97bddc"),Color("#618fbe"),Color("#a7d6e8"),Color("#92bfdb"),Color("#c8e7f2"),Color("#ecfafd"),Color("#7cb9e3")]
+const FJORD = [Color("#515b91"),Color("#344576"),Color("#48869f"),Color("#3a9aa9"),Color("#8ccad2"),Color("#d2f3ff"),Color("#499ac6")]
+const GLACIER = [Color("#a7addc"),Color("#827ac4"),Color("#bfcff8"),Color("#9fb7e7"),Color("#e7eafe"),Color("#fffafa"),Color("#91a5e1")]
 var position_m := 0.0
 var offset := 0.0
 var start := 0.0
@@ -242,7 +242,7 @@ func _haze(v):
 func _peaks(v):
 	var y=568+lift*.098
 	if y>(1230 if south else 1080):return
-	for i in _cells(211,.074,450.0):
+	for i in _cells(211,.074,548.0):
 		var m=i*211.0
 		if south:
 			if m<end-610:continue
@@ -252,6 +252,13 @@ func _peaks(v):
 		if south:
 			var fjord=smoothstep(World.FJORDS-500,World.FJORDS+400,m)-smoothstep(World.GLACIER-400,World.GLACIER+500,m)
 			s*=.78+.73*fjord
+			# Uskoki południowego masywu. Skala i barwa należą do
+			# konkretnego szczytu, niezależnie od pozycji kamery.
+			if i%3!=0:
+				var dusk=smoothstep(World.GLACIER-800,World.POLAR_GOAL,m)
+				var tint=Color.WHITE.lerp(Color("#ffd8f2"),dusk)
+				v._blit("icefall",x-270*s,y-225*s,540*s,225*s,tint)
+				continue
 		v._blit("summit",x-270*s,y-211*s,540*s,211*s,Color("#d0e5f8") if south else Color.WHITE)
 
 func _headlands(v):
@@ -294,8 +301,8 @@ func _water(v):
 	if south:
 		if meter(VIEW_RIGHT,.123)<start-220 or meter(VIEW_LEFT,.123)>end+370:return
 	elif meter(VIEW_RIGHT,.123)<1430 or meter(VIEW_LEFT,.123)>4620:return
-	var blue=Color("#38d8d8").lerp(Color("#457896"),v.region.polar)
-	var deep=Color("#0d5aa2").lerp(Color("#254869"),v.region.polar)
+	var blue=Color("#33d9cd").lerp(Color("#347fa7"),v.region.polar)
+	var deep=Color("#084a97").lerp(Color("#1b345f"),v.region.polar)
 	for i in SAMPLES:
 		var x=VIEW_LEFT+i*STEP
 		var opacity=_bay(meter(x,.123))
@@ -332,7 +339,10 @@ func _water(v):
 			var size=scale_x*(.62+.51*v._rand(seed+38))
 			var alpha=(.52+.16*sin(v.clock+seed))*a
 			var wide=427*size
-			v._blit("wavelet",x-wide*.5,y-7*size,wide,29*size,Color(1,1,1,alpha))
+			if depth>=2 and posmod(i+depth,3)==1:
+				v._blit("whitecap",x-wide*.5,y-21*size,wide,49*size,Color(1,1,1,alpha))
+			else:
+				v._blit("wavelet",x-wide*.5,y-7*size,wide,29*size,Color(1,1,1,alpha))
 	# Krótkie, poziome błyski na wodzie. Słońce nie ciągnie za sobą tafli.
 	for i in 23:
 		var d=v._rand(24+i)
@@ -656,6 +666,7 @@ func _verge(v):
 		var s=.60+.46*v._rand(i+40)
 		if m<840:
 			if i%4==2:v._blit("orchard",x-60*s,ground-93*s,159*s,83*s)
+			elif posmod(i,3)==0:v._blit("sunflowers",x-74*s,ground-9-103*s,147*s,113*s)
 			else:v._blit("flowers",x-67*s,ground-8-72*s,116*s,74*s)
 		else:v._blit("stones",x-85*s,ground-9-75*s,170*s,77*s)
 	for i in _cells(34,VERGE):
@@ -708,8 +719,8 @@ func bounds(_v,x_min:float=0.0,x_max:float=1280.0):
 func _surface(v):
 	var y=v.ground-10
 	var wet=bounds(v,VIEW_LEFT,VIEW_RIGHT)
-	var wave=Color("#2fcbd2").lerp(Color("#53889c"),v.region.polar)
-	var deep=Color("#1f62a2").lerp(Color("#264368"),v.region.polar)
+	var wave=Color("#20d7c7").lerp(Color("#3aa7b6"),v.region.polar)
+	var deep=Color("#13589e").lerp(Color("#243970"),v.region.polar)
 	if wet.x>VIEW_LEFT or wet.y<VIEW_RIGHT:
 		# Każdy punkt podłoża zabiera ze sobą swój kolor, również po nawrocie.
 		for i in SAMPLES:
@@ -928,11 +939,14 @@ func _shoreline(v):
 			v._blit("snow_drift",x-146*s,base-48*s,292*s,60*s)
 			if posmod(i,4)==1:
 				v._blit("ice",x-89*s,base-100*s,179*s,112*s,Color("#c1ddf5"))
+			elif i%9==1:
+				v._blit("rookery",x-75*s,base-86*s,151*s,77*s)
 		elif m>start+12 and m<end-12:
 			var y=595+lift*GROVE+v._rand(i+81)*37
 			if y>890:continue
 			if v._rand(i+419)<smoothstep(start+400,end-120,m):
 				v._blit("snow_ledge",x-124*s,y-48*s,248*s,78*s)
+				if i%5==1:v._blit("rookery",x-76*s,y-90*s,156*s,79*s)
 			else:
 				v._blit("wavelet",x-152*s,y,304*s,22*s,Color("#d4f7ffbc"))
 

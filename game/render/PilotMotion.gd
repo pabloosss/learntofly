@@ -15,6 +15,22 @@ const EGG = Color("#fffdf4")
 const Roster = preload("res://enemies/EnemyRoster.gd")
 const World = preload("res://world/World.gd")
 
+# Kładziemy światło na tej samej siatce co sylwetkę, żeby załamania
+# grzebienia i cienie lotek reagowały na wiatr razem z piórami.
+const FLIGHT_LIGHT = """
+<svg xmlns="http://www.w3.org/2000/svg" width="350" height="129" fill="none" stroke-linecap="round">
+  <path d="M168 16Q173 25 193 21Q209 20 221 25L250 43Q226 30 214 27Q204 24 177 25Q170 25 168 16
+           M122 47Q128 55 146 50Q175 47 209 58Q231 65 255 54Q229 67 202 59Q187 55 166 55L127 54Z
+           M157 74Q165 81 179 78L229 77Q244 75 264 64L262 69Q250 81 226 81L162 80Z" fill="#bf1638"/>
+  <path d="M174 8Q187 3 202 6M128 43Q136 38 156 39M164 39L173 40M162 68Q178 63 195 66" stroke="#ff9b64" stroke-width="3.8"/>
+  <path d="M98 79L108 80M105 56Q111 56 119 66" stroke="#645377" stroke-width="2.7"/>
+  <path d="M133 103Q149 109 173 102L188 96Q184 107 151 110Z" fill="#615374" opacity=".27"/>
+  <path d="M161 92L171 91M163 98L176 95" stroke="#b09faf" stroke-width="1.8"/>
+  <path d="M277 93Q292 97 312 85Q302 96 279 95L273 92Z" fill="#e97216"/>
+  <path d="M321 70Q331 61 340 66M267 108L264 112" stroke="#fff390" stroke-width="3.2"/>
+</svg>"""
+static var _light:Texture2D
+
 # Sprężyna tłumiona z rozwiązaniem analitycznym. Odświeżanie ekranu nie zmienia
 # czasu wygaszania ani ugięcia przy stałym obciążeniu.
 class Spring:
@@ -85,6 +101,12 @@ static func _pos(x:float,y:float) -> Vector2:
 	return (Vector2(x,y)-SIZE*PIVOT)*SCALE
 
 func _init():
+	if _light==null:
+		var img:=Image.new()
+		if img.load_svg_from_string(FLIGHT_LIGHT,2.)==OK:
+			img.fix_alpha_edges()
+			img.generate_mipmaps()
+			_light=ImageTexture.create_from_image(img)
 	for y in Y:
 		for col in X.size():
 			var x:float=X[col]
@@ -280,6 +302,8 @@ func _leg(v,shade:Color,rear:bool,t:float) -> void:
 	v.draw_colored_polygon(shape,amber)
 	v.draw_polyline(shape.slice(1,shape.size()-2),ink,2.9,true)
 	v.draw_line(tr*Vector2(-20,-6),tr*Vector2(-17,-4),ink,1.6,true)
+	v.draw_line(tr*Vector2(-22,-1),tr*Vector2(-7,1),Color("#ce5b16")*shade,2.,true)
+	v.draw_line(tr*Vector2(-12,-9),tr*Vector2(-8,-10),Color("#fff08b")*shade,1.7,true)
 
 func _eye(v,center:Vector2,far:bool,blink:float,shade:Color,t:float) -> void:
 	# Białko zakrywa wyłącznie statyczną źrenicę w obrębie konturu oka.
@@ -414,7 +438,12 @@ func paint(v,shade:Color,_air_time:float) -> Vector2:
 				position+=ripple*tips[i]
 			position.y+=wattle[i]*jaw*5.2
 			points[i]=position
-	RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),faces,points,
-		PackedColorArray([shade]),uv,PackedInt32Array(),PackedFloat32Array(),v.birds[7].get_rid())
+	var colors:=PackedColorArray([shade])
+	var canvas:RID=v.get_canvas_item()
+	RenderingServer.canvas_item_add_triangle_array(canvas,faces,points,
+		colors,uv,PackedInt32Array(),PackedFloat32Array(),v.birds[7].get_rid())
+	if _light:
+		RenderingServer.canvas_item_add_triangle_array(canvas,faces,points,
+			colors,uv,PackedInt32Array(),PackedFloat32Array(),_light.get_rid())
 	_face(v,head,shade,t)
 	return head

@@ -163,7 +163,16 @@ func _paint_wing() -> void:
 func _brace(a: Vector2, b: Vector2, w: float = 6.0) -> void:
 	draw_line(a,b,EDGE,w+7.0,true)
 	draw_line(a,b,STEEL,w,true)
-	draw_line(a,b,Color("#dfedf0"),1.7,true)
+	var normal:Vector2=(a-b).normalized().orthogonal()
+	if normal.x>0:normal=-normal
+	draw_line(a+normal*w*.28,b+normal*w*.28,Color("#eafaff"),1.7,true)
+	# Okucia zdradzają, że szkielet powstał w przydomowym warsztacie.
+	if a.distance_squared_to(b)>13000:
+		var sleeve=a.lerp(b,.25)
+		var end=a.lerp(b,.36)
+		draw_line(sleeve,end,EDGE,w+10.,true)
+		draw_line(sleeve.lerp(end,.13),sleeve.lerp(end,.87),Color("#d17e2f"),w+4.,true)
+		draw_line(sleeve.lerp(end,.13)+normal*w*.25,sleeve.lerp(end,.87)+normal*w*.25,Color("#ffdf68"),3.,true)
 
 func _bolt(point: Vector2) -> void:
 	draw_circle(point,9,EDGE,true,-1,true)
@@ -174,7 +183,8 @@ func _draw() -> void:
 	if _car.is_empty():
 		return
 	draw_set_transform(Vector2(360,TABLE_Y-2),0,Vector2(1,.052))
-	draw_circle(Vector2.ZERO,343,Color("#451d2869"),true,-1,true)
+	draw_circle(Vector2.ZERO,343,Color("#451d283c"),true,-1,true)
+	draw_circle(Vector2.ZERO,304,Color("#451d2848"),true,-1,true)
 	draw_set_transform(Vector2.ZERO)
 
 	# Króćce pod skrzydłem w modelach mają wspólny rozstaw 164..288.

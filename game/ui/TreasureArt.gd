@@ -284,24 +284,39 @@ static func _parcel(c):
 		c.draw_line(p+d*7,p+d.rotated(-.36)*12,SAIL,2,true)
 	_shine(c,Vector2(57,-31),9)
 
+const RelicArt=preload("res://ui/RelicArt.gd")
+
+# Emaliowana odznaka. Szlif i kolor oznaczają rzadkość, a stempel kolekcję.
 static func _medal(c,item):
 	var p=c.size*.5
-	var r=minf(p.x,p.y)*.87
+	var r=minf(p.x,p.y)*.94
 	var tone=Loot.COLORS[item.rank]
-	var pts=[]
+	var pts=PackedVector2Array()
 	var n=6+item.rank
 	for i in 2*n:
-		var point=p+Vector2.from_angle(i*PI/n-PI*.5)*r*(1.09 if i%2==0 else .86)
-		pts.append_array([point.x,point.y])
-	_shape(c,pts,tone,3)
-	_dot(c,p,r*.75,Color("#ffe6aa"))
-	_dot(c,p,r*.64,tone.lerp(Color.WHITE,.8))
+		var ray=Vector2.from_angle(i*PI/n-PI*.5)
+		pts.append(ray*(49. if i%2==0 else 41.))
+	var scale_factor=Vector2.ONE*r/50.
+	c.draw_set_transform(p,0,scale_factor)
+	c.draw_colored_polygon(pts,tone.darkened(.29))
+	c.draw_colored_polygon(Transform2D.IDENTITY.scaled(Vector2(.91,.91))*pts,tone)
+	pts.append(pts[0])
+	c.draw_polyline(pts,INK,2.7,true)
+	var trim=Color("#ffcc52") if item.rank>=3 else Color("#ffecb6")
+	_dot(c,Vector2.ZERO,36.,trim)
+	_dot(c,Vector2.ZERO,31.,tone.lerp(Color("#fffcec"),.81))
+	c.draw_arc(Vector2.ZERO,28,3.54,5.25,18,Color("#ffffffc9"),3,true)
+	c.draw_arc(Vector2.ZERO,33.5,.4,2.53,19,Color("#9a41394a"),2.5,true)
 	if item.set_id>=0:
-		var corner=p+Vector2(.69,.49)*r
-		_dot(c,corner,r*.31,Color(WOOD[item.set_id]).darkened(.23))
-		c.draw_set_transform(corner,0,Vector2.ONE*r*.022)
+		var corner=Vector2(34,26)
+		_dot(c,corner,13.4,Color(WOOD[item.set_id]).darkened(.26))
+		c.draw_set_transform(p+corner*scale_factor,0,scale_factor*.79)
 		_emblem(c,item.set_id,Vector2.ZERO)
-		c.draw_set_transform(Vector2.ZERO)
+	if item.rank>=3:
+		c.draw_set_transform(p,0,scale_factor)
+		_shine(c,Vector2(-30,-27),6+item.rank*.55)
+		if item.rank>=4:_shine(c,Vector2(29,-30),6)
+	c.draw_set_transform(Vector2.ZERO)
 
 static func icon(u,parent,id:String,box:Rect2)->Control:
 	var item=Loot.info(id)
@@ -314,6 +329,13 @@ static func icon(u,parent,id:String,box:Rect2)->Control:
 	if item.kind=="chest":c.draw.connect(chest.bind(c,item.set_id,Rect2(Vector2.ZERO,c.size)))
 	else:
 		c.draw.connect(_medal.bind(c,item))
-		var side=minf(c.size.x,c.size.y)*.56
-		u.pic(c,item.art,Rect2(c.size*.5-Vector2.ONE*side*.5,Vector2.ONE*side))
+		var side=minf(c.size.x,c.size.y)*.60
+		var art=TextureRect.new()
+		art.texture=RelicArt.texture(item.id)
+		art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		art.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		art.size=Vector2.ONE*side
+		art.position=c.size*.5-art.size*.52
+		art.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		c.add_child(art)
 	return c

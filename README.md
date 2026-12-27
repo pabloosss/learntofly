@@ -8,6 +8,16 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 37 • Od podwórka po lodowiec
+
+**Na ziemi** widać nowe detale w sadzie, przy młynie i w warsztacie. W przystani szukaj latarni morskiej i koła ratunkowego. Kogut, jego stroje i sprzęt dostały dodatkowe cieniowanie. Na ekranach badań i wyposażenia mocniej odcinają się krawędzie kart oraz ścieżki między modułami.
+
+**W locie** wypatruj balonu pocztowego, słoneczników, pingwinów, lodospadów i planety z pierścieniami. Zmieniły się rysunki przyrządów, ramp oraz efekty uderzeń. Ze stracha na wróble leci słoma, z młyna wypadają cegły, a przy morsach wirują kawałki lodu.
+
+**W kolekcji** każdy z 48 reliktów ma własną [miniaturę](game/ui/RelicArt.gd). Kolor obramowania oznacza rzadkość, a mały stempel wskazuje kolekcję. Ten sam przedmiot zobaczysz w podglądzie szans, na taśmie, w historii i w ekwipunku.
+
+Zmiany dotyczą oprawy graficznej. Zasady losowania, fizyka lotu, kolizje i format zapisów pozostały takie jak w wersji 36.
+
 ## Wersja 36 • lot, badania i zgodność zapisów
 
 Gra korzysta z dotychczasowych trzech zapisów. Po nieudanym zapisie zakupów, wyposażenia lub badań wraca poprzedni stan. Po przerwaniu lotu sesja jest zamykana. Poprawiono też położenie smugi koguta przy tafli wody.

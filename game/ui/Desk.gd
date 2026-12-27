@@ -27,16 +27,18 @@ func _sheet(c, kind, fix):
 	var h=c.size.y
 	var basis=Color({"grid":"#f1fbff","book":"#fffcf0","lined":"#f8f8ee","yellow":"#fff0ad","photo":"#fffef7"}.get(kind,"#fffcf2"))
 	var shape=PackedVector2Array([Vector2(1,0),Vector2(w*.33,1),Vector2(w-2,-1),Vector2(w,h*.67),Vector2(w-3,h-10),Vector2(w-14,h),Vector2(w*0.78,h-1),Vector2(0,h),Vector2(2,h*.33)])
-	for i in range(7):
+	for i in range(5):
 		c.draw_set_transform(Vector2(2.0+i*0.7,3.0+i*1.1))
 		c.draw_colored_polygon(shape,Color("#271e1721"))
 	c.draw_set_transform(Vector2.ZERO)
 	Draft.panel(c,w,h,kind)
 	var cols=PackedColorArray()
 	for pt in shape:
-		cols.append(basis.darkened(0.055*pt.y/h+0.012*pt.x/w))
+		cols.append(basis.darkened(0.073*pt.y/h+0.019*pt.x/w))
 	c.draw_polygon(shape,cols)
-	c.draw_polyline(shape,Color("#4b41302b"),1.1,true)
+	c.draw_polyline(shape,Color("#47273857"),1.6,true)
+	c.draw_line(Vector2(5,3),Vector2(w-5,2),Color("#ffffffba"),2,true)
+	c.draw_line(Vector2(4,h-3),Vector2(w-18,h-4),Color("#ac714536"),2,true)
 	if kind=="grid":Draft.graph(c,Rect2(3,2,w-7,h-4),Color("#4488a82b"),24)
 	if kind=="lined" or kind=="yellow":
 		for y in range(24,int(h)-4,36):c.draw_line(Vector2(3,y),Vector2(w-4,y),Color("#9a65441a"),1,true)
@@ -105,7 +107,7 @@ func _paint_button(c,b,kind):
 	var a=Color(key[0])
 	var z=Color(key[1])
 	var travel=kind in ["go","back"]
-	var depth=6 if travel else 2
+	var depth=2 if b.button_pressed else (6 if travel else 3)
 	var path=PackedVector2Array([Vector2(1,6),Vector2(7,2),Vector2(w-9,1),Vector2(w-2,5),Vector2(w-1,h-8),Vector2(w-9,h-2),Vector2(w*.33,h-3),Vector2(8,h-1),Vector2(2,h-7)])
 	c.draw_set_transform(Vector2(2,depth+1))
 	c.draw_colored_polygon(path,Color("#4b301f40" if travel else "#5f44331f"))
@@ -128,7 +130,10 @@ func _paint_button(c,b,kind):
 				for y in [12,h-12]:
 					c.draw_circle(Vector2(x,y),2.65,Color("#ffcb68"),true,-1,true)
 		c.draw_line(Vector2(11,h-6),Vector2(w-12,h-7),Color("#171c2246"),2,true)
-	elif kind=="box" and b.is_hovered():
+	elif kind in ["active","buy","warn","tab","box"] and w>=60 and h>=31:
+		c.draw_line(Vector2(10,6),Vector2(w-11,5),Color("#fffbdfba"),2.5,true)
+		c.draw_line(Vector2(12,h-5),Vector2(w-12,h-6),Color("#40233d27"),2,true)
+	if kind=="box" and b.is_hovered():
 		c.draw_polyline(path,Color("#297e8a"),2.8,true)
 
 func btn(p,value,r,cb,px=35,style="text"):
@@ -156,6 +161,8 @@ func btn(p,value,r,cb,px=35,style="text"):
 	paint.draw.connect(_paint_button.bind(paint,b,style))
 	b.add_child(paint)
 	# Podświetlenie nie porusza tekstem ani granicą sąsiednich przycisków.
+	b.button_down.connect(paint.queue_redraw)
+	b.button_up.connect(paint.queue_redraw)
 	b.mouse_entered.connect(paint.queue_redraw)
 	b.mouse_exited.connect(paint.queue_redraw)
 	b.pressed.connect(func():

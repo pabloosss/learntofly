@@ -44,7 +44,7 @@ func scene(v):
 		v._enemy(hit.foe, center.x)
 	else:
 		_fragments(v, hit, t / Collision.FRAGMENT_TIME)
-	_burst(v, t, hit.side, hit.broken)
+	_burst(v, t, hit.side, hit.broken, hit.foe.get("art_id",hit.foe.index))
 
 
 func _node(v, x, y, id):
@@ -129,17 +129,20 @@ func _star(v, r):
 	v._poly([0, -19 * r, 5 * r, -6 * r, 18 * r, -8 * r, 8 * r, 3 * r, 13 * r, 16 * r, 0, 9 * r, -14 * r, 16 * r, -8 * r, 2 * r, -19 * r, -7 * r, -5 * r, -6 * r], GOLD, INK, 2.4)
 
 
-func _burst(v, t, side, broken):
+func _burst(v, t, side, broken, idx):
 	var k = (1 - smoothstep(0.09, 0.27, t)) * (0.48 + 0.52 * smoothstep(0, 0.068, t))
 	if k > 0.01:
 		v._move_canvas(touch.x, touch.y, -0.11, k * (1.16 if broken else 0.92))
+		var cold=idx>=7 or idx==4
+		var outer=Color("#288cc9") if cold else ORANGE
+		var middle=Color("#8eeaff") if cold else GOLD
 		for scale in [1.0, 0.76, 0.48]:
 			var pts = []
 			for i in 26:
 				var p = Vector2.from_angle(i * TAU / 26) * scale * (66.0 if i % 2 else 115 + v._rand(i) * 56)
 				pts.append(p.x)
 				pts.append(p.y)
-			v._poly(pts, ORANGE if scale == 1.0 else (GOLD if scale > 0.5 else CREAM), INK if scale == 1.0 else Color.TRANSPARENT, 5)
+			v._poly(pts, outer if scale == 1.0 else (middle if scale > 0.5 else CREAM), INK if scale == 1.0 else Color.TRANSPARENT, 5)
 		v._reset()
 	if t > 0.63:
 		return
@@ -152,11 +155,12 @@ func _burst(v, t, side, broken):
 			v._dot(p.x, p.y, r, CREAM, INK, (1 - u) * 3)
 			v._dot(p.x - r * 0.3, p.y - r * 0.4, 0.65 * r, Color.WHITE)
 		else:
-			v._move_canvas(p.x, p.y, j + u * 6, 0.42 + 0.55 * (1 - u))
 			if j % 3 == 1:
+				v._move_canvas(p.x, p.y, j + u * 6, 0.42 + 0.55 * (1 - u))
 				_star(v, 1 - u)
 			else:
-				v._poly([0, -6, 38 * (1 - u), 0, 1, 9, -11, 0], ORANGE, INK, 2.5)
+				v._move_canvas(p.x,p.y,j + u * 6,maxf(.001,1.14*(1-u*u)))
+				_chip(v,idx)
 			v._reset()
 
 
@@ -226,3 +230,31 @@ func lettering(v):
 		v._box(-width, 14, 2 * width, 44, INK)
 		v._text(s, 0, 45, 32, CREAM, v.hand, 1)
 	v._reset()
+
+# Drobiny po uderzeniu korzystają z lokalnego obrotu rozbłysku.
+# To wyłącznie warstwa farby i nie dodaje elementów kolizji.
+func _chip(v, idx:int):
+	match idx:
+		0: # źdźbła z rękawa stracha
+			v._poly([-19,2,-5,-5,18,-6,9,0,-6,1,-17,9],GOLD,INK,2)
+			v._line(-10,-5,11,-11,CREAM,2)
+		1: # odłamki cegieł
+			v._poly([-13,-6,9,-10,16,5,-4,11,-13,4],Color("#bb5236"),INK,2.4)
+			v._poly([-11,-5,8,-9,4,-3,-9,1],Color("#ffb565"))
+		2:
+			v._poly([-18,0,-10,-10,5,-9,19,1,7,9,-7,8],Color("#83cc41"),INK,2.2)
+			v._line(-19,3,7,-2,Color("#306535"),2.4)
+		3:
+			v._poly([-16,3,-7,-7,10,-10,21,-4,10,5,4,3,1,8,-10,8],CREAM,INK,2.2)
+			v._line(-20,6,9,-4,Color("#688e99"),2)
+		4:
+			v._dot(0,0,10,Color("#42d3f0"),INK,2.2)
+			v._dot(-3,-4,3.8,CREAM)
+			v._dot(11,-12,4,Color("#bdfcff"),INK,1.3)
+		5,6:
+			v._poly([-14,1,-6,-10,13,-8,16,2,2,11],Color("#dd7e38"),INK,2.5)
+			v._poly([-11,0,-5,-8,11,-7,0,3],Color("#ffe397"))
+		_:
+			v._poly([-9,-7,14,-14,8,7,-5,14,-14,3],Color("#4ebada"),INK,2.1)
+			v._poly([-8,-6,12,-12,-2,4,-12,2],Color("#b9f5ff"))
+			v._line(-6,-5,8,-10,CREAM,2.5)

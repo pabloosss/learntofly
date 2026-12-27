@@ -245,7 +245,8 @@ func _encounter(v, dx,reveal):
 	v._dot(0,0,59,v.panel.PETROL,v.panel.INK,3.2)
 	v._dot(0,0,56,Color("#946038"),v.panel.HONEY,2)
 	v._dot(0,0,52,rim,v.panel.INK,2)
-	v._dot(0,0,46,Color("#ffeb95"))
+	v._dot(0,0,46,Color("#9fe4f2") if enemy.index==7 else Color("#ffeb95"))
+	v.draw_arc(Vector2.ZERO,57,3.54,4.46,18,Color("#fff6b8"),2.4,true)
 	_portrait(v, enemy)
 	v.draw_arc(Vector2.ZERO,46,0,TAU,65,v.DARK,1.65,true)
 	if incoming>.002:
@@ -254,14 +255,16 @@ func _encounter(v, dx,reveal):
 		# Wyrwa w pierścieniu oznacza siłę odebraną w poprzednich lotach.
 		var hole=PI*(1.0-remaining)
 		v.draw_arc(Vector2.ZERO,50,-PI*.5-hole,-PI*.5+hole,48,Color("#453b39"),6,true)
-	v._poly([-49,24,49,24,46,52,-46,52],v.panel.INK,v.panel.HONEY,2.8)
+	v._poly([-50,27,-44,23,44,23,50,27,46,52,40,55,-40,55,-46,52],v.panel.INK,v.panel.HONEY,2.8)
+	v._line(-43,27,42,27,Color("#7fa8c166"),2)
 	v._text("%d m"%ceili(absf(dx)),0,47,26,v.WHITE,v.marker,1)
 	if repeat:
 		v._dot(-39,-42,17,green,v.panel.INK,3)
 		v._line(-47,-42,-41,-36,v.WHITE,4)
 		v._line(-41,-36,-30,-49,v.WHITE,4)
 	v._move_canvas(pin.x,pin.y,angle,size)
-	v._poly([52,-16,82,0,52,16,58,0],Color("#ffdd6d"),v.DARK,3.8)
+	v._poly([52,-16,82,0,52,16,58,0],Color("#ff9627"),v.panel.INK,3.8)
+	v._poly([56,-12,78,0,60,1],Color("#fff49d"))
 	v._reset()
 
 func _goal_card(v):
