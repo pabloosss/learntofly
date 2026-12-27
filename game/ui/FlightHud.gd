@@ -14,7 +14,7 @@ var marker_x=-1.0
 # Środek twarzy i promień wycinka w układzie 260 × 320. Każdy portret
 # korzysta z dokładnie tej ilustracji, która stoi na trasie.
 const FACES=[
-	Vector3(110,115,93), Vector3(130,152,129), Vector3(105,151,99),
+	Vector3(110,115,93), Vector3(130,132,129), Vector3(105,151,99),
 	Vector3(105,120,99), Vector3(103,130,94), Vector3(103,152,95),
 	Vector3(107,140,96), Vector3(106,130,91), Vector3(108,127,92),
 	Vector3(105,127,94)
