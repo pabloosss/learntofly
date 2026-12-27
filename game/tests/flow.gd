@@ -96,13 +96,11 @@ func run():
 	check(u.platform.starts==1 and u.platform.finishes==1 and u.s==before_abort,"Przerwany lot zmienił profil lub pozostawił sesję")
 	shortcut(KEY_ESCAPE, "settings")
 	shortcut(KEY_ESCAPE, "work")
-	u.go("hub")
-	u.go("player")
-	u.go("locker",2)
-	u.go("cargo")
-	u.go("locker",0)
-	for expected in ["player", "hub", "work"]:
-		shortcut(KEY_ESCAPE, expected)
+	# Każda zakładka wraca do warsztatu jednym Esc, a cyfry i Tab działają wszędzie.
+	for step in [[KEY_2,"expeditions"],[KEY_E,"tasks"],[KEY_E,"modes"],[KEY_E,"expeditions"],[KEY_3,"locker"],[KEY_E,"cargo"],
+			[KEY_4,"shop"],[KEY_5,"player"],[KEY_Q,"stats"],[KEY_TAB,"team"],[KEY_TAB,"stats"],[KEY_F1,"help"],
+			[KEY_ESCAPE,"stats"],[KEY_F10,"settings"],[KEY_ESCAPE,"stats"],[KEY_ESCAPE,"work"]]:
+		shortcut(step[0],step[1])
 	u.upgrade(0)
 	check(u.s.cash==0 and u.s.levels[0]==0,"Zakup bez pieniędzy")
 	var prior = u.s.duplicate(true)
@@ -129,8 +127,8 @@ func run():
 		u.upgrade(i)
 		check(u.s.cash==before_cash and u.s.levels[i]==10, "Przekroczenie limitu ulepszenia")
 	u.s=prior
-	shortcut(KEY_ENTER, "ready")
-	check(u.page=="ready","Brak planu")
+	shortcut(KEY_SPACE, "flight")
+	u.go("work")
 	fly()
 	check(u.page=="results" and u.s.day==2 and u.s.cash==81 and u.result.challenge_cash==20 and u.s.bp==10,"Pierwsza wypłata")
 	u.after_results()
@@ -146,7 +144,7 @@ func run():
 	fly()
 	check(u.page=="results" and u.s==before and u.first.distance==u.result.distance,"Pojedynek")
 	u.after_results()
-	for screen in ["team","work","settings","reset","bonus","help","challenges","medals","player","locker","work"]:
+	for screen in ["team","work","settings","saves","shop","help","tasks","medals","stats","player","locker","cargo","market","modes","work"]:
 		u.go(screen)
 		await process_frame
 	u.s.levels=[10,10,10]
@@ -159,10 +157,10 @@ func run():
 	failed_write(u._story_next, "przeniesienie do przystani")
 	u._story_next()
 	check(u.page=="work" and not u.s.epilogue and u.s.act==2 and u.s.cash==0 and u.s.gear==[0,0,0,0],"Start w przystani")
-	u.go("acts")
+	u.go("expeditions")
 	u.switch_act(1)
 	check(u.gear(0).id=="express" and u.s.levels==[10,10,10],"Powrót na farmę")
-	u.go("acts")
+	u.go("expeditions")
 	u.switch_act(2)
 	await process_frame
 	# Każdy dawny skrót do książki w przystani otwiera tę samą kategorię badań.
@@ -170,11 +168,11 @@ func run():
 		u.go("catalog",i)
 		check(u.page=="tree" and u.arg_now==i and u.study_index==u.s.gear[i],"Przejście do drzewka %d"%i)
 		await process_frame
-		u.go("enchant",i)
+		u.open_research(i,u.s.gear[i],-3)
 		check(u.page=="research" and u.study_index==u.s.gear[i],"Wzmocnienie na stronie modelu")
 		shortcut(KEY_ESCAPE,"tree")
 		shortcut(KEY_ESCAPE,"work")
-	for screen in ["expeditions","tasks","contracts","bosses","enchant","ready","work"]:
+	for screen in ["expeditions","tasks","base","shop","tree","research","work"]:
 		u.go(screen)
 		await process_frame
 	fly()

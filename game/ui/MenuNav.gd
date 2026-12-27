@@ -57,7 +57,7 @@ func button(ev: InputEventJoypadButton) -> void:
 # Gałka i krzyżak powtarzają ruch po przytrzymaniu. Spusty zmieniają podzakładki.
 func poll(dt: float) -> void:
 	if u.page=="flight" and modal()==null:return
-	if shown and not is_instance_valid(current):_restore()
+	if shown and (not is_instance_valid(current) or (modal()!=null and _page!=_place())):_restore()
 	var dir = Vector2.ZERO
 	var pulls = [false,false]
 	for id in Input.get_connected_joypads():
@@ -94,6 +94,10 @@ func modal() -> Node:
 	var open = u.get_tree().get_nodes_in_group("menu_modal").filter(func(node):return u.is_ancestor_of(node) and node.is_visible_in_tree() and not node.is_queued_for_deletion())
 	return null if open.is_empty() else open[-1]
 
+# Strona i otwarte na niej okno mają osobne położenie kursora.
+func _place() -> String:
+	return u.page+("#" if modal()!=null else "")
+
 func _targets() -> Array:
 	var found = []
 	for kind in ["BaseButton","HSlider"]:
@@ -124,7 +128,7 @@ func _restore() -> void:
 	var list = _targets()
 	if list.is_empty():return
 	var best = null
-	if _page==u.page:
+	if _page==_place():
 		for node in list:
 			if _name!="" and str(node.name)==_name:best = node
 		if best==null and _at!=Vector2.INF:
@@ -136,7 +140,7 @@ func _restore() -> void:
 					best = node
 	else:
 		best = _start(list)
-	_land(best,_page!=u.page)
+	_land(best,_page!=_place())
 
 func _start(list: Array):
 	for node in list:
@@ -155,7 +159,7 @@ func _land(node, act := true) -> void:
 	shown = true
 	var list = _list(node)
 	if list!=null:list.ensure_control_visible(node)
-	_page = u.page
+	_page = _place()
 	_name = "" if str(node.name).begins_with("@") else str(node.name)
 	_at = _box(node).get_center()
 	_ring()
@@ -184,10 +188,11 @@ func move(dir: Vector2) -> void:
 	var list = _targets()
 	if list.is_empty():return
 	if not shown or not current in list:
-		var before = _page
+		# Okno zawsze zaczyna od bezpiecznego przycisku, nigdy od miejsca sprzed otwarcia.
+		var fresh = _page!=_place() or (not shown and modal()!=null)
 		shown = true
-		if before!=u.page:
-			_page = u.page
+		if fresh:
+			_page = _place()
 			_land(_start(list))
 		else:_restore()
 		return
@@ -195,11 +200,16 @@ func move(dir: Vector2) -> void:
 		current.value += dir.x*maxf(current.step,(current.max_value-current.min_value)*.05)
 		current.drag_ended.emit(true)
 		return
-	var from = _box(current)
+	var best = _next(current,dir,list)
+	if best!=null:_land(best)
+
+# Najbliższy cel w danym kierunku. Wolimy ten w tym samym wierszu lub kolumnie.
+static func _next(start: Control, dir: Vector2, list: Array):
+	var from = _box(start)
 	var best = null
 	var score = INF
 	for node in list:
-		if node==current:continue
+		if node==start:continue
 		var to = _box(node)
 		var delta = to.get_center()-from.get_center()
 		var along = delta.dot(dir)
@@ -213,7 +223,7 @@ func move(dir: Vector2) -> void:
 		if value<score:
 			score = value
 			best = node
-	if best!=null:_land(best)
+	return best
 
 func press() -> bool:
 	if not shown or not is_instance_valid(current) or not current in _targets():return false

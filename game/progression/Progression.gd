@@ -227,6 +227,16 @@ func buy(u,i):
 	u.go("shop",i)
 
 
+# Medal za kliknięcie jest jedyną nagrodą przyznawaną w menu.
+func claim_secret(u) -> bool:
+	var before = u.s.duplicate(true)
+	if not unlock_secret(u.s,49):return false
+	u.Loot.reward(u.s,"silver")
+	if not u._commit_change(before):return false
+	u.sound("buy")
+	u.go("medals",49)
+	return true
+
 func unlock_secret(state: Dictionary, index: int) -> bool:
 	if index != 49 or index in state.badges:
 		return false

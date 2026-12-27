@@ -4,13 +4,6 @@ extends RefCounted
 const Equipment = preload("res://progression/Equipment.gd")
 const SLOTS = ["Pojazd", "Skrzydła", "Dopalacz", "Gadżet"]
 # Układ listy jest niezależny od indeksów w zapisie i atlasie grafik.
-const WING_ORDER = [
-	"napkin", "bag", "kite", "cloth",
-	"duck", "dune", "sail", "alba",
-	"ray", "stork", "condor", "bat",
-	"mill", "rotor", "gyro", "mixer",
-	"dragon", "omega_wing", "heli"
-]
 const WING_GROUPS = ["Szybowce", "Wirniki", "Specjalne"]
 const SPECIAL = ["dragon", "omega_wing", "heli"]
 

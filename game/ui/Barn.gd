@@ -123,6 +123,9 @@ func _hint(b: Button, text: String, key := "") -> void:
 		var x = clampf(b.position.x+(b.size.x-w)*.5,14,1586-w)
 		var y = b.position.y+b.size.y+9
 		if y+tip.size.y>846:y = b.position.y-tip.size.y-11
+		if b.has_meta("side"):
+			x = b.position.x+b.size.x+18
+			y = b.position.y+(b.size.y-tip.size.y)*.5
 		tip.position = Vector2(x,y)
 		tip.show()
 	)
@@ -166,9 +169,10 @@ func _part(i: int) -> void:
 		var data = Cards.page(u.s,i,u.s.gear[i])
 		line = "%d / %d modułów   •   %s PN"%[data.nodes.filter(func(n):return n.state=="owned").size(),data.nodes.size(),u.num(data.pn)]
 	UI.label(u,b,line,Rect2(132,75,198,30),20,UI.GREY,"body","left")
-	var flag = UI.panel(b,Rect2(226,-15,118,34),UI.GREEN,9,4,0)
+	var flag = UI.panel(b,Rect2(226,-9,118,34),UI.GREEN,9,4,0)
 	flag.name = "Flag"
 	UI.label(u,flag,"Stać cię",Rect2(0,-1,118,33),22,UI.LIGHT)
+	b.set_meta("side",true)
 	_hint(b,item.desc if slot<0 else "","inspect%d"%i)
 	_refresh_part(i)
 

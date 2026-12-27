@@ -42,7 +42,7 @@ func run():
 	u.page = "base"
 	reject(u.Acts.expand.bind(u, 1), "gwiazdka w bazie")
 	reject(u.progress.buy.bind(u, 0), "kalendarz")
-	reject(u.rewards._medal_info.bind(u,null,49,true), "ukryty medal")
+	reject(u.progress.claim_secret.bind(u), "ukryty medal")
 	reject(u.meta.allocate.bind(u,1,1), "punkt postaci")
 	u.s.stats[1] = 1
 	reject(u.meta.refund.bind(u), "zwrot punktów")
@@ -57,8 +57,8 @@ func run():
 	u.s.hearts = 1
 	u.s.ench.plank = 10
 	reject(u.meta.improve.bind(u,0), "serce i ulepszenie")
-	reject(u.meta.toggle_selection.bind(u,"boss_id",0,"bosses"), "wybór bossa")
-	reject(u.meta.toggle_selection.bind(u,"contract",0,"contracts"), "przyjęcie kontraktu")
+	reject(u.meta.toggle_selection.bind(u,"boss_id",0,"expeditions"), "wybór bossa")
+	reject(u.meta.toggle_selection.bind(u,"contract",0,"tasks"), "przyjęcie kontraktu")
 	u.free()
 	await process_frame
 	print("Odmowa zapisu • 10 operacji • błędy ", failures)

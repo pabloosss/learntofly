@@ -4,7 +4,7 @@
 
 Potrzebujecie tej samej wersji gry na dwóch komputerach w jednej zaufanej sieci domowej. Możecie korzystać z Wi-Fi lub kabla. W przeglądarce dostępny jest pojedynek na zmianę.
 
-1. Każdy wybiera swój sprzęt w warsztacie i otwiera **Multiplayer**.
+1. Każdy wybiera swój sprzęt w warsztacie i otwiera **Ekipa → LAN** (klawisz Tab).
 2. Gospodarz wybiera **Utwórz pokój** i podaje drugiej osobie adres IPv4 wyświetlony na kartce. Jeśli gra pokazuje kilka kart sieciowych, przed założeniem pokoju kliknij adres, aby wybrać ten z domowej sieci.
 3. Druga osoba wpisuje ten adres, np. `192.168.1.25`, i wybiera **Dołącz**.
 4. Gdy pojawi się adres gościa, gospodarz wybiera **Lecimy!**. Oba loty zaczynają się automatycznie.
@@ -22,4 +22,4 @@ Każdy leci na swojej trasie, zdobywa własne nagrody i zachowuje własny zapis.
 
 ## Pojedynek na jednym komputerze
 
-Wybierzcie **Multiplayer → Pojedynek → Gramy!**. Pierwsza osoba startuje, potem przekazuje klawiaturę drugiej. Oboje korzystacie z tego samego zestawu części. Wygrywa dłuższy lot. Pojedynek nie zmienia zapisu kampanii.
+Wybierzcie **Ekipa → Pojedynek → Gramy!**. Pierwsza osoba startuje, potem przekazuje klawiaturę drugiej. Oboje korzystacie z tego samego zestawu części. Wygrywa dłuższy lot. Pojedynek nie zmienia zapisu kampanii.

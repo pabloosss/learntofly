@@ -60,6 +60,9 @@ func try_part(slot:int,id:String="") -> void:
 	_wing.queue_redraw()
 	queue_redraw()
 
+func _parts() -> Array:
+	return [_car,_canopy,_engine,_cargo]
+
 func _assemble(parts:Array) -> void:
 	_car=parts[0]
 	_canopy=parts[1]

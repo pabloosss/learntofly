@@ -100,14 +100,7 @@ func _pick(i: int) -> void:
 
 func _press(i: int) -> void:
 	chosen = i
-	var before = u.s.duplicate(true) if i==49 else {}
-	if u.progress.unlock_secret(u.s,i):
-		Loot.reward(u.s,"silver")
-		if not u._commit_change(before):return
-		u.go("medals",49)
-		u.sound("buy")
-		return
-	_medal_card()
+	if i!=49 or not u.progress.claim_secret(u):_medal_card()
 
 func _medal_card() -> void:
 	for k in coins.size():UI.select(coins[k],false,Color("#ffe58b") if k==chosen else Color("#c9f3dd") if k in u.s.badges else UI.SAND)
@@ -149,7 +142,7 @@ func _stats() -> void:
 	var j = s.journey
 	var all = UI.panel(self,Rect2(796,182,777,556),UI.PAPER,18,5,5)
 	UI.label(u,all,"Cała kariera",Rect2(24,12,729,54),38,UI.INK,"marker","left")
-	var rows = [["Pokonany dystans",u.num(j.metres)+" m"],["Loty w kampanii",u.num(j.days)],["Rozbite cele",u.num(j.kills)],["Pełne obroty",u.num(j.get("turns",0))],["Medale","%d / 50"%s.badges.size()],["Wyzwania","%d / 35"%s.trials.size()],["Otwarte skrzynki",u.num(s.opened)]]
+	var rows = [["Pokonany dystans",u.num(j.get("metres",0))+" m"],["Loty w kampanii",u.num(j.get("days",0))],["Rozbite cele",u.num(j.get("kills",0))],["Pełne obroty",u.num(j.get("turns",0))],["Medale","%d / 50"%s.badges.size()],["Wyzwania","%d / 35"%s.trials.size()],["Otwarte skrzynki",u.num(s.opened)]]
 	for i in rows.size():_line(all,Rect2(18,76+i*66,741,58),rows[i][0],rows[i][1],i%2==0)
 
 func _base() -> void:

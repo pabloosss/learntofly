@@ -75,7 +75,7 @@ Po lądowaniu w oazie kurczak wraca na farmę z całym sprzętem i postępami po
 - **Swobodne loty** dają EXP i środki na dalszy rozwój także wtedy, gdy gracz nie poprawił rekordu.
 - **Ulepszenia przedmiotów** pozwalają wydać zgromadzone pieniądze. Po osiągnięciu +10 dalszy rozwój bez sztywnego limitu wymaga serc bossów. Bossowie Aktu II są osobnymi wyzwaniami. Zwykłe przeszkody z trasy do oazy nie dają serc.
 
-W menu głównym dochodzą tylko „Ekspedycje”. Na tej kartce są trasa, zadania na dziś, kontrakty i bossowie. Ulepszenia otwiera się przy założonym przedmiocie w katalogu. „Wyzwania” nadal służą do zbierania punktów bonusowych.
+Trasa, zadania na dziś, kontrakty, wyzwania i polowania leżą w zakładce „Wyprawa”. Ulepszenia otwiera się przy założonym modelu w drzewku.
 
 ## Rozgrywka ze znajomymi
 

@@ -1,13 +1,13 @@
 # Steam i Google Play w wersji 31
 
-Gra działa bez konta platformy. Wydanie Windows ma lokalną symulację zamówień. Pokazuje przykładowe ceny za 1, 5 i 10 skrzynek, a na potwierdzeniu zawsze **0,00 zł do zapłaty**. Nie wysyła żądań płatniczych. Zapis gry nie jest dowodem własności żadnego przedmiotu na platformie.
+Gra działa bez konta platformy. Od wersji 39 ekran zamówień jest ukryty, a poniższy opis dotyczy kodu, który na niego czeka. Wydanie Windows ma lokalną symulację zamówień. Pokazuje przykładowe ceny za 1, 5 i 10 skrzynek, a na potwierdzeniu zawsze **0,00 zł do zapłaty**. Nie wysyła żądań płatniczych. Zapis gry nie jest dowodem własności żadnego przedmiotu na platformie.
 
 ## Odpowiedzialność modułów
 
 - [Loot.gd](game/progression/Loot.gd) obsługuje lokalne nagrody, rozchód i zapis. Nadanie, otwarcie i przetopienie przedmiotów offline nigdy nie wywołuje operacji Steam. Nie przewidujemy zamiany lokalnych przedmiotów na handlowe.
 - [Services.gd](game/platform/Services.gd) domyślnie działa bez dostawcy. Metoda **attach** przyjmuje adapter zalogowanego konta, czyści poprzednią migawkę i sprawdza **user_id()** oraz **supports(feature)**. Wydanie nie zawiera SDK, kluczy wydawcy ani skonfigurowanego AppID.
 - [Store.gd](game/ui/Store.gd) pokazuje szanse przed zakupem i otwarciem. Przy braku usługi lub lokalnym pochodzeniu przedmiotu nie pozwala handlować. Przy aktywnej usłudze panel **Rynek Steam** wyświetla osobny magazyn. Sprzedaż i wymianę ma prowadzić Steam.
-- [Club.gd](game/ui/Club.gd) i [RecordMarkers.gd](game/ui/RecordMarkers.gd) wykorzystują listę znajomych i rekordy tylko wtedy, gdy adapter ma dane. Bez dostawcy gra pokazuje statystyki gracza i lokalny rekord tygodnia, bez zastępczych profili.
+- [Crew.gd](game/ui/Crew.gd) i [RecordMarkers.gd](game/ui/RecordMarkers.gd) wykorzystują listę znajomych i rekordy tylko wtedy, gdy adapter ma dane. Bez dostawcy gra pokazuje statystyki gracza i lokalny rekord tygodnia, bez zastępczych profili.
 
 ## Kontrakt adaptera
 
