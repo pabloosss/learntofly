@@ -8,6 +8,30 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 23 • Przeciwnicy na trasie
+
+Dziewięciu przeciwników dostało nowe sylwetki w stylu młyna z v22. Pan Słoma ma jutowy worek i ptaka na ramieniu, Dziad Borowy to stary dąb z dziuplą, a na szczycie Barona Głaza rośnie mała sosna. W kółkach na dole ekranu widać te same rysunki co na trasie. Dystanse, wymagana siła i nagrody pozostają bez zmian.
+
+| Pan Słoma | Don Śmigło | Dziad Borowy | Kapitan Mewa | Kraken |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Pan Słoma](game/art/foe0.webp) | ![Don Śmigło](game/art/foe1.webp) | ![Dziad Borowy](game/art/foe2.webp) | ![Kapitan Mewa](game/art/foe3.webp) | ![Kraken](game/art/foe4.webp) |
+| **Baron Głaz** | **Faraon Piachu** | **Pan Wąs** | **Baron Kieł** | **Król Lodowca** |
+| ![Baron Głaz](game/art/foe5.webp) | ![Faraon Piachu](game/art/foe6.webp) | ![Pan Wąs](game/art/foe7.webp) | ![Baron Kieł](game/art/foe8.webp) | ![Król Lodowca](game/art/foe9.webp) |
+
+### Jak edytować przeciwników
+
+Kształty i kolory są zapisane jako krzywe i wypełnienia SVG w [FarmRivals.gd](game/tests/ink/FarmRivals.gd), [SouthRivals.gd](game/tests/ink/SouthRivals.gd) i [Walrus.gd](game/tests/ink/Walrus.gd). Pole rysunku ma 260 × 320 jednostek. [Skrypt przygotowujący tekstury](game/tests/bake_rivals.gd) skaluje je trzykrotnie i zapisuje bezstratne pliki WebP. Gra wykorzystuje tę samą ilustrację do wyświetlenia sylwetki, portretu i odłamków po trafieniu. [Młyn](game/enemies/Windmill.gd) ma osobne, ruchome skrzydła.
+
+Pierwsze polecenie przebuduje wszystkie dziesięć plików po zmianie rysunków. Drugie odświeży import. W trzecim skrypt sprawdzi wymiary i przezroczyste marginesy bez zapisu.
+
+```sh
+godot --headless --path game --script res://tests/bake_rivals.gd -- --write
+godot --headless --path game --import
+godot --headless --path game --script res://tests/bake_rivals.gd
+```
+
+W [FlightHud.gd](game/ui/FlightHud.gd) każdy wpis w `FACES` podaje środek i promień portretu. Ustaw kadr tak, by pasek z odległością nie zasłaniał charakterystycznych elementów sylwetki. Położenie portretu nie zmienia strefy trafienia.
+
 ## Wersja 21 • moduły gry i synchronizacja
 
 [Audyt, wyniki pomiarów i mapa kodu](AUDYT.md) opisują zmiany względem v20. Fizyka nadal wykonuje 144 kroki na sekundę. Rysowanie i obrys przeszkody korzystają z tych samych współrzędnych. W LAN odległość partnera pozostaje poprawna również wtedy, gdy gracze mają różne mnożniki za oazą. Do wspólnego lotu zaktualizujcie oba komputery. Wersja 21 czyta dotychczasowe trzy zapisy i kopie zapasowe.
@@ -48,29 +72,7 @@ W swobodnym locie skala mapy rośnie dopiero za oazą. Podczas polowań każdy m
 
 ## Wersja 13 • kreskówkowa obsada
 
-Dziesięciu bossów dostało nowe sylwetki. Charakter widać nawet w małym kółku na dole ekranu. Pan Słoma ma guzik zamiast oka, Dziad Borowy marszczy liściaste brwi, a Baron Kieł zerka przez monokl. W grze łopaty Dona Śmigła obracają się osobno poniżej oczu.
-
-| Pan Słoma | Don Śmigło | Dziad Borowy | Kapitan Mewa | Kraken |
-| :---: | :---: | :---: | :---: | :---: |
-| ![Pan Słoma](game/art/foe0.webp) | ![Don Śmigło](game/art/foe1.webp) | ![Dziad Borowy](game/art/foe2.webp) | ![Kapitan Mewa](game/art/foe3.webp) | ![Kraken](game/art/foe4.webp) |
-| **Baron Głaz** | **Faraon Piachu** | **Pan Wąs** | **Baron Kieł** | **Król Lodowca** |
-| ![Baron Głaz](game/art/foe5.webp) | ![Faraon Piachu](game/art/foe6.webp) | ![Pan Wąs](game/art/foe7.webp) | ![Baron Kieł](game/art/foe8.webp) | ![Król Lodowca](game/art/foe9.webp) |
-
 Na czterech pocztówkach kurczak biegnie, zerka z rampy, dogania bociany i salutuje na biegunie. Na trasie bliższe drzewa, owce, domy i żagle mają wyraźniejsze kontury. Przyciski i zegary używają tej samej palety co ilustracje. Sterowanie, balans i format zapisów pozostały jak w v12.
-
-### Jak edytować przeciwników
-
-Kształty i kolory są zapisane jako krzywe i wypełnienia SVG w [FarmRivals.gd](game/tests/ink/FarmRivals.gd), [SouthRivals.gd](game/tests/ink/SouthRivals.gd) i [Walrus.gd](game/tests/ink/Walrus.gd). Pole rysunku ma 260 × 320 jednostek. [Skrypt przygotowujący tekstury](game/tests/bake_rivals.gd) skaluje je trzykrotnie i zapisuje bezstratne pliki WebP. W grze jedna tekstura wystarcza do wyświetlenia całej sylwetki, portretu oraz odłamków po trafieniu.
-
-Pierwsze polecenie przebuduje wszystkie dziesięć plików po zmianie rysunków. Drugie odświeży import. W trzecim skrypt sprawdzi wymiary i przezroczyste marginesy bez zapisu.
-
-```sh
-godot --headless --path game --script res://tests/bake_rivals.gd -- --write
-godot --headless --path game --import
-godot --headless --path game --script res://tests/bake_rivals.gd
-```
-
-W [FlightHud.gd](game/ui/FlightHud.gd) każdy wpis w `FACES` podaje środek i promień portretu. Przy zmianie położenia twarzy sprawdź też, czy odległość w kółku zostawia odsłonięte oczy. Położenie portretu nie zmienia strefy trafienia.
 
 ## Wersja 12 • warsztat, trasa i przeciwnicy
 
@@ -78,7 +80,7 @@ Zajrzyj do szkicownika na drewnianym blacie. W katalogu części leżą na papie
 
 W locie spójrz na dwa zegary w prawym dolnym rogu. Na małej tarczy **czerwona strzałka** wskazuje dziób, a **niebieski trójkąt** pokazuje, dokąd naprawdę lecisz. Na dużej tarczy czerwony zakres zaczyna się przy limicie prędkości skrzydła. Z lewej odczytasz dystans i wysokość, a po zanurzeniu głębokość.
 
-Każdy z dziesięciu przeciwników ma własną sylwetkę. Na lodzie rozpoznasz Pana Wąsa po czerwonej czapce, Barona Kła po cylindrze i monoklu, a Króla Lodowca po koronie. Portret przy dolnej krawędzi nadal śledzi cel niezależnie od pułapu.
+Każdy z dziesięciu przeciwników ma własną sylwetkę. Na lodzie rozpoznasz Pana Wąsa po czerwonej czapce, Barona Kła po granatowym mundurze i ułamanym kle, a Króla Lodowca po koronie. Portret przy dolnej krawędzi nadal śledzi cel niezależnie od pułapu.
 
 | Co chcesz zmienić | Gdzie szukać |
 | --- | --- |

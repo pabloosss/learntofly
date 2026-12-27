@@ -1,156 +1,127 @@
 extends RefCounted
 
-## Trzy sylwetki z południowej trasy. Wspólny kontur ma kolor tuszu
-## przekazany przez widok. Wszystkie współrzędne są w skali 260 × 320.
+## Obiekty na linii lotu. Każda kompozycja zajmuje planszę 260 × 320.
 static func draw(id:int) -> String:
+	var shape:String
 	match id:
-		4: return _kraken()
-		5: return _baron()
-		6: return _pharaoh()
-	return ""
-
-# Dwa bliki zostają czytelne także na małym portrecie.
-static func _pupil(x:int, y:int, r:int) -> String:
-	return '''<g transform="translate(%d %d) scale(%s)" stroke="none">
-		<ellipse rx="15" ry="19" fill="#211935"/>
-		<path d="M-11 8Q0 15 11 7Q2 24 -11 8" fill="#6850c9"/>
-		<circle cx="-5" cy="-7" r="6" fill="white"/>
-		<circle cx="7" cy="3" r="3" fill="white"/>
-	</g>'''%[x,y,float(r)/15]
-
-# Widoczna od spodu para ramion. Szeroki łuk przyssawek ma się
-# odróżniać od cienia również w ruchu.
-static func _arm() -> String:
-	return '''
-	<path d="M71 244C31 247 2 225 9 182C13 159 32 148 21 128C7 103 3 73 22 58Q31 51 30 65Q30 77 41 93C50 119 66 116 60 163L55 187Q52 204 84 190Z" fill="#9630ee" stroke-width="8"/>
-	<path d="M14 178Q18 164 30 157Q16 204 59 213L62 238Q6 232 14 178Z" fill="#6220b8" stroke="none"/>
-	<path d="M24 64C7 90 18 105 34 130C51 156 14 177 40 195Q35 162 56 152C57 112 25 103 24 64Z" fill="#ff70b6" stroke="none"/>
-	<g stroke="none" fill="#ffefd1">
-	<circle cx="39" cy="125" r="4"/>
-	<circle cx="46" cy="139" r="6"/>
-	<circle cx="42" cy="155" r="5"/>
-	</g>'''
+		4: shape = _kraken()
+		5: shape = _baron()
+		6: shape = _pharaoh()
+		_: return ""
+	return '<g stroke="#382731" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">'+shape+'</g>'
 
 static func _kraken() -> String:
-	var arm=_arm()
-	return arm+'<g transform="translate(260 4) scale(-1 1)">'+arm+'</g>'+'''
-	<!-- Dwie tylne macki tworzą stabilną podstawę. -->
-	<path d="M40 232C30 272 53 302 84 283C99 273 87 259 80 265Q67 274 74 245L182 242C188 266 201 275 211 261C227 241 242 267 227 285C208 310 160 296 151 270L123 247L84 249Z" fill="#7b23d1" stroke-width="8"/>
-	<path d="M81 225Q56 302 109 311C136 316 147 287 130 282C117 278 119 298 110 288Q100 278 124 240L151 236Q174 248 163 275C147 296 178 316 195 296Q201 287 189 286Q182 286 184 269L182 225Z" fill="#a637f5" stroke-width="8"/>
-	<path d="M99 254Q80 286 110 308Q73 304 83 255ZM173 251Q158 284 174 297Q164 283 177 281Z" fill="#6321bb" stroke="none"/>
-	<!-- Głowa i dwie spiralne macki z przodu. -->
-	<path d="M66 189C27 154 12 95 43 50C68 12 123 -4 172 19C216 39 240 86 220 145Q209 174 197 190Q237 175 249 215C266 274 194 286 188 249C182 221 213 214 215 231Q217 238 208 242C215 253 231 233 218 221C208 211 186 215 166 248Q146 279 119 263C90 247 68 209 48 222C30 234 51 252 54 238C44 224 66 219 73 233C86 263 34 290 15 250C-5 212 26 179 66 189Z" fill="#af40f9" stroke-width="8"/>
-	<path d="M160 19C211 38 216 85 191 130Q180 152 184 165Q157 213 106 207L57 196Q95 215 109 243C128 267 147 267 164 241Q174 223 194 216L177 210C174 185 202 186 217 142C235 83 216 40 160 19Z" fill="#7820d0" stroke="none"/>
-	<path d="M57 212Q72 211 103 240Q80 210 63 209C37 201 12 231 32 253C50 274 78 250 65 235Q67 257 48 253Q20 243 45 221Z" fill="#ff79b2" stroke="none"/>
-	<path d="M189 209Q210 198 224 220Q239 243 218 253Q200 261 196 240C187 270 231 272 238 242C244 213 221 192 189 209Z" fill="#ff79b2" stroke="none"/>
-	<path d="M118 221Q147 229 166 211Q145 256 118 241Q135 241 141 234Q132 234 118 221Z" fill="#ff79b2" stroke="none"/>
-	<path d="M57 63Q81 22 137 26Q83 40 73 62Q64 72 57 63" fill="#ef99ff" stroke="none"/>
-	<circle cx="48" cy="77" r="5" fill="#f3b4ff" stroke="none"/>
-	<g fill="#e690ff" stroke="none">
-	<ellipse cx="176" cy="65" rx="8" ry="10"/><circle cx="192" cy="74" r="5"/>
+	return """
+	<!-- Ramię uniesione nad wodą i dalsze sploty. -->
+	<path d="M56 268C-10 237 39 166 19 123C4 92 3 65 31 56C60 46 72 88 47 93C38 95 35 87 41 82C53 70 17 61 38 107C72 164 30 183 97 202L211 196L228 269Z" fill="#822f51"/>
+	<path d="M36 112C64 154 33 179 82 206L61 222C26 204 62 165 36 112Z" fill="#cc5862" stroke="none"/>
+	<path d="M126 214C182 165 172 97 218 88C249 82 261 117 244 140Q238 148 232 144C227 141 236 128 228 121C213 109 217 146 222 162C246 225 214 270 186 278Z" fill="#8a345d"/>
+	<path d="M209 118C198 142 223 171 209 201L192 190Q195 134 209 118" fill="#ee826a" stroke="none"/>
+	<!-- Płaszcz ośmiornicy. -->
+	<path d="M78 90C67 54 91 15 136 9C188 1 217 38 201 86C194 110 169 111 164 131Q185 165 163 205L77 225Q57 198 61 163C47 139 50 110 78 90Z" fill="#b44360"/>
+	<path d="M99 35C128 3 195 7 197 56C183 29 159 32 144 47Q121 69 84 80Q80 52 99 35Z" fill="#d65d65" stroke="none"/>
+	<path d="M195 74Q192 98 160 115L157 133Q175 169 143 185L90 194L68 177C132 172 107 130 153 113Q181 102 195 74" fill="#742d50" stroke="none"/>
+	<path d="M65 117Q73 94 104 96L133 88Q126 109 112 112L71 120Z" fill="#d95e63" stroke="none"/>
+	<path d="M104 42Q115 26 137 24M149 24L154 25" stroke="#f59b7a" stroke-width="5"/>
+	<path d="M69 128Q87 114 114 117C112 140 74 152 69 128Z" fill="#ffc365" stroke-width="4"/>
+	<path d="M74 130L95 126" stroke-width="6"/>
+	<path d="M61 125L102 117Q124 113 128 105M85 148Q99 149 110 140M138 137Q140 125 152 124" stroke-width="4"/>
+	<g stroke="none" fill="#72294c">
+		<ellipse cx="156" cy="73" rx="8" ry="6"/><circle cx="170" cy="58" r="5"/>
+		<circle cx="163" cy="87" r="4"/><circle cx="142" cy="81" r="3"/>
 	</g>
-	<!-- Oczy z uniesioną jedną brwią. -->
-	<path d="M44 97Q36 153 94 139Q103 155 140 142C170 132 183 94 157 85Q146 77 103 104Q75 89 44 97Z" fill="#fffdf3" stroke-width="6"/>
-	<path d="M47 102L52 114L89 120Q105 126 116 117L161 96Q159 83 144 87L101 107L66 95Z" fill="#c6bcf0" stroke="none"/>
-	'''+_pupil(62,121,13)+_pupil(120,119,16)+'''
-	<path d="M28 87Q44 110 82 109L102 117Q148 89 178 88L153 74Q123 79 101 104L81 93Q47 100 28 87Z" fill="#211935" stroke-width="3"/>
-	<!-- Szeroki śmiech i dwa kły. -->
-	<path d="M58 156Q106 171 163 142C158 166 141 202 114 203Q85 207 58 156Z" fill="#3f174e" stroke-width="6"/>
-	<path d="M88 188Q114 168 139 188Q110 214 88 188Z" fill="#ff5683" stroke="none"/>
-	<path d="M67 158L83 183L90 161Q112 160 124 155L140 176L151 148Q112 166 67 158Z" fill="#fffdf7" stroke-width="3"/>
-	<path d="M154 139Q166 137 168 147M53 160Q52 155 59 152" stroke-width="5"/>'''
+	<!-- Ramiona z jasnymi rzędami przyssawek. -->
+	<path d="M71 156C53 182 6 175 8 218C10 246 47 258 64 232C76 213 57 202 49 213C48 235 25 218 46 208L104 194L165 199Q214 221 202 268L70 284L56 263Q112 219 71 210" fill="#b44360"/>
+	<path d="M15 225Q20 246 45 241C21 231 17 205 52 200L72 194Q4 190 15 225Z" fill="#f49672" stroke="none"/>
+	<path d="M104 165C110 198 43 215 61 265Q68 287 98 288C71 239 138 226 148 188" fill="#ca5061"/>
+	<path d="M123 192C121 210 66 242 86 274L99 279Q93 245 125 230Z" fill="#fc9f77" stroke="none"/>
+	<path d="M160 139C230 153 183 251 222 240C239 234 221 217 235 213C258 211 263 267 219 276C150 283 186 197 142 183" fill="#ae3957"/>
+	<path d="M165 178C188 187 179 277 226 256L241 245Q235 273 208 272C170 272 182 215 165 178Z" fill="#ff9d79" stroke="none"/>
+	<path d="M130 194C74 255 171 307 177 251Q173 233 155 246C149 250 128 205 148 187" fill="#943457"/>
+	<g fill="#ffd39a" stroke="#81394b" stroke-width="2.8">
+		<circle cx="27" cy="207" r="4"/><circle cx="17" cy="221" r="4"/><circle cx="25" cy="235" r="3"/>
+		<circle cx="121" cy="209" r="5"/><circle cx="109" cy="221" r="5"/><circle cx="97" cy="234" r="5"/><circle cx="89" cy="249" r="4"/>
+		<circle cx="185" cy="229" r="4"/><circle cx="190" cy="244" r="5"/><circle cx="197" cy="258" r="5"/><circle cx="211" cy="265" r="4"/><circle cx="225" cy="262" r="4"/>
+	</g>
+	<!-- Łamiąca się fala -->
+	<path d="M22 296L8 262Q26 258 44 274L39 250Q59 252 74 276L90 272L105 282L155 276L168 280L183 265L194 276L242 266L225 287L248 294L210 306L96 312L44 302Z" fill="#66bfc3"/>
+	<path d="M14 266Q29 263 48 282L44 255Q59 263 66 279L80 289L53 285L42 296ZM129 295L167 283L172 289L186 272L195 280L232 271L216 285L187 291L172 300Z" fill="#e1fff2" stroke="none"/>
+	<path d="M86 298L107 300L122 295M33 282L27 277" stroke="#e1fff2" stroke-width="5"/>
+	"""
 
 static func _baron() -> String:
-	return '''
-	<!-- Kamienne stopy i pięści. -->
-	<path d="M56 207L204 215L204 279L224 294L208 311H138L122 277L105 310L39 312L23 293L49 275Z" fill="#94605c" stroke-width="8"/>
-	<path d="M33 292L47 282L87 289L86 297L42 303ZM143 295L169 284L201 282L214 294L188 292L161 302Z" fill="#d39865" stroke="none"/>
-	<path d="M64 158L24 171L9 207L13 251L37 264L71 247L76 192Z" fill="#c98658" stroke-width="8"/>
-	<path d="M12 208L41 202L55 256M16 232L39 231" stroke-width="5"/>
-	<path d="M13 203L28 174L46 178L24 202Z" fill="#ffcc7b" stroke="none"/>
-	<!-- Głowa z odłupanym narożnikiem. -->
-	<path d="M42 77L94 39L174 33L204 58L195 77L218 73L242 123L224 169L232 214L188 267L72 275L43 252L23 203L32 167L22 121Z" fill="#d1976c" stroke-width="8"/>
-	<path d="M172 40L198 61L188 82L214 77L238 123L216 164L182 185L195 215L177 239L63 246L79 269L182 262L226 213L220 168L238 123L218 88L211 103L174 90L179 67Z" fill="#975f60" stroke="none"/>
-	<path d="M28 119L46 80L99 43L167 38L137 65L74 79L48 122L39 167Z" fill="#ffd385" stroke="none"/>
-	<path d="M63 81L91 53L121 52L91 67Z" fill="#fff2b6" stroke="none"/>
-	<path d="M36 208L43 199L53 208L42 219Z" fill="#b57a59" stroke="none"/>
-	<path d="M215 79L183 91L195 107L188 117M34 166L53 174L41 183" stroke-width="4"/>
-	<!-- Na głowie Barona rośnie małe drzewko. -->
-	<path d="M128 50Q132 36 111 22Q129 20 139 33Q149 12 172 9Q157 18 153 38Z" fill="#a0dc35" stroke-width="7"/>
-	<path d="M52 77Q35 66 64 54Q72 32 91 40Q102 19 124 39Q151 23 162 47Q183 45 183 60Q200 67 191 80Q180 91 165 78Q160 92 141 75Q111 86 103 66L79 74L68 93L60 79Z" fill="#8cde33" stroke-width="7"/>
-	<path d="M119 60Q141 74 152 58Q156 73 172 64Q182 81 190 70Q194 81 181 82L164 74Q157 88 142 71Q115 83 106 64Z" fill="#399c47" stroke="none"/>
-	<path d="M76 57Q83 40 95 50Q103 30 117 44L103 51Q101 62 76 57Z" fill="#dcfb69" stroke="none"/>
-	<!-- Szczęka i wystający skalny ząb. -->
-	<path d="M50 198L89 177L141 184L159 208Q121 224 66 217Z" fill="#302038" stroke-width="6"/>
-	<path d="M53 205L77 188Q102 180 134 194L182 213L162 246L67 253L46 229Z" fill="#db9e6d" stroke-width="5"/>
-	<path d="M53 217L79 193L91 194L72 229L138 243L70 250L51 227Z" fill="#ffcf83" stroke="none"/>
-	<path d="M50 205Q79 176 161 207" stroke-width="7"/>
-	<path d="M68 196L71 176L91 177L97 188Z" fill="#fff8d8" stroke-width="5"/>
-	<path d="M155 199L165 211" stroke-width="6"/>
-	<!-- Brwi tworzą daszek nad lewym okiem. -->
-	<path d="M32 137L59 101L92 127L151 104L175 124Q182 169 139 171Q111 173 97 155Q68 180 43 159Z" fill="#fffdf3" stroke-width="6"/>
-	<path d="M41 128L57 103L94 130L150 107L170 124L146 119L103 150L60 121Z" fill="#edd0ad" stroke="none"/>
-	'''+_pupil(61,142,14)+_pupil(127,143,17)+'''
-	<path d="M26 133Q57 77 69 95L94 123L157 96L179 112L137 120L94 135L59 111Z" fill="#211935" stroke-width="4"/>
-	<path d="M78 158L90 142L104 148L113 161L95 170Z" fill="#f3b77b" stroke-width="5"/>
-	<path d="M88 162L103 151L110 160L95 167Z" fill="#ac6558" stroke="none"/>
-	<!-- Bliższa pięść jest większa. -->
-	<path d="M203 176L232 181L252 209L246 256L210 276L175 267L161 229L178 196Z" fill="#cb8357" stroke-width="8"/>
-	<path d="M168 230L183 200L203 183L233 188L221 198L189 209Z" fill="#ffd184" stroke="none"/>
-	<path d="M207 271L220 249L219 217L247 211L242 254Z" fill="#965a58" stroke="none"/>
-	<path d="M165 228L216 219L249 209M176 246L210 238M181 261L214 254M211 220L201 200L213 188M217 221L223 252L209 274" stroke-width="5"/>
-	'''
+	return """
+	<!-- Wygięta sosna zakorzeniona na szczycie skały. -->
+	<path d="M134 98L152 56L147 43L105 35L107 28L148 34L171 21L178 34L161 44L169 59L157 91Z" fill="#955434" stroke-width="4.5"/>
+	<path d="M154 38Q166 10 185 18Q207 6 229 30L205 32L210 38L178 35L186 41L156 44Z" fill="#446e49" stroke-width="4"/>
+	<path d="M79 33L89 23L80 24Q101 6 116 11Q141 3 155 30L124 28L132 34L104 31L100 37Z" fill="#588849" stroke-width="4"/>
+	<path d="M98 21Q118 7 136 17L118 19L110 24ZM169 29Q196 11 212 24L191 24L184 29Z" fill="#afbf56" stroke="none"/>
+	<!-- Stopnie klifu z poprzecznymi pęknięciami. -->
+	<path d="M28 306L39 244L86 211L86 143L185 130L219 209L215 237L239 278L231 305Z" fill="#7b4541"/>
+	<path d="M48 262L65 224L45 198L60 148L127 131L178 152L207 188L191 207L195 232L162 247L124 247L84 272Z" fill="#bd7144"/>
+	<path d="M63 150L124 139L140 167L125 203L90 207L77 234L55 256L69 223L50 197Z" fill="#efa85a" stroke="none"/>
+	<path d="M145 163L175 161L203 188L186 206L192 229L157 238L141 224L168 197L161 174Z" fill="#905042" stroke="none"/>
+	<path d="M50 200L97 191L130 169L173 165M97 191L105 216L93 237M179 210L191 207M99 209L79 208" stroke-width="3.5"/>
+	<!-- Największy głaz wspiera się tylko na wąskiej półce. -->
+	<path d="M22 107L44 76L109 64L166 67L199 87L191 115L194 127L156 157L74 166L29 149Z" fill="#cb8351"/>
+	<path d="M28 106L50 77L101 68L152 71L112 89L96 110L40 121L34 142Z" fill="#ffbd6d" stroke="none"/>
+	<path d="M37 148L100 134L132 112L139 91L180 80L196 88L186 115L191 126L153 154L75 162Z" fill="#975347" stroke="none"/>
+	<path d="M149 103L174 96L165 118L134 134Z" fill="#c77c4a" stroke="none"/>
+	<path d="M123 82L95 111L99 124L83 131M94 111L68 115M136 153L159 134L191 120M28 119L39 123" stroke-width="3.7"/>
+	<path d="M42 100L58 85L84 81M109 97L121 88" stroke="#ffdf92" stroke-width="4"/>
+	<path d="M23 104L34 83L58 68L79 67L88 58L123 61L134 55L165 58L178 70L189 75L198 85L168 80L148 83L121 76L94 78L88 88L68 85L61 93L52 90L41 103L33 100Z" fill="#7a9a43" stroke-width="4"/>
+	<path d="M40 85L61 72L84 71L93 62L115 65L91 70L82 79L56 79L46 90ZM128 64L140 59L155 63L162 70L144 67Z" fill="#c4cc65" stroke="none"/>
+	<!-- Odłamane płyty tworzą ciężką podstawę. -->
+	<path d="M14 291L40 251L81 222L139 234L148 267L131 307L52 311L14 305Z" fill="#c67848"/>
+	<path d="M21 288L44 254L81 226L125 236L86 248L71 276L49 274Z" fill="#ffb962" stroke="none"/>
+	<path d="M103 241L135 237L145 267L128 304L54 307L49 290L97 285L119 266Z" fill="#9d5540" stroke="none"/>
+	<path d="M71 276L86 248L104 241M83 250L65 250M120 275L142 264" stroke-width="3.5"/>
+	<path d="M126 309L146 264L174 228L210 222L233 268L225 296L205 310Z" fill="#b46946"/>
+	<path d="M151 263L175 231L202 227L190 258L168 273L134 300Z" fill="#f3a75c" stroke="none"/>
+	<path d="M198 234L192 259L173 276L173 303L204 306L223 292L228 268Z" fill="#82413f" stroke="none"/>
+	<path d="M150 306L173 275L194 257L196 236M171 279L169 291" stroke-width="3.5"/>
+	<path d="M65 307L86 287L101 292L128 285L146 302L173 291L189 311L125 314Z" fill="#875042"/>
+	<path d="M23 289L38 277L48 280L66 268L62 286L82 282L59 302L26 300ZM206 297L219 264L226 277L245 270L235 290L250 287L234 306L205 308Z" fill="#839742" stroke-width="4"/>
+	<path d="M14 308L18 293L35 290L51 306L40 312ZM203 311L217 296L238 293L248 307L236 312Z" fill="#df9453" stroke-width="4"/>
+	"""
 
 static func _pharaoh() -> String:
-	return '''
-	<!-- Złoty kołnierz i skarabeusz. -->
-	<path d="M66 209L178 211Q234 218 251 274Q227 313 117 312Q23 309 9 271Q21 229 66 209Z" fill="#ffb823" stroke-width="8"/>
-	<path d="M16 273Q94 312 245 269Q203 314 95 306Q29 296 16 273Z" fill="#e97916" stroke="none"/>
-	<path d="M31 258Q105 306 231 255L214 228L63 217Z" fill="#0778d5" stroke-width="5"/>
-	<path d="M93 276L112 261L135 276L114 302Z" fill="#27ebe8" stroke-width="5"/>
-	<path d="M114 266L115 296L130 276Z" fill="#107cca" stroke="none"/>
-	<!-- Wzór na chuście nemes przechodzi w dwie szerokie fałdy. -->
-	<path d="M30 90C25 38 66 11 123 12Q217 5 229 97L251 226L219 237L209 282L155 288L155 196L72 210L75 280L27 271L30 238L8 220Z" fill="#118bdd" stroke-width="8"/>
-	<path d="M153 27Q194 48 203 111L219 214L192 223L183 282L207 278L216 234L246 223L225 98Q218 37 153 27Z" fill="#3043a7" stroke="none"/>
-	<path d="M50 54Q72 26 111 27L79 40L46 74ZM19 201L35 115L45 113L31 188Z" fill="#52e5ff" stroke="none"/>
-	<g fill="#ffc430" stroke-width="4">
-	<path d="M35 55L63 80L56 97L28 79Z"/>
-	<path d="M52 32L83 67L96 58L72 21Z"/>
-	<path d="M85 17L99 70L118 66L113 13Z"/>
-	<path d="M129 62L150 13L171 17L148 69Z"/>
-	<path d="M153 71L197 31L215 51L169 91Z"/>
-	<path d="M185 93L225 73L231 98L194 115Z"/>
-	<path d="M23 118L50 115L48 137L19 140ZM16 169L42 165L45 185L12 191Z"/>
-	<path d="M11 211L60 202L65 224L28 235L8 221Z"/>
-	<path d="M31 242L74 252L75 279L27 271Z"/>
-	<path d="M183 138L234 118L239 142L183 162ZM180 184L242 162L246 185L181 209Z"/>
-	<path d="M155 229L248 206L251 226L217 237L156 252Z"/>
-	<path d="M156 266L213 252L209 282L155 288Z"/>
-	</g>
-	<path d="M222 123L234 119L237 141L226 145ZM228 169L241 165L244 184L233 188ZM235 211L247 208L248 224L239 228L216 235L193 240L194 231L237 220ZM188 270L210 261L207 280L184 282Z" fill="#ee831b" stroke="none"/>
-	<path d="M29 235L32 212M217 237L216 217M207 120L192 223L180 281M39 133L30 207" stroke-width="5"/>
-	<!-- Maska odwrócona ku nadlatującemu kurczakowi. -->
-	<path d="M48 87Q126 48 183 91L192 138C212 112 226 153 205 171L185 178L163 205L115 235L76 218L41 176L33 131Z" fill="#ffc825" stroke-width="7"/>
-	<path d="M155 91Q205 133 161 188L114 221L71 204L81 218L115 232L161 201L185 174L201 167L198 134L188 143L179 94Z" fill="#ed831c" stroke="none"/>
-	<path d="M42 146L55 161L75 197L48 176ZM42 107L52 90L72 95Z" fill="#fff492" stroke="none"/>
-	<path d="M199 149L207 143M205 167L201 182" stroke-width="4"/>
-	<circle cx="200" cy="187" r="13" fill="#ffca26" stroke-width="5"/>
-	<circle cx="199" cy="185" r="6" fill="#28e9eb" stroke-width="3"/>
-	<!-- Przymrużone oczy i zadarty kącik ust. -->
-	<path d="M36 116L86 131L161 113L172 120Q168 176 115 159L91 143Q45 173 36 116Z" fill="#fffde8" stroke-width="6"/>
-	<path d="M42 119L90 133L167 115L164 132L111 148L59 136Z" fill="#ffd690" stroke="none"/>
-	'''+_pupil(61,131,12)+_pupil(123,137,15)+'''
-	<path d="M29 105Q50 103 89 123L155 104Q171 101 187 118L161 114L91 136L48 117L31 118ZM158 143L184 137L162 154L147 153L153 161L148 166L136 160Z" fill="#211935" stroke-width="3"/>
-	<path d="M89 144L75 170L104 164Z" fill="#ffea6a" stroke-width="5"/>
-	<path d="M78 182Q116 192 147 174Q124 215 87 195Z" fill="#fff7d9" stroke-width="5"/>
-	<path d="M142 171L151 177" stroke-width="5"/>
-	<!-- Opaska, klejnot i sztuczna broda. -->
-	<path d="M32 73Q110 45 188 76L184 96Q105 84 35 97Z" fill="#ffca25" stroke-width="6"/>
-	<path d="M44 83L91 72L109 77L44 92ZM132 71L174 81L176 87L130 82Z" fill="#fff488" stroke="none"/>
-	<path d="M92 95L70 35L107 8L143 36L122 95Z" fill="#ffcb23" stroke-width="7"/>
-	<path d="M83 39L106 23L130 39L117 82L97 82Z" fill="#2ce8e7" stroke-width="5"/>
-	<path d="M126 41L107 54L115 78Z" fill="#087cd7" stroke="none"/>
-	<path d="M91 41L104 32L98 53Z" fill="white" stroke="none"/>
-	<path d="M93 217Q111 207 134 216L127 254Q113 267 99 255Z" fill="#057bcf" stroke-width="6"/>
-	<path d="M94 221Q111 216 132 222L130 233Q110 228 97 233ZM98 244Q115 239 128 244L126 254Q109 263 100 254Z" fill="#ffce36" stroke-width="4"/>
-	'''
+	return """
+	<!-- Kamienne popiersie zwrócone ku zachodowi. -->
+	<path d="M37 265L41 234L67 218L101 208L101 165L185 130L190 206L225 218L241 249L240 282L44 281Z" fill="#b17042"/>
+	<path d="M53 250L81 218L129 210L167 179L168 227L190 247L161 275L49 275Z" fill="#e1a557" stroke="none"/>
+	<path d="M69 94L41 191L54 195L37 217L29 261L69 272L108 155Z" fill="#27616b"/>
+	<path d="M62 145L83 158L79 172L59 159ZM48 202L73 212L69 228L43 219ZM36 238L64 243L64 253L33 250Z" fill="#d79c4f" stroke="none"/>
+	<!-- Rysy wykute w piaskowcu. -->
+	<path d="M66 74L148 45L190 100L169 172L143 183L115 209L78 205L65 194L64 171L60 164L62 150L42 145L44 137L61 112L58 100Z" fill="#e6af65"/>
+	<path d="M66 79L135 88L112 116L86 125L74 154L65 149L47 142L62 117L70 108Z" fill="#ffda8b" stroke="none"/>
+	<path d="M123 96L142 105L152 144L121 166L113 193L88 199L114 205L151 177L168 163L181 99L152 83Z" fill="#bb7443" stroke="none"/>
+	<path d="M69 107L111 100L127 104M72 115Q93 109 118 114L89 126L76 122ZM59 149L72 144L83 148M63 164L85 162L98 166M68 173L82 175" stroke="#573333" stroke-width="4"/>
+	<path d="M77 118L106 115L90 122Z" fill="#8d583d" stroke="none"/>
+	<path d="M114 123L101 133L105 141L97 149M102 134L95 133" stroke="#a66840" stroke-width="3"/>
+	<path d="M88 181L107 176L104 183L88 190L71 187L68 178Z" fill="#ffcb7c" stroke="none"/>
+	<!-- Pasy lapis-lazuli, wyszczerbienie prawej krawędzi i opaska. -->
+	<path d="M46 81L64 45Q109 -3 160 19L189 33L215 70L216 101L207 113L220 117L226 158L210 188L229 242L221 266L162 274L141 228L147 173L162 137L151 96L112 85Z" fill="#235265"/>
+	<path d="M54 77L72 47Q108 8 149 20L114 44L93 78Z" fill="#418a95" stroke="none"/>
+	<path d="M71 79L94 31L106 26L91 79ZM108 79L129 19L143 19L131 81ZM148 84L163 23L176 29L170 88ZM170 81L195 51L203 62L176 97Z" fill="#e2aa53" stroke="none"/>
+	<path d="M164 109L213 81L213 98L176 119ZM170 138L216 118L219 134L178 150ZM171 166L222 146L220 159L179 177ZM162 192L207 180L210 194L159 208ZM160 222L215 209L220 225L162 236ZM164 251L223 242L219 258L167 266Z" fill="#d79646" stroke="none"/>
+	<path d="M157 92L183 145L166 192L176 272L163 272L142 229L148 173L161 136Z" fill="#152d41" opacity=".58" stroke="none"/>
+	<path d="M53 78Q110 58 154 84L163 103Q114 84 54 94L44 85Z" fill="#d6a049" stroke-width="5"/>
+	<path d="M61 79Q98 67 135 80" stroke="#ffdb7c" stroke-width="4"/>
+	<!-- Urwany fragment kobry i ucho posągu. -->
+	<path d="M76 84L62 65L58 42L68 30L80 34L88 47L83 63L91 83Z" fill="#d49b4f" stroke-width="4.5"/>
+	<path d="M68 43L74 44L77 54L73 67L67 55Z" fill="#275869" stroke-width="3"/>
+	<path d="M140 123Q143 99 161 107Q177 113 165 135L153 152Q146 156 140 149Z" fill="#e6ab5c" stroke-width="4"/>
+	<path d="M149 124Q156 111 160 121L149 140" stroke="#9e5534" stroke-width="4"/>
+	<path d="M204 49L189 77L194 87L185 107M189 75L178 77" stroke-width="3.5"/>
+	<!-- Pleciona broda i kamienny naszyjnik. -->
+	<path d="M83 218Q104 249 141 216L144 237L107 264L79 248Z" fill="#256271" stroke-width="4"/>
+	<path d="M96 247Q119 254 143 232" stroke="#edb75b" stroke-width="5"/>
+	<path d="M67 195L98 200L88 267L56 263Z" fill="#265564" stroke-width="5"/>
+	<path d="M68 209L79 218L94 214M66 225L76 234L91 230M63 242L73 251L89 246" stroke="#d7a456" stroke-width="4"/>
+	<!-- Cokół z ubytkiem w narożniku. -->
+	<path d="M19 266L99 268L106 274L112 267L235 264L246 275L244 283L237 285L244 308L20 312L23 284L14 279Z" fill="#bf7640"/>
+	<path d="M22 270L97 271L102 277L119 276L124 269L230 269L235 275L127 282L23 279ZM27 291L66 290L56 305L24 307Z" stroke="none" fill="#f3bf6b"/>
+	<path d="M23 284L103 286L128 284L237 282M102 285L90 297L94 311M191 285L202 295L199 306M202 295L213 292" stroke-width="4"/>
+	<path d="M12 312L21 295L42 292L57 308L78 308L88 315ZM153 312L176 303L185 305L199 303L213 294L234 297L249 310Z" fill="#e6a750" stroke-width="4"/>
+	"""

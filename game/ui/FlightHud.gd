@@ -11,13 +11,13 @@ var passed_time=-1.0
 var target_side=0.0
 var marker_x=-1.0
 
-# Środek twarzy i promień wycinka w układzie 260 × 320. Każdy portret
+# Środek i promień portretu w układzie 260 × 320. Każde kółko
 # korzysta z dokładnie tej ilustracji, która stoi na trasie.
 const FACES=[
-	Vector3(110,115,93), Vector3(130,132,129), Vector3(105,151,99),
-	Vector3(105,120,99), Vector3(103,130,94), Vector3(103,152,95),
-	Vector3(107,140,96), Vector3(106,130,91), Vector3(108,127,92),
-	Vector3(105,127,94)
+	Vector3(128,125,124), Vector3(130,132,129), Vector3(127,132,126),
+	Vector3(110,111,109), Vector3(122,130,120), Vector3(124,130,122),
+	Vector3(123,122,120), Vector3(112,124,111), Vector3(115,128,114),
+	Vector3(119,134,118)
 ]
 
 static var portrait_points = PackedVector2Array()

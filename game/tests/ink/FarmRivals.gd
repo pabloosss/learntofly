@@ -1,5 +1,6 @@
 extends RefCounted
-## Rysunki w polu 260 × 320. Grubości podane przed skalowaniem do rozdzielczości gry.
+
+## Rysunki w polu 260 × 320. Ten sam obrys trafia do gry i na kartę trasy.
 const Mill=preload("res://enemies/Windmill.gd")
 
 static func draw(id:int) -> String:
@@ -12,130 +13,135 @@ static func draw(id:int) -> String:
 
 static func _straw() -> String:
 	return """
-	<!-- Kołek, słomiane dłonie, watowana kurtka. -->
-	<path d="M111 240L149 237L156 312L116 314Z" fill="#995033" stroke-width="8"/>
-	<path d="M126 272L143 269L145 307L136 308L134 281L131 295Z" fill="#db8140" stroke="none"/>
-	<path d="M57 203L25 191L27 203L9 207L20 219L7 229L22 232L15 245L53 235M209 197L231 178L233 191L247 185L245 199L254 202L245 214L250 224L209 223" fill="#ffb02c"/>
-	<path d="M22 215L49 214M28 229L53 219M222 205L237 199M222 213L239 216" stroke="#fff478" stroke-width="5"/>
-	<path d="M86 181Q111 168 165 176L184 185L221 182L231 225L187 233L198 271L169 265L155 281L128 267L94 282L91 264L66 268L77 232L39 243L31 198L63 191Z" fill="#3787f8" stroke-width="8"/>
-	<path d="M72 207L85 229L74 259L95 256L100 273L126 258L153 273L174 254L189 264L182 232L162 221L171 207L163 186L108 207Z" fill="#2746b4" stroke="none"/>
-	<path d="M46 204L67 199M189 196L207 193" stroke="#78e0ff" stroke-width="7"/>
-	<path d="M54 193L61 235M207 184L217 226M123 208L129 266" stroke-width="5"/>
-	<path d="M78 233L73 213M187 233L193 207"/>
-	<circle cx="125" cy="228" r="8" fill="#ffcd3c" stroke-width="4"/>
-	<path d="M152 222L176 228L170 252L145 246Z" fill="#ff8239" stroke-width="4"/>
-	<path d="M160 220L158 227M158 245L156 253" stroke-width="3"/>
-	<!-- Chusta na wietrze -->
-	<path d="M142 168Q199 164 203 136Q224 114 251 123L236 141L252 148Q224 178 153 183Z" fill="#ff413c" stroke-width="8"/>
-	<path d="M184 170Q220 152 232 140L244 148Q218 169 184 170Z" stroke="none" fill="#af1642"/>
-	<path d="M207 139L222 131" stroke="#ffac59" stroke-width="6"/>
-	<path d="M87 154Q143 150 178 157L174 180L110 216L79 188L69 171Z" fill="#ed2540" stroke-width="8"/>
-	<path d="M77 172L109 198L169 179L110 211Z" fill="#ac1942" stroke="none"/>
-	<path d="M156 162Q184 137 192 155Q202 168 178 181Q156 184 156 162Z" fill="#ff5335" stroke-width="6"/>
-	<!-- Głowa i słomiane kosmyki -->
-	<path d="M62 65L28 134L56 127L48 150L83 134L193 139L214 148L208 131L226 131L195 77Z" fill="#ffb32d" stroke-width="7"/>
-	<path d="M49 105C44 45 131 31 181 71C222 120 176 174 124 178C81 182 52 152 49 105Z" fill="#ffce76" stroke-width="8"/>
-	<path d="M56 103L168 86Q191 131 151 166Q206 143 185 87L169 71L57 90Z" fill="#e08944" stroke="none"/>
-	<path d="M58 127L72 130M156 125L174 119" stroke="#f38253" stroke-width="8"/>
-	<path d="M65 113Q65 87 90 91Q106 95 102 121Q77 132 65 113Z" stroke-width="5" fill="#fffdf3"/>
-	<ellipse cx="79" cy="109" rx="10" ry="14" fill="#211935" stroke="none"/>
-	<circle cx="82" cy="103" r="4" fill="white" stroke="none"/>
-	<circle cx="141" cy="97" r="22" fill="#4a3560" stroke-width="6"/>
-	<path d="M129 91L151 106M148 85L134 109" stroke="#ffe378" stroke-width="6"/>
-	<path d="M58 88Q84 82 103 100" stroke-width="8"/>
-	<path d="M106 113L89 126L117 124Z" fill="#ff7335" stroke-width="4"/>
-	<path d="M72 137Q109 159 154 126M83 135L78 147M101 139L99 154M125 135L129 149M141 127L149 140" stroke-width="5"/>
-	<!-- Kapelusz, łatka i szerokie rondo -->
-	<path d="M53 82L58 42L71 43L68 22Q95 9 118 18Q125 7 158 8L188 65Z" fill="#ffc638" stroke-width="8"/>
-	<path d="M74 26Q91 18 115 24L101 33L77 36Z" fill="#fff68a" stroke="none"/>
-	<path d="M142 13L155 13L178 57L159 51Z" fill="#ed8126" stroke="none"/>
-	<path d="M55 60Q96 40 177 39L186 62L55 84Z" fill="#ec383c" stroke-width="6"/>
-	<path d="M108 45L132 42L134 60L110 64Z" fill="#ffda54" stroke-width="4"/>
-	<path d="M14 94Q29 68 108 61L166 53Q210 50 229 31Q237 85 122 83Q70 84 39 103L42 95L31 105Q6 117 14 94Z" fill="#ffba28" stroke-width="8"/>
-	<path d="M74 72Q103 65 167 60Q208 58 221 46Q195 67 143 68Z" fill="#fff991" stroke="none"/>
+	<g stroke="#382731" stroke-width="5.6" fill="none">
+	<!-- Kołek i słoma wystająca spod koszuli. -->
+	<path d="M111 225L142 227L149 312L119 314Z" fill="#915037"/>
+	<path d="M132 273L140 267L144 308L136 309Z" stroke="none" fill="#d58a48"/>
+	<path d="M126 283L128 301" stroke-width="3"/>
+	<path d="M80 221L185 218L200 256L179 250L182 266L156 252L148 267L127 254L105 268L104 255L74 263L81 249L60 249Z" fill="#dfa340"/>
+	<path d="M90 241L86 253M119 240L115 254M158 237L165 250M173 234L184 243" stroke="#ffe096" stroke-width="4"/>
+	<path d="M53 156L13 147L20 162L6 168L21 177L11 190L52 188M209 147L247 137L239 152L254 156L244 165L252 174L213 183" fill="#dfa340"/>
+	<path d="M21 168L42 173M27 180L38 180M223 157L237 151M220 167L242 162" stroke="#ffdf84" stroke-width="4"/>
+	<!-- Koszula w kolorze wrót młyna, łaty i sznurek. -->
+	<path d="M99 130L159 125L188 139L222 137L232 178L193 190L188 181L176 189L190 233L162 231L155 248L129 237L102 249L99 237L67 242L78 191L65 196L57 188L34 192L40 148L73 148Z" fill="#468789"/>
+	<path d="M39 179L68 177L77 166L87 180L82 212L127 219L139 234L129 233L104 245L100 232L71 238L81 186L67 191L58 184L39 188ZM174 147L190 154L199 172L226 165L229 176L194 186L189 177L176 184L179 205L159 210Z" fill="#295361" stroke="none"/>
+	<path d="M58 148L54 186M208 141L215 182M128 173L131 235M78 192L79 167M177 188L175 165" stroke-width="4"/>
+	<path d="M65 154L80 152L95 142M186 146L202 145" stroke="#90c4a4" stroke-width="5"/>
+	<path d="M89 198L112 192L116 215L92 220Z" fill="#d39545" stroke-width="4"/>
+	<path d="M88 206L94 205M100 217L101 222M107 192L109 198" stroke-width="2.8"/>
+	<circle cx="142" cy="188" r="3.5" fill="#edc26c" stroke-width="2"/>
+	<circle cx="143" cy="208" r="3.5" fill="#edc26c" stroke-width="2"/>
+	<!-- Głowa z juty, bez rysów twarzy. -->
+	<path d="M74 72L181 59L186 99L169 134Q130 156 87 130L70 108Z" fill="#e1ae6d"/>
+	<path d="M75 91L163 79L154 115L163 132L179 100L179 73L79 78Z" fill="#ac6b45" stroke="none"/>
+	<path d="M78 100L81 111L99 125L123 130L104 129L86 123Z" fill="#f8d898" stroke="none"/>
+	<path d="M148 85L145 103L154 120M141 94L152 92M141 105L152 101M145 113L154 110" stroke-width="3.4" stroke="#794333"/>
+	<path d="M65 70L47 109L63 103L62 122L83 101L80 80M169 66L174 104L194 114L191 98L207 100L185 68Z" fill="#e3a534" stroke-width="4"/>
+	<path d="M70 87L63 97M181 83L187 93" stroke="#ffe593" stroke-width="4"/>
+	<!-- Wypłowiała chusta. -->
+	<path d="M158 130Q180 115 205 122L218 138L195 132L202 147L167 143Z" fill="#a7322a"/>
+	<path d="M81 120Q123 141 167 119L177 140L115 183L108 169L90 170L91 150L76 141Z" fill="#be392d"/>
+	<path d="M79 127Q113 146 160 128L134 145L102 149L84 141Z" fill="#f46638" stroke="none"/>
+	<path d="M92 150Q114 157 137 145" stroke="#753136" stroke-width="4"/>
+	<path d="M162 119Q181 108 189 129L178 144L165 140L157 130Z" fill="#e54a2b" stroke-width="4"/>
+	<!-- Słomiany kapelusz ma złamane rondo i łatany pasek. -->
+	<path d="M62 74L72 23Q87 12 111 21L139 9L162 14L184 66Z" fill="#e2a443"/>
+	<path d="M76 30Q90 21 112 26L141 14L159 18L162 27L113 37L74 43Z" fill="#ffdb75" stroke="none"/>
+	<path d="M144 23L160 20L177 62L154 64Z" fill="#b46b33" stroke="none"/>
+	<path d="M66 54Q121 44 175 43L182 61L65 76Z" fill="#99512e" stroke-width="4.6"/>
+	<path d="M90 51L93 68M141 45L149 60" stroke-width="3.3"/>
+	<path d="M20 88L41 71L52 72L57 66Q109 66 172 53Q201 48 217 33L213 54L222 51Q216 77 165 80L100 86L41 102L43 92L16 100Z" fill="#d8983d"/>
+	<path d="M29 88L46 77L60 76L65 71Q162 67 210 45Q193 67 140 71L75 79Z" fill="#ffde7f" stroke="none"/>
+	<path d="M90 72L94 83M106 70L109 80M187 58L196 67" stroke="#905832" stroke-width="3"/>
+	<!-- Szpak na drągu. -->
+	<path d="M213 134L216 139M223 132L227 138" stroke-width="4"/>
+	<path d="M218 102L228 105L235 120L250 125L242 129L249 134L220 133Q202 130 204 115L195 114L205 108Q207 101 218 102Z" fill="#263346" stroke-width="4.3"/>
+	<path d="M214 115Q223 110 233 127L220 124Z" fill="#547282" stroke="none"/>
+	<circle cx="212" cy="110" r="2" fill="#ffe397" stroke="none"/>
+	</g>
 	"""
 
 static func _forest() -> String:
 	return """
-	<!-- Dwa sęki z pięściami, gałąź po prawej ma młody listek -->
-	<path d="M66 205L22 195L13 148L30 138L39 167L63 167M192 187L224 174L218 147L238 139L254 190L199 230" fill="#99503a" stroke-width="8"/>
-	<path d="M45 174L35 160L20 165L7 152L8 125Q11 110 26 116Q36 102 48 114L62 137L59 162Z" fill="#da8341" stroke-width="7"/>
-	<path d="M10 150L27 150L44 133L57 153L45 168L33 156L22 162Z" fill="#ac593e" stroke="none"/>
-	<path d="M26 116L29 132M45 144L30 132L18 137" stroke-width="5"/>
-	<path d="M227 151L218 132L232 116L245 118L248 138L239 152Z" fill="#d7843c"/>
-	<path d="M229 121Q226 88 250 89Q258 115 229 121Z" fill="#9cdc20" stroke-width="5"/>
-	<path d="M73 105L179 94L208 228L224 277L251 297L194 300L178 289L177 311L137 304L118 282L105 308L46 311L58 292L9 298L34 271L57 219Z" fill="#a45b3a" stroke-width="8"/>
-	<path d="M67 158L187 150L204 248L221 282L190 266L178 220L167 256L163 300L142 294L117 269L98 301L69 302L83 256L35 282L49 256Z" fill="#713747" stroke="none"/>
-	<path d="M203 252L227 289L210 289M77 298L88 257L94 288" fill="#e69338" stroke="none"/>
-	<path d="M191 291L181 259M58 292L65 273M161 291L154 275" stroke-width="5"/>
-	<!-- Korona i muchomor -->
-	<path d="M53 156Q18 153 23 119Q-9 84 30 68Q30 28 79 42Q111 1 152 33Q191 12 211 54Q251 55 236 91Q271 124 219 141L183 155Z" fill="#51bf46" stroke-width="8"/>
-	<path d="M29 81Q20 103 51 115Q84 80 114 99L169 77Q177 66 208 87Q224 95 233 76Q231 108 245 116L228 132L160 147L43 145Q23 135 28 111Q2 91 29 81Z" fill="#08865e" stroke="none"/>
-	<path d="M34 65Q45 33 83 48Q105 18 143 37Q120 34 104 56Q69 51 62 70Q47 64 34 79Z" fill="#bcf630" stroke="none"/>
-	<path d="M155 51L173 22L182 25L177 55Z" fill="#ffe5aa" stroke-width="5"/>
-	<path d="M147 24Q180 -11 203 27Q210 52 183 40Q172 32 148 36Q135 34 147 24Z" fill="#ff4952" stroke-width="6"/>
-	<g fill="#fff5c3" stroke="none"><ellipse cx="169" cy="18" rx="8" ry="5"/><circle cx="190" cy="27" r="5"/></g>
-	<!-- Stara, zaspana twarz z liściastymi brwiami -->
-	<path d="M40 143Q58 88 120 86Q191 84 203 134L185 202L90 220L46 192Z" fill="#cc7642" stroke-width="7"/>
-	<path d="M156 104L199 129L176 189L122 192L88 172L62 187L51 150L96 124Z" fill="#9d4737" stroke="none"/>
-	<path d="M43 116L98 126L89 162Q32 163 43 116ZM102 117L177 112Q179 171 122 163L99 148Z" fill="#fffaf0" stroke-width="6"/>
-	<g fill="#211935" stroke="none"><ellipse cx="64" cy="140" rx="14" ry="16"/><ellipse cx="125" cy="140" rx="17" ry="20"/></g>
-	<g fill="#ffffff" stroke="none"><circle cx="68" cy="139" r="5"/><circle cx="130" cy="135" r="6"/></g>
-	<path d="M28 117Q15 89 50 89L41 79Q78 77 103 119L93 137Q55 122 28 129L36 116ZM97 120Q127 67 187 78L179 87L208 87L189 113L197 124Q147 115 107 136Z" fill="#82d632" stroke-width="7"/>
-	<path d="M38 104Q59 88 85 109L74 96L53 88L58 95Q37 91 38 104ZM119 105Q146 80 174 83L166 93L189 92L173 102Z" fill="#daff68" stroke="none"/>
-	<!-- Usta ukryte w brodzie -->
-	<path d="M41 175Q84 192 112 177Q182 197 207 157L198 214L187 205Q173 253 146 258L147 244L95 281L88 245L77 255L52 215L38 219Z" fill="#278c50" stroke-width="8"/>
-	<path d="M51 201L73 221L82 212L97 254L132 225L131 241L169 211L164 229L101 270L89 235L77 246Z" fill="#93dc26" stroke="none"/>
-	<path d="M76 183Q133 166 144 202Q113 216 75 207Z" fill="#4d2335" stroke-width="5"/>
-	<path d="M84 190L82 211L99 212L101 193" fill="#fffee6" stroke-width="4"/>
-	<path d="M98 170Q78 204 45 189L23 180L47 174Q58 155 94 166ZM102 166Q123 150 157 166Q185 181 202 166Q195 197 165 195L176 205Q131 202 101 177Z" fill="#74cb35" stroke-width="6"/>
-	<path d="M108 173Q134 158 163 182L141 177L145 184Z" stroke="none" fill="#c6f459"/>
-	<path d="M96 143L65 166L87 181L119 166Z" fill="#ed9041" stroke-width="6"/>
-	<path d="M99 164L75 166L95 151Z" fill="#ffd069" stroke="none"/>
+	<g stroke="#382c30" stroke-width="6">
+	<!-- Rozłożysty dąb na miedzy. -->
+	<path d="M37 157Q10 155 17 128Q0 110 20 86Q14 61 46 58Q42 29 82 35Q93 6 127 14Q159 2 176 32Q214 20 218 60Q253 66 241 100Q262 130 236 145Q238 171 201 171L155 159L106 176Z" fill="#286456"/>
+	<path d="M27 116Q8 99 32 78L68 54L110 52L171 61L210 49L218 69Q250 74 233 104Q246 125 213 130L192 122Q174 143 154 126Q117 157 88 122Q47 141 27 116Z" fill="#4a8f4e" stroke="none"/>
+	<!-- Gałęzie i korzenie oparte o ziemię. -->
+	<path d="M14 300L43 274L68 260Q87 231 80 192L41 175L30 153L31 123L47 111L59 148L92 157L107 130L95 83L123 70L147 137L185 128L195 106L216 123L209 151L166 175Q149 190 169 220L181 247L194 265L215 267L248 297L219 294L202 283L209 306L174 301L150 286L144 312L112 308L99 293L65 312L45 311L60 288Z" fill="#9c5837"/>
+	<path d="M29 292L69 263L89 228L87 189L99 171L86 166L58 159L47 135L47 162L78 176L99 190L104 212L88 259L73 262L63 278ZM132 290L114 245L124 185L137 152L153 148L186 137L173 155L147 169L141 193L151 231L141 221L141 246L154 262L164 287L142 271L138 294Z" fill="#c78345" stroke="none"/>
+	<path d="M69 303L82 282L105 253L110 268L93 289ZM155 188L163 225L178 263L204 279L212 288L196 281L189 288L161 258L147 211ZM102 139L96 110L157 100L151 135L128 148L109 176L101 160L112 142Z" fill="#673931" stroke="none"/>
+	<path d="M81 249L92 224L91 203M62 167L75 172M151 164L182 148M152 275L135 253L129 234M94 278L109 255L119 280L128 289M176 285L165 267" stroke-width="4.5"/>
+	<path d="M90 248L98 235M144 177L147 172M123 260L132 275M64 283L75 276" stroke-width="4.2" stroke="#efa85e"/>
+	<!-- Dziupla w pniu. -->
+	<path d="M104 226Q86 192 122 163Q145 170 138 201Q131 226 112 233Z" fill="#783e2f" stroke-width="4.5"/>
+	<path d="M109 219Q102 195 121 175Q140 201 116 220Z" fill="#352630" stroke="none"/>
+	<path d="M103 182Q116 158 130 160M104 226L113 232L125 226" stroke="#e8a05c" stroke-width="4"/>
+	<!-- Górne piętra korony. -->
+	<path d="M15 111Q2 91 23 73Q20 51 49 51Q51 26 82 34Q93 5 124 14Q156 2 174 31Q206 19 218 54Q235 56 238 78L215 92L207 117L174 119Q162 138 143 126Q118 157 93 131Q68 145 52 123Q33 135 15 111Z" fill="#529445"/>
+	<path d="M16 103Q13 83 34 78Q29 56 55 58Q62 34 89 42Q101 13 126 22Q160 10 170 40Q205 26 213 61L196 53L189 66L164 57L149 73L117 62L105 73L84 67L71 83L54 80L48 95L35 91Z" fill="#91bd48" stroke="none"/>
+	<path d="M67 54Q69 43 90 48Q103 19 122 27L144 24L154 33L135 33L121 42L103 40L93 55Z" fill="#c9d867" stroke="none"/>
+	<path d="M16 103L34 108L58 96L67 113L80 105L100 110L109 99L121 108L138 98L164 108L189 92L216 90L203 114L170 115Q160 131 141 122Q116 152 94 126Q68 140 54 118Q27 130 16 103Z" fill="#326b41" stroke="none"/>
+	<path d="M53 122Q48 110 58 100M87 128Q92 111 105 112M144 126Q157 102 177 111M119 76Q135 57 155 72M80 74Q88 62 101 72" stroke="#374631" stroke-width="4"/>
+	<path d="M183 66Q193 50 215 57Q248 58 240 86Q261 110 229 125Q208 139 190 119Q174 124 166 112" fill="#589541" stroke-width="5"/>
+	<path d="M190 71Q207 51 229 68L226 77L212 73L197 84L180 83Z" fill="#a5c749" stroke="none"/>
+	<path d="M191 111L209 104L220 108L243 98Q244 115 223 122Q208 132 191 111Z" fill="#397444" stroke="none"/>
+	<path d="M43 69L48 63M116 88L127 85M63 87L69 81M174 51L182 47M215 91L222 88" stroke="#c6d55e" stroke-width="5"/>
+	<!-- Huby i muchomory przy korzeniach. -->
+	<path d="M157 197Q182 176 190 194Q192 205 160 206ZM168 215Q185 206 188 219Q185 226 170 226Z" fill="#d67c34" stroke-width="4.5"/>
+	<path d="M164 198L182 195M174 218L182 217" stroke="#ffce73" stroke-width="3.5"/>
+	<path d="M14 302L8 283L27 292L31 274L42 290L54 285L49 306ZM180 306L189 290L200 296L210 279L218 294L242 284L234 306Z" fill="#78a03f" stroke-width="4.5"/>
+	<path d="M42 266L54 264L58 297L39 302L36 293Z" fill="#ffdf9a" stroke-width="4.5"/>
+	<path d="M17 271Q39 222 72 261L70 268Q47 277 17 271Z" fill="#d84c32" stroke-width="5"/>
+	<path d="M30 263L35 259M50 255L53 257M58 264L61 264" stroke="#fff1ce" stroke-width="5"/>
+	</g>
 	"""
 
 static func _gull() -> String:
 	return """
-	<!-- Patyki, płetwy i sterówki -->
-	<path d="M72 257L91 256L94 295L88 305L13 304Q11 290 31 292Q31 280 60 286ZM147 260L169 258L174 300Q165 319 102 309Q94 297 116 295Q120 285 140 290Z" fill="#ff9e1d" stroke-width="7"/>
-	<path d="M31 292L47 294M116 295L129 297" stroke-width="4"/>
-	<path d="M169 224L248 199L230 230L250 240L211 256L159 254Z" fill="#5265a3" stroke-width="7"/>
-	<path d="M93 156L197 137L213 218Q225 278 125 279Q2 277 72 188Z" fill="#fffbeb" stroke-width="8"/>
-	<path d="M68 240Q131 272 155 203L204 197Q236 279 102 273Q73 267 68 240Z" fill="#abcdfb" stroke="none"/>
-	<path d="M143 185Q183 153 231 222L206 224L218 243L191 236L197 252Q123 249 143 185Z" fill="#729bde" stroke-width="7"/>
-	<path d="M162 210L191 235M183 207L204 223" stroke-width="5"/>
-	<!-- Krańce chusty i wielki kaczy dziób -->
-	<path d="M185 153Q215 159 226 137L250 146L238 160L254 166Q230 188 193 174Z" fill="#e7223d" stroke-width="7"/>
-	<path d="M78 152L191 143L210 173Q155 212 74 190Z" fill="#ff3d38" stroke-width="7"/>
-	<path d="M91 166L193 151L179 171L152 187L112 193Z" fill="#ac1442" stroke="none"/>
-	<path d="M70 111Q79 43 156 56Q214 59 213 114L228 123L208 130L221 143L192 146Q172 173 110 171L63 150Z" fill="#fffdf3" stroke-width="8"/>
-	<path d="M83 112L178 81L202 113L184 121L194 131L169 136L141 161L169 158L191 141L211 141L199 129L219 122L206 116L197 81L86 80Z" fill="#a9d8ff" stroke="none"/>
-	<path d="M47 148Q58 174 102 181Q137 193 154 144Q137 138 106 133Z" fill="#ff9724" stroke-width="7"/>
-	<path d="M64 150Q89 178 122 169Q144 164 152 141Z" fill="#59213c" stroke-width="4"/>
-	<path d="M99 166Q107 155 130 164Q120 171 99 166Z" fill="#ff5977" stroke="none"/>
-	<path d="M66 113C63 76 117 74 124 103Q127 140 89 136Q71 136 66 113Z" fill="white" stroke-width="6"/>
-	<ellipse cx="88" cy="115" rx="15" ry="20" fill="#211935" stroke="none"/>
-	<circle cx="93" cy="110" r="6.5" stroke="none" fill="white"/>
-	<path d="M62 88L114 108" stroke-width="9"/>
-	<path d="M148 95L125 80M174 122L201 143" stroke-width="8"/>
-	<path d="M125 101Q149 69 189 90Q201 126 158 134Q129 138 125 101Z" fill="#302545" stroke-width="6"/>
-	<path d="M139 102Q155 87 180 94L160 98L139 118Z" fill="#5b4b73" stroke="none"/>
-	<path d="M10 172Q4 124 49 121Q77 118 105 136L146 133Q137 156 98 154Q28 137 10 172Z" fill="#ffcb22" stroke-width="8"/>
-	<path d="M31 133L50 127L70 131L54 134Z" fill="#fff384" stroke="none"/>
-	<path d="M17 153Q41 133 86 143L128 146L113 151Q44 135 17 161Z" fill="#fb8b1c" stroke="none"/>
-	<!-- Trójgraniasty kapelusz ze skrzyżowanymi kośćmi -->
-	<path d="M49 103Q33 74 28 43Q57 54 88 41Q132 -19 187 33Q210 41 240 19L215 93Q148 66 49 103Z" fill="#343a79" stroke-width="8"/>
-	<path d="M91 83Q117 48 171 31Q206 56 232 31L212 86Q173 68 91 83Z" fill="#292150" stroke="none"/>
-	<path d="M36 58Q69 61 96 48Q130 8 175 40Q207 58 230 37" stroke="#6880bb" stroke-width="7"/>
-	<path d="M50 92Q132 55 215 80" stroke="#211935" stroke-width="14"/>
-	<path d="M50 92Q132 55 215 80" stroke="#ffbb27" stroke-width="8"/>
-	<g transform="translate(134 47) rotate(-5)">
-	<path d="M-21 -10L21 11M-21 11L21 -10" stroke="#211935" stroke-width="19"/>
-	<path d="M-21 -10L21 11M-21 11L21 -10" stroke="#fff9df" stroke-width="8"/>
-	<g fill="#fff9df" stroke="none">
-	<circle cx="-24" cy="-7" r="5"/><circle cx="-21" cy="-14" r="5"/>
-	<circle cx="24" cy="-7" r="5"/><circle cx="21" cy="-14" r="5"/>
-	<circle cx="-24" cy="8" r="5"/><circle cx="-21" cy="15" r="5"/>
-	<circle cx="24" cy="8" r="5"/><circle cx="21" cy="15" r="5"/>
+	<g stroke="#352832" stroke-width="5.6" fill="none">
+	<!-- Poler i pętla cumy -->
+	<path d="M66 248L188 248L183 312L71 313Z" fill="#9c5e3b"/>
+	<path d="M77 253L103 259L102 309L75 309ZM137 261L169 252L160 309L135 309Z" fill="#c4874c" stroke="none"/>
+	<path d="M90 294L91 310M121 277L119 302M149 298L148 310M172 285L167 306" stroke="#674032" stroke-width="4"/>
+	<path d="M63 238Q106 223 185 235L194 243L192 259Q132 272 61 259L58 244Z" fill="#804634"/>
+	<path d="M62 243Q98 231 167 237L188 242Q126 255 62 243Z" fill="#d59859" stroke-width="3"/>
+	<path d="M65 264Q131 275 189 260L193 269L189 277L191 285Q119 298 64 284L61 276L64 272Z" fill="#ddae6b" stroke-width="4.3"/>
+	<path d="M65 274Q133 286 190 271M85 269L77 284M102 272L93 287M121 273L112 288M140 272L131 288M159 270L150 286M177 266L170 283" stroke="#764333" stroke-width="3.1"/>
+	<!-- Patykowate nogi. -->
+	<path d="M101 199L98 230L72 226L78 234L63 239L75 244L86 240L100 244L110 238L114 201M146 204L143 230L118 228L124 235L115 241L131 245L142 241L155 244L160 238L160 202" fill="#ed9436" stroke-width="4.5"/>
+	<!-- Sylwetka nadburcia. -->
+	<path d="M54 120Q32 59 105 36Q182 15 178 107L168 121Q201 144 208 172L247 191L223 194L237 211L185 202Q113 247 68 197Q43 175 61 142Z" fill="#fffbed"/>
+	<path d="M55 169Q78 209 123 196L160 165L163 121L181 129L206 172L229 190L213 190L229 205L183 199Q136 227 91 211Q63 199 55 169Z" fill="#c1d5d3" stroke="none"/>
+	<path d="M56 88L159 64L166 84L139 91L101 87L78 100Z" fill="#c7d7d0" stroke="none"/>
+	<path d="M176 145Q200 141 221 174L242 171L229 185L252 195L217 199L191 187Z" fill="#364656" stroke-width="4.5"/>
+	<path d="M130 144Q168 116 201 161L228 185L207 182L219 198L192 191Q168 202 142 184Q130 172 130 160" fill="#778c97"/>
+	<path d="M135 151Q157 130 184 150L197 163L181 159L186 168L164 161L165 166L148 160Z" fill="#b4c8c8" stroke="none"/>
+	<path d="M154 172L168 181L176 180M184 171L198 184" stroke="#49576a" stroke-width="3.5"/>
+	<!-- Chusta zawiązana na karku -->
+	<path d="M157 111L191 112Q213 98 246 111L227 122L241 133L219 133L225 148Q195 149 161 128Z" fill="#b33831" stroke-width="5"/>
+	<path d="M189 115Q212 106 233 111L218 115L212 122L190 123Z" fill="#e96a36" stroke="none"/>
+	<path d="M56 133Q109 148 169 111L181 127Q126 166 57 150Z" fill="#d94531" stroke-width="4.8"/>
+	<path d="M161 109L177 103L191 112L186 130L167 133L158 120Z" fill="#ee6137" stroke-width="4.5"/>
+	<!-- Dziób, oko i kreski piór -->
+	<path d="M71 99Q25 89 6 129Q23 121 38 130L68 132L91 115Z" fill="#f3b33d" stroke-width="5"/>
+	<path d="M16 119Q41 110 75 119L64 128L38 126Z" fill="#cf6232" stroke="none"/>
+	<path d="M20 120Q45 111 75 119M52 105L62 106" stroke-width="3.6"/>
+	<path d="M31 109L43 105" stroke="#fff1a4" stroke-width="3.6"/>
+	<path d="M81 96L101 103L111 95" stroke-width="4.2"/>
+	<circle cx="92" cy="104" r="8" fill="#302833" stroke-width="2"/>
+	<circle cx="89" cy="102" r="2.4" fill="white" stroke="none"/>
+	<path d="M133 103L141 100M131 112L148 106" stroke="#98b9bc" stroke-width="3.8"/>
+	<!-- Marynarska czapka z prostą kotwicą. -->
+	<path d="M51 67Q17 52 46 36Q76 18 115 18L150 7Q176 8 196 23Q211 37 191 49L171 68L76 85Z" fill="#273c50"/>
+	<path d="M39 54Q46 36 109 26L149 14Q179 14 194 32L174 28L148 31L126 47L95 45L61 56Z" fill="#496581" stroke="none"/>
+	<path d="M55 60Q129 38 180 47L174 68L64 82Z" fill="#202c3f" stroke-width="4.5"/>
+	<path d="M67 71L116 59L170 56" stroke="#e8b34e" stroke-width="5"/>
+	<path d="M61 70L22 87Q46 102 101 81L140 65Q104 63 61 70Z" fill="#34515f" stroke-width="5"/>
+	<path d="M37 87L71 79" stroke="#628c98" stroke-width="3"/>
+	<path d="M96 35L114 28L134 35L136 54L120 69L102 62Z" fill="#244052" stroke-width="4"/>
+	<g stroke="#ffda74" stroke-width="3.6" transform="rotate(-12 117 48)">
+	<circle cx="117" cy="39" r="3.2"/>
+	<path d="M117 43V58M110 46H124M107 51Q116 64 127 51"/>
 	</g></g>
 	"""
