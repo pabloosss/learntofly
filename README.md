@@ -8,6 +8,10 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 20 • Zderzenia i ruch tła
+
+Boss stoi w stałym miejscu na trasie. Podany dystans wskazuje środek przeszkody, więc dziób kurczaka może dotknąć jej krawędzi kilka metrów wcześniej. Siła uderzenia i kierunek lotu wpływają na odbicie i rozrzut odłamków. Młyn na 720 m korzysta z tych samych rysunków co wiatraki na polach. Każde z jego czterech skrzydeł obraca się wokół wspólnej osi i może zatrzymać kurczaka.
+
 ## Wersja 19 • Menu na Windowsie
 
 W Full HD tekst ma dwukrotne próbkowanie, a krawędzie kartek i przycisków wygładza MSAA 4×. Po najechaniu myszą przycisk zmienia kolor i zachowuje rozmiar. Synchronizacja pionowa działa także na monitorach poniżej 144 Hz.

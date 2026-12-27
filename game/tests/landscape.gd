@@ -121,7 +121,7 @@ func _visibility():
 	for origin in [422.0,782.0,1100.0]:
 		view.origin=origin
 		for px in [-124.0,4.0,178.0,1160.0,1390.0]:
-			view.f.x=84.0+((origin-map.CENTER)-((px-map.CENTER)/.232))/map.DENSITY
+			view.f.x=84.0+((origin-map.CENTER)-((px-map.CENTER)/map.FARM))/map.DENSITY
 			map.locate(view)
 			view.mills.clear()
 			map._fields(view)

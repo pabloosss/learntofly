@@ -1,11 +1,11 @@
 extends RefCounted
 ## Rysunki w polu 260 × 320. Grubości podane przed skalowaniem do rozdzielczości gry.
-## Don Śmigło ma pustą oś na wysokości 224. Skrzydła wprawia w ruch FlightView.
+const Mill=preload("res://Windmill.gd")
 
 static func draw(id:int) -> String:
 	match id:
 		0: return _straw()
-		1: return _mill()
+		1: return Mill.still()
 		2: return _forest()
 		3: return _gull()
 	return ""
@@ -53,39 +53,6 @@ static func _straw() -> String:
 	<path d="M108 45L132 42L134 60L110 64Z" fill="#ffda54" stroke-width="4"/>
 	<path d="M14 94Q29 68 108 61L166 53Q210 50 229 31Q237 85 122 83Q70 84 39 103L42 95L31 105Q6 117 14 94Z" fill="#ffba28" stroke-width="8"/>
 	<path d="M74 72Q103 65 167 60Q208 58 221 46Q195 67 143 68Z" fill="#fff991" stroke="none"/>
-	"""
-
-static func _mill() -> String:
-	return """
-	<!-- Stożek i przyziemie. -->
-	<path d="M53 78L199 77L236 309Q128 319 24 308Z" fill="#fff0b0" stroke-width="8"/>
-	<path d="M51 119L54 89L195 80L231 306L179 309L168 104L125 119L101 112L71 128Z" fill="#ffbe67" stroke="none"/>
-	<path d="M32 278L54 275L52 297L28 296M226 257L206 260L203 239L224 237M183 299L211 296L210 276L186 276Z" stroke="none" fill="#dc7846"/>
-	<path d="M26 303L232 303L231 309L28 309Z" stroke="none" fill="#d88953"/>
-	<path d="M69 310L71 264Q73 229 122 228Q165 229 171 266L174 311Z" fill="#ad5537" stroke-width="7"/>
-	<path d="M77 272Q75 239 122 234Q165 237 165 272L140 273L118 264Z" stroke="none" fill="#713345"/>
-	<path d="M121 233L122 309M77 300L161 255M77 255L167 300" stroke-width="5"/>
-	<path d="M35 187L218 184L222 220L36 226Z" fill="#b47555" stroke="none"/>
-	<path d="M21 193Q118 185 230 191L230 212Q116 208 20 216Z" fill="#9e5039" stroke-width="7"/>
-	<path d="M27 198Q116 192 223 196" stroke="#ffac5c" stroke-width="6"/>
-	<g fill="#ffda63" stroke-width="4"><circle cx="45" cy="204" r="6"/><circle cx="207" cy="202" r="6"/></g>
-	<!-- Oczy zerkają w lewo, uniesiona brew, szczerbaty uśmiech -->
-	<path d="M52 133Q47 103 65 93Q92 83 105 120C113 80 165 72 176 110Q187 146 154 152Q125 159 103 141Q69 158 52 133Z" fill="#fffefa" stroke-width="6"/>
-	<g fill="#211935" stroke="none">
-	<ellipse cx="75" cy="123" rx="14" ry="19"/><ellipse cx="129" cy="121" rx="18" ry="23"/>
-	</g>
-	<g fill="white" stroke="none"><circle cx="79" cy="116" r="6"/><circle cx="134" cy="113" r="7"/></g>
-	<path d="M43 91L95 111M119 102Q155 70 180 92" stroke-width="9"/>
-	<path d="M175 152L187 148M48 154L55 157" stroke="#fd8e53" stroke-width="8"/>
-	<path d="M77 158Q116 175 161 143Q155 186 121 187Q90 187 77 158Z" fill="#561e3d" stroke-width="5"/>
-	<path d="M108 181Q126 167 141 176Q126 189 108 181Z" fill="#ff6079" stroke="none"/>
-	<path d="M87 161L92 172L107 173L109 162" fill="#ffffff" stroke-width="3.5"/>
-	<!-- Zaokrąglona, krzywa czapa z czerwonych dachówek -->
-	<path d="M19 93Q43 48 109 18Q121 11 133 12Q180 17 232 87L229 101Q184 99 138 87L106 101L73 95Q44 111 19 105Z" fill="#a02a3b" stroke-width="8"/>
-	<path d="M16 93Q47 40 114 14L121 7L139 9L153 20Q194 32 235 85L205 91L154 81L111 92L76 85Q49 99 16 93Z" fill="#fb4731" stroke-width="8"/>
-	<path d="M136 15L154 28Q185 40 225 83L205 86L155 76L152 47Z" fill="#c72341" stroke="none"/>
-	<path d="M55 57Q83 56 94 48L121 55Q132 55 155 43L187 48M73 83L91 50M115 89Q118 65 133 19M155 79L151 47L143 26M206 87L181 50" stroke-width="5"/>
-	<path d="M69 43Q88 27 113 22L94 36L87 41ZM43 79L60 63L72 62L59 76Z" fill="#ffba44" stroke="none"/>
 	"""
 
 static func _forest() -> String:

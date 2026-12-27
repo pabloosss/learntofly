@@ -3,11 +3,12 @@ extends RefCounted
 # Wszystkie warstwy korzystają z jednej współrzędnej trasy. Punkty profilu,
 # odcień zbocza i gatunek drzewa zależą od miejsca, nie od pozycji gracza.
 const DATA = preload("res://Data.gd")
-const DENSITY = 38.0
+const Mill = preload("res://Windmill.gd")
+const DENSITY = DATA.TRACK_PIXELS
 # Obiekty na jednym zboczu dzielą z nim przesunięcie kamery.
-const FARM = .232
-const GROVE = .361
-const VERGE = .56
+const FARM = .19
+const GROVE = .31
+const VERGE = .48
 const CENTER = 500.0
 const STEP = 24.0
 # Kadr 16:9 dodaje po trzy odcinki siatki po bokach widoku 1280 × 800.
@@ -72,7 +73,7 @@ func locate(v):
 	south = v.f.act==2 and position_m>(DATA.SEA_END+DATA.SOUTH_SEA)*.5
 	start = DATA.SOUTH_SEA if south else DATA.SEA_START
 	end = DATA.ICE_SHORE if south else DATA.SEA_END
-	# Z bliska plany uciekają w dół razem z kamerą. W miarę wznoszenia
+	# Z bliska plany przesuwają się w dół razem z kamerą. W miarę wznoszenia
 	# patrzymy coraz dalej, więc ich ruch maleje płynnie do 35% tempa.
 	# Nie zmieniamy skali, położenia wzdłuż trasy ani poziomu kolizji.
 	var rise=maxf(0.0,v.rise)
@@ -160,6 +161,7 @@ func paint(v):
 		_fieldwork(v,true)
 		_valley(v)
 	_water(v)
+	_islands(v)
 	if not south:_harbour(v)
 	_headlands(v)
 	if horizon<804:_yachts(v)
@@ -324,9 +326,10 @@ func _water(v):
 		var width=7+v._rand(i+8)*65
 		var a=_bay(meter(x,.123))*(.36+.19*sin(i+v.clock*3.1))
 		v._line(x,y,x+width,y,Color(.87,.99,1,a),1.3+d)
-	# Drugi brzeg ma własne, rzadsze sylwetki. Poprzednio w środkowej
-	# części morza pozostawał niemal pusty, jednolity pas.
-	if south:return
+
+# Dachy są widoczne jeszcze przez chwilę, gdy tafla jest już pod kadrem.
+func _islands(v):
+	if south or horizon>913:return
 	for m in [2270,2601,2744,3046,3158,3376,3455,3718]:
 		var x=project(m,.074)
 		if x<VIEW_LEFT-269 or x>VIEW_RIGHT+269:continue
@@ -537,11 +540,11 @@ func _verge(v):
 	var ground=v.FLOOR_Y+lift*.626
 	if ground>1170:return
 	if south:
-		for i in _cells(39,.55):
+		for i in _cells(39,VERGE):
 			var m=39*i
 			if m<end:continue
 			var size=.52+v._rand(89+i)*.76
-			v._blit("ice",project(m,.55)-160*size,ground-173*size,320*size,200*size)
+			v._blit("ice",project(m,VERGE)-160*size,ground-173*size,320*size,200*size)
 		if position_m>start+80:return
 	for i in _cells(26,VERGE,345):
 		var m=i*26+6*v._rand(i+209)
@@ -641,7 +644,9 @@ func _surface(v):
 		v._line(wet.x,y+3,wet.y,y+3,Color("#dcfff6ac"),4)
 	var start_m=position_m+(VIEW_LEFT-v.origin)/v.scale_x
 	var last_m=position_m+(VIEW_RIGHT-v.origin)/v.scale_x
-	for i in range(floori(start_m/3)-1,ceili(last_m/3)+1):
+	# Pas trawy zajmuje do 329 px, czyli niemal trzy odcinki podłoża.
+	var pad=ceili(329.0/(3*v.scale_x))
+	for i in range(floori(start_m/3)-pad,ceili(last_m/3)+1):
 		var m=i*3.0
 		var x=v._target_x(DATA.map_m(m,v.dist_scale))
 		var width=3*v.scale_x
@@ -864,34 +869,8 @@ func _landmarks(v):
 	<path d="M146 67L148 61L153 64L161 60V68Z" fill="#ffc352" stroke="none"/>
 	<path d="M4 147L17 141L27 144L31 139L44 146L61 144L102 149L121 146L123 151L53 150Z" fill="#666f3b" stroke="none"/>
 	""")
-	v._svg("mill",139,205,"""
-	<path d="M12 193L34 43L97 42L121 193Q73 203 12 193Z" fill="#fff1c9" stroke="#563940" stroke-width="4.6"/>
-	<path d="M35 44L68 45L48 106L45 147L50 196L14 192Z" fill="#e4b580" stroke="none"/>
-	<path d="M34 52L100 50L104 66L30 71ZM22 134L111 128L115 161L19 170Z" fill="#956660" opacity=".52" stroke="none"/>
-	<path d="M76 11L75 4L96 8L81 12L77 10V25" fill="#d83f32" stroke="#a8392b"/>
-	<path d="M21 53Q22 28 56 13L66 6L80 13Q102 21 112 50Z" fill="#c52e31" stroke="#612f3b" stroke-width="4.6"/>
-	<path d="M52 47L66 9Q93 18 107 45L82 43L85 49Z" fill="#ff5729" stroke="none"/>
-	<path d="M68 13Q93 20 105 44M100 58L107 107M112 149L118 189" stroke="#ffcd82" stroke-width="4"/>
-	<path d="M27 40L57 38M27 53L110 50" stroke="#714042" stroke-width="4"/>
-	<path d="M54 112V88Q65 76 77 88V112ZM96 107V92L100 91L103 105Z" fill="#507284" stroke="#945238" stroke-width="3"/>
-	<path d="M65 85V112M53 98H78M50 113H82" stroke="#fff1cd" stroke-width="3"/>
-	<path d="M37 80L43 79M83 69H90M79 118H87M86 114H92M95 171H104M26 178H35M34 174H41M28 105H32" stroke="#af7453" stroke-width="3.5"/>
-	<path d="M11 118L11 137L122 132L121 113M26 137V119M43 137V118M63 136V117M84 135V116M102 134V115M7 117L124 112M22 138L29 157M110 132L106 152" stroke="#7b4b37" stroke-width="3.6"/>
-	<path d="M6 132Q65 139 126 128V138Q71 147 6 141Z" fill="#996342" stroke="#52313c" stroke-width="4.6"/>
-	<path d="M8 133Q69 139 125 129" stroke="#e8aa66" stroke-width="3"/>
-	<path d="M48 197V165Q64 143 82 164V197Z" fill="#84452c" stroke="#5d2f3c" stroke-width="4.6"/>
-	<path d="M58 163V195M72 164V195M75 186H80M15 189L43 190" stroke="#c4864c" stroke-width="3"/>
-	<path d="M4 197L23 190L34 195L37 189L50 200L16 201ZM86 199L99 194L103 186L108 192L117 189L130 198Z" fill="#8ca345" stroke="none"/>
-	""")
-	v._svg("sail",46,177,"""
-	<path d="M24 174L23 9" stroke="#653e2b" stroke-width="7"/>
-	<path d="M23 139L24 5L3 6L4 44L7 71L3 108L6 131Z" fill="#fff8d8" stroke="#573145" stroke-width="3.65"/>
-	<path d="M5 10L21 6L22 133L13 128L14 74Z" fill="#ffe9af" stroke="none"/>
-	<path d="M4 18L22 16M5 116L22 119" stroke="#f5432a" stroke-width="10"/>
-	<path d="M27 131L43 117V3L26 7Z" fill="#e7c696" stroke="#573145" stroke-width="3.65"/>
-	<path d="M27 28L42 23M27 50L42 45M27 73L42 68M27 95L42 90M27 118L42 113" stroke="#93573d" stroke-width="4"/>
-	<path d="M25 168L24 12" stroke="#ffc470" stroke-width="2"/>
-	""")
+	v._svg("mill",139,205,Mill.TOWER)
+	v._svg("sail",46,177,Mill.SAIL)
 	v._svg("lighthouse",116,202,"""
 	<path d="M25 193L37 53H76L91 193Z" fill="#fffae7" stroke="#263a58" stroke-width="4.9"/>
 	<path d="M35 81Q59 88 78 79L81 117Q59 125 32 118ZM29 152Q59 160 84 150L89 192L26 194Z" stroke="none" fill="#ff4131"/>

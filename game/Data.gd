@@ -1,5 +1,12 @@
 extends RefCounted
 
+const TRACK_PIXELS = 38.0
+# Wysokość w pikselach zachowuje dodatnie nachylenie również ponad chmurami.
+# Przejście od 34 do 18 px/m nie zatrzymuje ruchu tła na dużej wysokości.
+static func elevation(h:float):
+	var past=maxf(0.0,h-10.0)
+	return 34.0*minf(10.0,h)+18.0*past+144.0*(1.0-exp(-past/9.0))
+
 const SPACE_HEIGHT = 4000
 const RAMP_TIME = 2.15
 const OASIS = 6000

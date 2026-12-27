@@ -2,6 +2,7 @@ extends RefCounted
 
 # Wszystkie odległości w metrach, czas w sekundach, prędkości wewnętrzne w m/s.
 const DATA = preload("res://Data.gd")
+const Impact = preload("res://BossImpact.gd")
 const LEVEL_RATE = deg_to_rad(300.0)
 const BASE = {"speed":1.0, "power":1.0, "lift":1.0, "fuel":1.0, "pay":1.0, "shade":"#ffffff"}
 var f: Dictionary
@@ -165,14 +166,13 @@ func _revisit(i):
 		f.revisit = DATA.FOES[i].duplicate()
 		f.revisit.returning = true
 
-func _hit(enemy,side=1.0,contact_y=null):
+func _hit(enemy,contact={}):
 	last_force = f.power
-	if contact_y==null:contact_y=f.y
 	var broken=enemy.get("returning",false) or f.power>=enemy.power
-	# Zdarzenie żyje też po zatrzymaniu fizyki. Zachowujemy trafiony cel,
-	# nawet gdy licznik wskazuje już kolejnego przeciwnika.
-	f.contact={"foe":enemy,"at":f.t,"side":side,"y":contact_y,"angle":f.angle,
-		"power":last_force,"broken":broken}
+	# Zachowujemy miejsce dotknięcia i pęd sprzed uderzenia.
+	f.contact={"foe":enemy,"at":f.t,"side":1.0,"x":f.x,"y":f.y,"angle":f.angle,
+		"vx":f.vx,"vy":f.vy,"point":Vector2.ZERO,"power":last_force,"broken":broken}
+	f.contact.merge(contact,true)
 	if enemy.get("returning",false):
 		# Tylko efekt i dźwięk. Bez drugiej nagrody i bez utraty pędu.
 		hits += 1
@@ -181,8 +181,9 @@ func _hit(enemy,side=1.0,contact_y=null):
 		_revisit(enemy.index+1)
 		return
 	if not broken or enemy.index==7:
-		f.x=float(enemy.x)
-		f.y=contact_y
+		f.x=f.contact.x
+		f.y=f.contact.y
+		f.angle=f.contact.angle
 	if not broken:
 		f.soft = false
 		if f.act==1 and not combo_run:
@@ -515,6 +516,7 @@ func step(dt, steer=0.0, held=false, tapped=false, kick=false, level=false):
 	time_air += dt
 	var previous = f.x
 	var previous_y = f.y
+	var previous_angle = f.angle
 	if not f.contact.is_empty() and f.t-f.contact.at>.72:f.contact={}
 	var enemy = f.foes[f.next] if f.next < f.foes.size() else {}
 	if submerged:
@@ -538,20 +540,17 @@ func step(dt, steer=0.0, held=false, tapped=false, kick=false, level=false):
 	altitude = maxf(altitude,f.y)
 	f.power = impact_power()
 	var returning=f.revisit
-	if not f.over and not returning.is_empty() and f.x>=returning.x:
-		if previous<returning.x and not submerged:
-			var y_at=lerpf(previous_y,f.y,(returning.x-previous)/(f.x-previous))
-			if y_at<=returning.h:
-				_hit(returning,1.0,y_at)
-		# Po przelocie nad głową zostaw portret do zejścia postaci z ekranu.
-		if f.x>=returning.x+18.0:_revisit(returning.index+1)
-	if not f.over and not submerged and not enemy.is_empty() and ((previous < enemy.x and f.x >= enemy.x) or (previous > enemy.x and f.x <= enemy.x)):
-		# Wysokość w chwili przecięcia celu, także przy nurkowaniu i powrocie.
-		var part=clampf((enemy.x-previous)/(f.x-previous),0.0,1.0)
-		var contact_y=lerpf(previous_y,f.y,part)
-		if contact_y <= enemy.h:
-			_hit(enemy,signf(advance),contact_y)
-		else:
+	if not f.over and not returning.is_empty():
+		var repeat_hit=Impact.crossing(returning,previous,previous_y,previous_angle,f,dt) if not submerged else {}
+		if not repeat_hit.is_empty():
+			_hit(returning,repeat_hit)
+		elif f.x>=returning.x+38.0:
+			_revisit(returning.index+1)
+	if not f.over and not submerged and not enemy.is_empty():
+		var collision=Impact.crossing(enemy,previous,previous_y,previous_angle,f,dt)
+		if not collision.is_empty():
+			_hit(enemy,collision)
+		elif previous<enemy.x and f.x>=enemy.x and f.y>enemy.h:
 			report = "Za wysoko! %s został na trasie. Zniż lot klawiszem D." % enemy.name
 	if not f.over and f.x >= f.goal:
 		f.x = float(f.goal)

@@ -48,6 +48,7 @@ var last_pitch=0.0
 var wing_lag=0.0
 var deployment=1.0
 var throttle=0.0
+const Mill = preload("res://Windmill.gd")
 const DATA = preload("res://Data.gd")
 var arrival=preload("res://OasisArrival.gd").new()
 var impact=preload("res://BossImpact.gd").new()
@@ -190,11 +191,8 @@ func _update_zone():
 		if m>=DATA.ICE_SHORE-380:zone="Kra lodowa"
 		if m>=DATA.ICE_SHORE:zone="Antarktyda"
 
-# Wysokość w pikselach zachowuje dodatnie nachylenie również ponad chmurami.
-# Przejście od 34 do 18 px/m nie zatrzymuje ruchu tła na dużej wysokości.
 func _elevation(h:float):
-	var past=maxf(0.0,h-10.0)
-	return 34.0*minf(10.0,h)+18.0*past+144.0*(1.0-exp(-past/9.0))
+	return DATA.elevation(h)
 
 func _lift_camera(elevation:float):
 	var z=(elevation-278.0)/64.0
@@ -258,6 +256,8 @@ func _sample_motion(fraction:float):
 		ending.crash=lerpf(earlier.crash,latest.crash,fraction)
 		return ending
 	if earlier.is_empty() or latest.over or latest.next!=earlier.next or latest.soft!=earlier.soft or latest.submerged!=earlier.submerged:
+		return latest
+	if latest.has("contact") and not latest.contact.is_empty() and latest.contact.at>earlier.t:
 		return latest
 	var sample=latest.duplicate()
 	for k in TWEEN_KEYS:
@@ -331,9 +331,6 @@ func _draw():
 	zoom=.64
 	var elevation=_elevation(height)
 	rise=_follow_height(_lift_camera(elevation),dt,cut or running)
-	if f.over and not f.get("contact",{}).is_empty() and not f.contact.broken:
-		# Opuść kadr do ziemi tylko po niskim uderzeniu.
-		rise*=1.0-smoothstep(.22,.75,f.crash)*(1.0-smoothstep(208,376,rise))
 	# Tor jest dłuższy od kadru. Na zjeździe śledzimy deskę, a na
 	# wylocie tempo przewijania odpowiada prędkości startowej.
 	ramp_length=RAMP_LENGTH+RAMP_LENGTH_STEP*f.get("run_level",0)
@@ -593,64 +590,31 @@ func _oasis_sign(x:float):
 	for y in [-221,-155]:_dot(-77 if y==-221 else -114,y,4,panel.INK)
 	_reset()
 
-# Olbrzym stoi dalej od kamery niż chorągiewka. Gdy gracz do niego
-# dolatuje, ostatnie metry są rzutowane bez skrótu perspektywicznego.
+# Sylwetka w świecie ma tę samą współrzędną co podłoże i chorągiewki.
 func _boss_x(meters):
-	var d=_target_x(meters)-origin
-	var beyond=maxf(0,absf(d)-136.0)
-	var shift=.245*beyond+.755*65.0*(1.0-exp(-beyond/65.0))
-	return origin+signf(d)*(minf(absf(d),136.0)+shift)
+	return _target_x(meters)
 
 func _boss_size(foe):
-	# Z poziomu gruntu widać twarz nawet największych przeciwników.
-	# Powyżej otoczenia znika skrót perspektywiczny.
-	var size=810.0+49.0*foe.index
-	if foe.index==7:size=960.0+clampf((foe.power-220.0)*.62,0,145)
-	return lerpf(minf(867.0,size),size,smoothstep(4,22,maxf(0.0,f.y)))
+	return impact.height_for(foe)
 
 func _boss_top(foe,visual):
-	# W pobliżu dolnej krawędzi stopy pozostają na ziemi, przy czubku
-	# trafienie wypada dokładnie na pułapie podanym na karcie. Pomiędzy
-	# tymi punktami widać twarz, również kilkaset metrów nad ziemią.
-	var limit=ground-_elevation(foe.h)-32.0
-	var foot=ground-visual
-	var height=smoothstep(.15,.98,maxf(0.0,f.y)/foe.h)
-	var focus=lerpf(350-.41*visual,actor.y-.20*visual,height)
-	return clampf(focus,limit,maxf(limit,foot))
+	return ground-impact.depth(foe,visual,f.y)
 
 func _enemy(foe,where):
-	var idx=foe.index
-	var visual=_boss_size(foe)
-	var top=_boss_top(foe,visual)
+	var sprite=foe.get("art_id",foe.index)
+	var h=_boss_size(foe)
+	var top=_boss_top(foe,h)
 	if top>832:return
-	if f.y>foe.h:
-		# Przy minięciu czubka zostaw miejsce na całą sylwetkę i podwieszenie.
-		var gap=absf(_boss_x(foe.x)-origin)
-		top=maxf(top,actor.y+85*(1-smoothstep(105,375,gap)))
-	var base=top+visual
-	var sy=visual/320.0
-	var w=sy*260
-	var sprite=foe.get("art_id",idx)
+	var w=h*impact.WIDTH
 	if ground<825:_oval(where,ground-2,w*.43,18,Color(.18,.15,.13,.26))
-	# Podstawy widać przy locie tuż nad ziemią.
-	if base<minf(826,ground-10):
-		var c=[Color("#b17645"),Color("#bd8954"),Color("#77513c"),Color("#849299"),Color("#3689a0"),Color("#827665"),Color("#c48241"),Color("#94bdd4")][idx]
-		var bw=w*(.12 if idx==0 else .35)
-		var lower=minf(850,ground)
-		_poly([where-bw,lower,where-.8*bw,base-64,where+.79*bw,base-64,where+bw,lower],c,c.darkened(.4),3)
-	_move_canvas(where,base,.009*sin(clock*3.2+idx))
-	_blit("enemy"+str(sprite),-w*.5-7,9-visual,w,visual,Color("#152e3b46"))
-	_blit("enemy"+str(sprite),-w*.5,-visual,w,visual)
-	_reset()
-	if idx==1:
-		var pivot=base-visual*(1.0-224.0/320.0)
-		for j in 4:
-			_move_canvas(where,pivot,clock*2.37+PI*.5*j,sy*.72)
-			_blit("boss_blade",-23,-108,46,114)
+	# Wieża i przeciwnicy nie kołyszą się na boki względem podłoża.
+	var key="mill_body" if sprite==1 else "enemy"+str(sprite)
+	_blit(key,where-w*.5-5,top+6,w,h,Color("#152e3b38"))
+	_blit(key,where-w*.5,top,w,h)
+	if sprite==1:
+		_move_canvas(where,top+h*Mill.AXLE.y/320.0,Mill.angle(clock),h/320.0)
+		_blit("mill_rotor",-124,-124,248,248)
 		_reset()
-		_dot(where,pivot,16*sy,Color("#ffad25"),Color("#211935"),4*sy)
-		_dot(where,pivot,7*sy,Color("#874138"),Color("#211935"),2*sy)
-		_oval(where-6*sy,pivot-9*sy,5*sy,2*sy,Color("#fff896"))
 
 # Ten sam sprzęt co w warsztacie. Położenie każdej części jest liczone
 # względem kurczaka przed obrotem całego zestawu.
@@ -1070,7 +1034,7 @@ func _hud():
 # Środek twarzy i promień wycinka w układzie 260 × 320. Każdy portret
 # korzysta z dokładnie tej ilustracji, która stoi na trasie.
 const FACES=[
-	Vector3(110,115,93), Vector3(110,136,97), Vector3(105,151,99),
+	Vector3(110,115,93), Vector3(130,152,129), Vector3(105,151,99),
 	Vector3(105,120,99), Vector3(103,130,94), Vector3(103,152,95),
 	Vector3(107,140,96), Vector3(106,130,91), Vector3(108,127,92),
 	Vector3(105,127,94)
@@ -1274,14 +1238,8 @@ func _landmark_art():
 	""")
 
 func _characters():
-	_svg("boss_blade",46,114,"""
-	<g stroke="#211935" stroke-width="5">
-	<path d="M17 106L12 12L27 12L29 109Z" fill="#b5643a"/>
-	<path d="M5 8L39 4L42 68L11 75Z" fill="#fff5c7"/>
-	<path d="M9 10L37 7L38 19L10 23Z" fill="#ec303e" stroke="none"/>
-	<path d="M11 41L37 35L38 48L12 53Z" fill="#ff563e" stroke="none"/>
-	<path d="M30 9L35 8L39 66L30 68Z" fill="#5f2639" stroke="none" opacity=".22"/>
-	</g>""",3.0)
+	_svg("mill_body",260,320,Mill.HOUSING,3.0)
+	_svg("mill_rotor",248,248,'<g transform="translate(124 124)">'+Mill.rotor(0.0)+'</g>',3.0)
 	# Z jednej ilustracji korzystają przeciwnik, odłamki i mały portret.
 	for idx in FACES.size():
 		art["enemy"+str(idx)]=load("res://art/foe%d.webp"%idx)

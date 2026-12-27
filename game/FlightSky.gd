@@ -275,7 +275,7 @@ func _clouds(v,altitude,night):
 	# oraz górną granicę pasma w układzie kamery.
 	var puffs=Vector4(0,0,_lift(v,.091*SPACE),_lift(v,.34*SPACE))
 	var wisps=Vector4(_lift(v,25),_lift(v,160),_lift(v,.46*SPACE),_lift(v,.79*SPACE))
-	_cloud_layer(v,puffs,Vector2(.092,.16),818,523,102,Vector2(.43,.75),light*.63,41)
+	_cloud_layer(v,puffs,Vector2(.041,.072),818,523,102,Vector2(.43,.75),light*.63,41)
 	_flyby(v,"balloon",2450,.29,1390,88,0,.06*sin(v.clock*1.6),.82,.91*(1.0-night))
 	_flyby(v,"airship",2130,.128,1180,352,10,.018*sin(v.clock*.8),.9,.89*light)
 	_flyby(v,"airliner",2270,.07,-465,SPACE*.242,138,-.11,1.05,.86*light)
@@ -283,13 +283,13 @@ func _clouds(v,altitude,night):
 	# Pasmo średnie i pierwsze bliskie obłoki można mijać już nad rampą.
 	puffs.x=_lift(v,5)
 	puffs.y=_lift(v,16)
-	_cloud_layer(v,puffs,Vector2(.294,.425),1274,659,182,Vector2(.84,1.17),light*.79,851)
-	_cloud_layer(v,puffs,Vector2(.56,.71),1772,958,1,Vector2(1.29,1.68),light*.33,607)
-	_cloud_layer(v,wisps,Vector2(.112,.19),843,272,236,Vector2(.54,.79),light*.58,53,true)
-	_cloud_layer(v,wisps,Vector2(.32,.51),1120,511,154,Vector2(1.08,1.63),light*.56,301,true)
+	_cloud_layer(v,puffs,Vector2(.10,.16),1274,659,182,Vector2(.84,1.17),light*.79,851)
+	_cloud_layer(v,puffs,Vector2(.21,.28),1772,958,1,Vector2(1.29,1.68),light*.33,607)
+	_cloud_layer(v,wisps,Vector2(.063,.096),843,272,236,Vector2(.54,.79),light*.58,53,true)
+	_cloud_layer(v,wisps,Vector2(.13,.19),1120,511,154,Vector2(1.08,1.63),light*.56,301,true)
 	wisps.x=_lift(v,6)
 	wisps.y=_lift(v,18)
-	_cloud_layer(v,wisps,Vector2(.70,.89),1530,704,158,Vector2(1.51,2.1),light*.25,207,true)
+	_cloud_layer(v,wisps,Vector2(.24,.33),1530,704,158,Vector2(1.51,2.1),light*.25,207,true)
 
 # Głębokość przypisana do konkretnego rzędu obłoków wyznacza rozmiar
 # i współczynnik przesunięcia w obu osiach. Zmiana prędkości nie przesuwa
