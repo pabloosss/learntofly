@@ -5,7 +5,7 @@ extends RefCounted
 signal refreshed
 const Loot=preload("res://progression/Loot.gd")
 const PACKS=[1,5,10]
-const COST=[499,1999,3499]
+const COST={"wood":199,"silver":399,"gold":799}
 const BILLING=["steam_microtxn","google_play"]
 var provider
 var _instances={}
@@ -57,9 +57,9 @@ func submit(act:int,summary:Dictionary):
 	if ready_for("leaderboards"):provider.submit_run(act,summary.duplicate(true))
 
 func quote(id:String,pack:int) -> Dictionary:
-	if id not in Loot.items(2) or pack not in PACKS:return {}
+	if not COST.has(id) or pack not in PACKS:return {}
 	return {"sku":"coop."+id+"."+str(pack),"id":id,"count":pack,"currency":"PLN",
-		"amount":COST[PACKS.find(pack)],"test":true,"odds_version":1}
+		"amount":COST[id]*pack,"test":true,"odds_version":2}
 
 func simulate(s:Dictionary,order:Dictionary) -> bool:
 	if order.is_empty() or order!=quote(order.get("id",""),order.get("count",0)):return false
@@ -78,7 +78,13 @@ func replace_inventory(account:String,revision:int,rows:Array,equipped_ids:Array
 	for row in rows:
 		if not row is Dictionary or not row.get("instance") is String or row.instance=="" or next.has(row.instance):return false
 		if not row.get("quantity") is int or row.quantity<1 or Loot.info(row.get("def","")).is_empty():return false
-		next[row.instance]=row.duplicate(true)
+		var copy=row.duplicate(true)
+		# Decyduje serwer. Brak danych o pochodzeniu nie daje praw do handlu.
+		if copy.get("bound",true)!=false or copy.get("source","") not in ["playtime","purchase","unseal","forge","trade","market"]:
+			copy.bound=true
+			copy.tradable=false
+			copy.marketable=false
+		next[row.instance]=copy
 	_instances=next
 	_revision=revision
 	_worn=[]

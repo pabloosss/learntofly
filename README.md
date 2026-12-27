@@ -8,6 +8,12 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 31 • Skrzynki za czas gry
+
+Wybierz **Kurnik → Ekwipunek → Sklep**. Pasek u góry pokazuje dzisiejszy postęp i czas do następnej skrzynki. Po **30, 60, 90, 120 i 180 minutach** aktywnej gry dostajesz po jednej skrzynce. W locie usłyszysz sygnał i zobaczysz, co wpadło do szafki. Możesz lecieć dalej.
+
+W **Moich skrzynkach** sprawdzisz zawartość i szanse przed otwarciem. Spacja pomija losowanie bez zmiany wyniku. Skrzynki za zadania i bossów oraz ich zawartość pozostają przypisane do profilu. Zakupy pojedyncze i pakiety są symulowane, bez opłat. [Sprawdź ceny, szanse i zasady sezonu](META.md#skrzynki-i-kolekcja).
+
 ## Wersja 30 • Kurnik
 
 Z menu głównego albo z warsztatu otwórz **Kurnik**. Każdy zapis ma osobną szafkę, wspólną dla obu aktów.
@@ -18,7 +24,7 @@ Z menu głównego albo z warsztatu otwórz **Kurnik**. Każdy zapis ma osobną s
 | Kampania | Wybór aktu po dotarciu do oazy, bazę, osiągnięcia, wyzwania, statystyki i zmianę zapisu |
 | Załoga | Multiplayer, znajomych, rankingi, rynek Steam i ustawienia |
 
-W **Sklepie** wybierz kolekcję, obejrzyj zawartość i szanse, a następnie potwierdź wybrany pakiet. Symulacja kosztuje **0,00 zł**. Lokalne skrzynki można otwierać bez klucza. Handel i płatności są wyłączone. Zobacz [zasady kolekcji i przetapiania](META.md#skrzynki-i-kolekcja) oraz [stan przygotowań do integracji](PLATFORMY.md).
+W **Sklepie** wybierz skrzynkę, obejrzyj zawartość i szanse, a następnie potwierdź wybrany pakiet. Symulacja kosztuje **0,00 zł**. Lokalne skrzynki można otwierać bez klucza. Handel i płatności są wyłączone. Zobacz [zasady kolekcji i przetapiania](META.md#skrzynki-i-kolekcja) oraz [stan przygotowań do integracji](PLATFORMY.md).
 
 **Ustawienia** obejmują obraz, rozgrywkę, dźwięk, sterowanie i język. Opcja QHD uzupełnia Auto, Full HD i 4K. Możesz przypisać pięć klawiszy, ustawić głośność ogólną, efektów i lotu. Kanał muzyki jest przygotowany na przyszłość. Wersja angielska obejmuje nawigację i ustawienia, fabuła i opisy pozostają polskie.
 

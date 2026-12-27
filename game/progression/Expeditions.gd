@@ -9,7 +9,6 @@ const Enemies = preload("res://enemies/Enemies.gd")
 const STATS = ["fuel", "speed", "lift", "power", "pay"]
 const NAMES = ["Zapas paliwa", "Prędkość", "Siła nośna", "Siła uderzenia", "Zarobki z lotu"]
 const SLOT_STATS = [1, 2, 0, 3]
-const DROP_PERCENT = 2
 const Loot=preload("res://progression/Loot.gd")
 const SKINS = [
 	{"name":"Śnieżny", "shade":"#ffffff"},
@@ -141,7 +140,7 @@ func settle(u, r: Dictionary) -> String:
 		return ""
 	var s: Dictionary = u.s
 	var rewards = PackedStringArray()
-	var boxes=Loot.settle(s,r,DROP_PERCENT)+r.get("prize_boxes",0)
+	var boxes=Loot.settle(s,r)+r.get("prize_boxes",0)
 	var extra=Loot.extra_pay(s,r,u.platform.active_relics(s))
 	if extra>0:
 		s.cash+=extra
@@ -164,7 +163,7 @@ func settle(u, r: Dictionary) -> String:
 			if new_value >= d.goal:
 				daily += d.cash
 		if daily > 0:
-			Loot.grant(s,"b5")
+			Loot.reward(s,"wood")
 			boxes+=1
 			if completed(s)==3:Loot.grant(s,"rosette")
 			s.cash += daily
@@ -173,7 +172,7 @@ func settle(u, r: Dictionary) -> String:
 		if j >= 0 and _job_met(u, r, j):
 			s.jobs[j] += 1
 			if s.jobs[j] >= JOBS[j].goal:
-				Loot.grant(s,"b1")
+				Loot.reward(s,"silver")
 				boxes+=1
 				s.cash += JOBS[j].cash
 				s.jobs[j] = 0

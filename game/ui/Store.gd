@@ -8,7 +8,11 @@ const TEAL=Color("#125b62")
 const DARK=Color("#48202a")
 const WOOD=Color("#a64c24")
 const MINT=Color("#8ce5a9")
-const SOURCES=["Lot w Akcie I • 2%","Cel lub kontrakt","Pokonanie bossa","Nowe osiągnięcie","Ukończenie wyzwania","Akt II • lot 2% lub zadanie","Rekord dystansu na wys. 1 km","Pierwszy lot 1 km w tygodniu"]
+const Daily=preload("res://progression/DailyDrops.gd")
+var contents
+var elapsed=0.
+var season=false
+var shop_day=0
 var u
 var modal
 var current=""
@@ -22,8 +26,9 @@ func _draw():
 
 func setup(game,section:int):
 	u=game
+	set_process(u.page=="shop")
 	UI.button(u,self,Rect2(31,15,162,63),u.hub_back,"Wróć",34)
-	var title="Sklep" if u.page=="shop" else "Rynek Steam"
+	var title="Sklep ze skrzynkami" if u.page=="shop" else "Rynek Steam"
 	if u.page=="offer":
 		current=u.offered
 		title=Loot.info(current).name
@@ -39,65 +44,163 @@ func _price(cents:int) -> String:
 	return ("%d,%02d zł"%[floori(cents/100.0),cents%100])
 
 func _shop():
-	for i in 8:
-		var id="b"+str(i)
-		var b=UI.button(u,self,Rect2(44+(i%4)*381,135+floori(i/4.0)*308,363,283),u.offer.bind(id,true),"",28,UI.PAPER)
-		var trim=Color(Art.TRIM[i])
-		b.draw.connect(func():
-			b.draw_style_box(UI.plate(trim.lerp(Color.WHITE,.43),8,0,0),Rect2(13,10,337,131))
-			for x in [25,337]:b.draw_circle(Vector2(x,21),4,UI.INK)
-		)
-		Art.icon(u,b,id,Rect2(64,2,235,152))
-		UI.label(u,b,Loot.BOXES[i],Rect2(12,143,339,51),37,UI.INK,"marker")
-		UI.label(u,b,SOURCES[i],Rect2(11,190,341,34),24,TEAL)
-		var price=UI.panel(b,Rect2(37,232,289,43),UI.HONEY,10,3,2)
-		UI.label(u,price,"Szanse i pakiety   •   od "+_price(Services.COST[0]),Rect2(8,0,273,42),24)
-		if u.s.motion:
-			b.scale=Vector2.ONE*.94
-			b.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(b,"scale",Vector2.ONE,.15+i*.02)
-	UI.label(u,self,"Każda skrzynka zawiera relikt. Dodatkowa szansa na strój wynosi 1%.",Rect2(54,742,1090,60),32,UI.LIGHT,"body","left")
-	UI.label(u,self,"Ceny przykładowe. Przedmioty zostają w tym zapisie i nie podlegają wymianie.",Rect2(54,801,1090,50),27,UI.PAPER,"body","left")
-	UI.button(u,self,Rect2(1182,764,344,79),u.go.bind("locker",2),"Moje skrzynki   •   "+str(u.s.chests),33,UI.HONEY)
+	var d=Daily.progress(u.s)
+	shop_day=d.day
+	season=Loot.season_active()
+	var panel=UI.panel(self,Rect2(39,118,1522,156),UI.PAPER,21,5,7)
+	var full=d.taken==5
+	var seconds=floori(d.ms/1000.)
+	UI.label(u,panel,"Za czas gry",Rect2(28,9,297,57),40,TEAL,"marker","left")
+	UI.label(u,panel,"Dziś  %d / 5  •  %d min"%[d.taken,floori(d.ms/60000.)],Rect2(28,66,244,57),29,UI.INK,"body","left")
+	var remaining=0 if full else Daily.MINUTES[d.taken]*60-seconds
+	var next="Komplet na dziś" if full else "Kolejna za %d min %02d s"%[floori(remaining/60.),remaining%60]
+	UI.label(u,panel,next,Rect2(1106,17,385,49),32,TEAL,"body","right")
+	UI.label(u,panel,"Reset o 00:00 UTC",Rect2(1120,71,370,42),25,WOOD,"body","right")
+	panel.draw.connect(func():
+		for x in [282,1120]:panel.draw_line(Vector2(x,21),Vector2(x,133),Color("#dca96f"),3)
+		panel.draw_line(Vector2(327,59),Vector2(1055,59),UI.INK,14,true)
+		var stage=5.0
+		if not full:
+			var prev=Daily.MINUTES[d.taken-1] if d.taken>0 else 0
+			stage=d.taken+(d.ms/60000.-prev)/(Daily.MINUTES[d.taken]-prev)
+		panel.draw_line(Vector2(327,59),Vector2(327+stage*145.6,59),Color("#41bb88"),7,true)
+		for j in 5:
+			var q=Vector2(327+(j+1)*145.6,59)
+			panel.draw_circle(q,22,UI.INK,true,-1,true)
+			panel.draw_circle(q,17,MINT if j<d.taken else (UI.HONEY if j==d.taken else UI.PAPER),true,-1,true)
+			if j<d.taken:panel.draw_polyline(PackedVector2Array([q+Vector2(-9,-1),q+Vector2(-2,7),q+Vector2(10,-6)]),TEAL,5,true)
+	)
+	for i in 5:
+		var x=327+(i+1)*145.6
+		if i>=d.taken:UI.label(u,panel,str(i+1),Rect2(x-18,39,36,39),25)
+		UI.label(u,panel,"%d min"%Daily.MINUTES[i],Rect2(x-64,87,128,45),27,TEAL if i<d.taken else UI.INK)
+	panel.mouse_filter=Control.MOUSE_FILTER_STOP
+	panel.tooltip_text="Liczymy sterowanie w locie i aktywne przygotowania w warsztacie. Zakupy i nagrody za zadania są osobno."
+	for i in 3:_card(i)
+	var ribbon=UI.panel(self,Rect2(39,744,1067,120),Color("#194a50") if season else DARK,17,4,4)
+	if season:
+		Art.icon(u,ribbon,Loot.SEASON,Rect2(10,9,137,102))
+		UI.label(u,ribbon,"Zimowa poczta   •   24 XII – 6 I",Rect2(160,8,603,52),34,UI.HONEY,"marker","left")
+		UI.label(u,ribbon,"Za pierwszy lot na 1 km w tygodniu dostajesz skrzynkę sezonową.",Rect2(160,61,622,44),25,UI.LIGHT,"body","left")
+		UI.button(u,ribbon,Rect2(812,25,232,69),u.offer.bind(Loot.SEASON,false),"Zawartość",30,MINT)
+	else:
+		UI.label(u,ribbon,"Każda skrzynka daje jeden relikt i 1% szansy na dodatkowy strój.",Rect2(23,9,1020,51),31,UI.HONEY)
+		UI.label(u,ribbon,"Skrzynki sezonowe pojawiają się w trakcie wydarzeń.",Rect2(23,62,1020,45),27,UI.LIGHT)
+	UI.button(u,self,Rect2(1135,756,426,93),u.go.bind("locker",2),"Moje skrzynki   ×%d"%u.s.chests,37,UI.HONEY)
+
+func _card(i:int):
+	var id=Loot.STANDARD[i]
+	var tint=[Color("#f5bd77"),Color("#98d6fa"),Color("#ffe255")][i]
+	var deep=[Color("#93441f"),Color("#204b82"),Color("#a54813")][i]
+	var b=UI.button(u,self,Rect2(39+i*515,302,492,417),u.offer.bind(id,true),"",28,UI.PAPER)
+	b.add_theme_stylebox_override("hover",UI.plate(Color("#fffce1"),16,5,6,UI.HONEY))
+	b.draw.connect(func():
+		var ink=tint.lightened(.13) if b.is_hovered() else tint
+		b.draw_style_box(UI.plate(ink,12,3,0),Rect2(12,12,468,210))
+		var p=Vector2(246,115)
+		for j in 18:
+			var a=Vector2.from_angle(j*TAU/18)
+			var r=1./maxf(absf(a.x)/193.,absf(a.y)/99.)
+			b.draw_colored_polygon(PackedVector2Array([p,p+a.rotated(-.07)*r,p+a.rotated(.07)*r]),Color("#fffde44d"))
+		b.draw_set_transform(Vector2(246,192),0,Vector2(1,.088))
+		b.draw_circle(Vector2.ZERO,123,Color("#4b203047"),true,-1,true)
+		b.draw_set_transform(Vector2.ZERO)
+		for x in [28,463]:
+			for y in [28,205]:
+				b.draw_circle(Vector2(x,y),6,deep,true,-1,true)
+				b.draw_circle(Vector2(x-1,y-2),2,UI.PAPER)
+	)
+	var icon=Art.icon(u,b,id,Rect2(77,28,338,175))
+	icon.pivot_offset=icon.size*.5
+	if u.s.motion:
+		var bob=icon.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		bob.tween_property(icon,"position:y",20.,1.35+.14*i)
+		bob.tween_property(icon,"position:y",28.,1.35+.14*i)
+		b.mouse_entered.connect(func():icon.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(icon,"scale",Vector2.ONE*1.07,.2))
+		b.mouse_exited.connect(func():icon.create_tween().tween_property(icon,"scale",Vector2.ONE,.18))
+	var tag=UI.panel(b,Rect2(24,181,154,47),deep,11,3,2)
+	tag.rotation_degrees=-3
+	UI.label(u,tag,"%d%% dropu"%Daily.DROP[i],Rect2(6,0,142,46),23,UI.LIGHT)
+	UI.label(u,b,Loot.TITLES[i],Rect2(18,230,456,64),53,UI.INK,"marker")
+	var rare=100-(Loot.weights(id)[0]+Loot.weights(id)[1])/100.
+	UI.label(u,b,"Relikt rzadki lub lepszy   •   %d%%"%rare,Rect2(17,290,458,41),28,TEAL)
+	var bar=UI.panel(b,Rect2(21,341,450,59),UI.HONEY if i==2 else tint,12,4,3)
+	UI.label(u,bar,"Zobacz szanse",Rect2(23,0,235,58),30,UI.INK,"body","left")
+	UI.label(u,bar,_price(Services.COST[id]),Rect2(249,0,176,58),36,UI.INK,"marker","right")
+
+func _process(dt):
+	if u.page!="shop":return
+	elapsed+=dt
+	if elapsed<1.:return
+	elapsed=0.
+	if shop_day!=Daily.progress(u.s).day or season!=Loot.season_active():u.go("shop")
 
 func _odds():
-	var items=Loot.pool(current)
 	var box=Loot.info(current)
-	var contents=UI.panel(self,Rect2(31,122,1001,740),UI.PAPER,21,6,6)
-	UI.label(u,contents,"Jeden relikt   •   100%",Rect2(25,16,500,67),39,TEAL,"marker","left")
-	UI.label(u,contents,"Dodatkowy strój   •   1%",Rect2(520,16,459,67),39,TEAL,"marker","left")
-	for i in items.size():
-		var id=items[i]
-		var item=Loot.info(id)
-		var x=22 if i<6 else 516
-		var y=96+(i if i<6 else i-6)*104
-		var row=UI.panel(contents,Rect2(x,y,463,95),Loot.COLORS[item.rank].lerp(UI.LIGHT,.79),13,3,0)
-		Art.icon(u,row,id,Rect2(6,4,91,85))
-		UI.label(u,row,item.name,Rect2(101,6,239,43),29,UI.INK,"body","left")
-		UI.label(u,row,Loot.odds(i),Rect2(345,5,106,43),27,TEAL,"body","right")
-		var d=item.desc if i<6 else ("Masz   ×%d"%Loot.count(u.s,id) if Loot.count(u.s,id) else "Brak w szafie")
-		UI.label(u,row,Loot.RARITY[item.rank]+"   •   "+d,Rect2(101,49,350,34),23,WOOD,"body","left")
-	UI.label(u,contents,"Bez dodatkowego stroju    99,00%",Rect2(521,525,449,58),30,TEAL)
-	u.txt(contents,"Szanse dotyczą jednej skrzynki. Każde otwarcie losuje od nowa i może dać duplikat.",Rect2(531,594,426,110),26,"body",UI.INK,"center")
 	var p=UI.panel(self,Rect2(1055,122,511,740),UI.PAPER,21,6,6)
-	Art.icon(u,p,current,Rect2(83,7,345,222))
-	UI.label(u,p,SOURCES[box.set_id],Rect2(20,227,471,53),29,TEAL)
+	Art.icon(u,p,current,Rect2(73,26,365,192))
 	var remote=not u.remote_box.is_empty()
 	var n=Loot.count(u.s,current) if not remote else u.platform.inventory().get(u.remote_box,{}).get("quantity",0)
+	var label="Kolekcja archiwalna"
+	if current in Loot.STANDARD:label="Za czas gry   •   %d%%"%Daily.DROP[Loot.STANDARD.find(current)]
+	elif current==Loot.SEASON:label="Nagroda za wydarzenie"
+	UI.label(u,p,label,Rect2(20,227,471,53),29,TEAL)
 	UI.label(u,p,("Steam   ×%d" if remote else "W szafce   ×%d")%n,Rect2(23,281,465,52),36,UI.INK,"marker")
 	if u.shopping:
 		price_panel=p
 		_packs()
 	else:
-		u.txt(p,"Otwarcie zużyje jedną skrzynkę. Możesz ją też zachować na później.",Rect2(44,349,423,110),29,"body",TEAL,"center")
+		var personal=Loot.bound(u.s,current) if not remote else 0
+		var text="Otwarcie zużyje jedną skrzynkę. Animację możesz pominąć spacją."
+		if personal>0:text="Przypisane do profilu   ×%d. Najpierw otworzysz taką sztukę. Zawartość również nie podlega wymianie."%personal
+		elif n==0:text="Tutaj możesz obejrzeć przedmioty i sprawdzić szanse."
+		u.txt(p,text,Rect2(34,346,443,131),27,"body",TEAL,"center")
 		if n>0:UI.button(u,p,Rect2(39,501,433,81),u.unseal.bind(current),"Otwórz",43,MINT)
 		else:UI.label(u,p,"Brak skrzynki w tym zapisie",Rect2(28,509,455,60),30,WOOD)
-		if not remote:UI.button(u,p,Rect2(39,610,433,75),u.offer.bind(current,true),"Zobacz pakiety",33,UI.HONEY)
+		if not remote:
+			if current in Loot.STANDARD:UI.button(u,p,Rect2(39,610,433,75),u.offer.bind(current,true),"Zobacz pakiety",33,UI.HONEY)
+			else:UI.button(u,p,Rect2(39,610,433,75),u.go.bind("shop"),"Sklep",33,UI.HONEY)
+	_items(u.offer_set)
+
+func _items(index:int):
+	if is_instance_valid(contents):
+		remove_child(contents)
+		contents.queue_free()
+	var sets=Loot.sets_for(current)
+	index=posmod(index,sets.size())
+	u.offer_set=index
+	var items=Loot.pool(current).slice(index*10,index*10+10)
+	contents=UI.panel(self,Rect2(31,122,1001,740),UI.PAPER,21,6,6)
+	if sets.size()>1:
+		UI.button(u,contents,Rect2(23,16,92,55),_items.bind(index-1),"‹",39,UI.HONEY)
+		UI.button(u,contents,Rect2(886,16,92,55),_items.bind(index+1),"›",39,UI.HONEY)
+	UI.label(u,contents,"Zestaw %d / %d    •    %s"%[index+1,sets.size(),Loot.THEME[sets[index]]],Rect2(131,9,738,64),36,UI.INK,"marker")
+	UI.label(u,contents,"Jeden relikt   •   100%",Rect2(25,75,485,53),31,TEAL,"marker","left")
+	UI.label(u,contents,"Dodatkowy strój   •   1%",Rect2(520,75,459,53),31,TEAL,"marker","left")
+	for i in items.size():
+		var id=items[i]
+		var item=Loot.info(id)
+		var x=22 if i<6 else 516
+		var y=136+(i if i<6 else i-6)*98
+		var row=UI.panel(contents,Rect2(x,y,463,89),Loot.COLORS[item.rank].lerp(UI.LIGHT,.79),13,3,0)
+		Art.icon(u,row,id,Rect2(5,3,81,81))
+		UI.label(u,row,item.name,Rect2(93,4,218,40),29,UI.INK,"body","left")
+		var chance=Loot.odds(current,i)
+		if sets.size()>1:chance+=" ÷ "+str(sets.size())
+		UI.label(u,row,chance,Rect2(312,5,138,39),25,TEAL,"body","right")
+		var desc=item.desc if i<6 else ("Masz   ×%d"%Loot.count(u.s,id) if Loot.count(u.s,id) else "Brak w szafie")
+		UI.label(u,row,Loot.RARITY[item.rank]+"   •   "+desc,Rect2(93,45,359,33),23,WOOD,"body","left")
+	UI.label(u,contents,"Bez dodatkowego stroju    99,00%",Rect2(521,537,449,51),29,TEAL)
+	var text="Losowania są niezależne. Możesz dostać duplikat."
+	if sets.size()>1:text="Szansa na przedmiot to szansa na jego rzadkość podzielona przez 7 równych zestawów. Relikt i strój losują się osobno."
+	u.txt(contents,text,Rect2(538,590,413,126),24,"body",UI.INK,"center")
 
 func _packs():
 	for j in 3:
 		var n=Services.PACKS[j]
-		UI.button(u,price_panel,Rect2(34,354+j*78,443,65),_confirm.bind(n),("1 skrzynka    •    "+_price(Services.COST[j])) if n==1 else ("Pakiet ×%d    •    %s"%[n,_price(Services.COST[j])]),33,UI.HONEY)
-	u.txt(price_panel,"Tryb testowy. Nie wydajesz pieniędzy. Przedmioty są lokalne i nie można ich sprzedać.",Rect2(43,598,425,108),26,"body",TEAL,"center")
+		var label="1 skrzynka" if n==1 else "Pakiet ×%d"%n
+		UI.button(u,price_panel,Rect2(34,354+j*78,443,65),_confirm.bind(n),label+"    •    "+_price(Services.COST[current]*n),33,UI.HONEY)
+	u.txt(price_panel,"Zakup testowy bez opłat. Pakiety nie zużywają dziennego limitu. Te egzemplarze są lokalne.",Rect2(43,598,425,108),26,"body",TEAL,"center")
 
 func _confirm(n:int):
 	if is_instance_valid(modal):return
@@ -107,7 +210,7 @@ func _confirm(n:int):
 	var p=UI.panel(modal,Rect2(402,215,796,470),UI.PAPER,24,7,9)
 	UI.label(u,p,"Zakup testowy",Rect2(30,18,736,80),59,TEAL,"marker")
 	UI.label(u,p,Loot.info(current).name+"    ×%d"%n,Rect2(35,104,726,60),39)
-	UI.label(u,p,"Cena przykładowa    "+_price(order.amount)+"     •     Do zapłaty    0,00 zł",Rect2(34,170,728,56),32,WOOD)
+	UI.label(u,p,"Cena pakietu    "+_price(order.amount)+"     •     Do zapłaty    0,00 zł",Rect2(34,170,728,56),32,WOOD)
 	u.txt(p,"Każda skrzynka daje jeden relikt i 1% szansy na strój. Otrzymasz zamknięte skrzynki wyłącznie w tym zapisie.",Rect2(61,234,674,97),28,"body",UI.INK,"center")
 	UI.button(u,p,Rect2(41,358,308,75),_cancel,"Anuluj",33)
 	UI.button(u,p,Rect2(380,358,375,75),_buy.bind(order),"Potwierdź bez opłat",36,MINT)

@@ -63,12 +63,15 @@ const Reveal=preload("res://ui/Reveal.gd")
 const Club=preload("res://ui/Club.gd")
 const Markers=preload("res://ui/RecordMarkers.gd")
 const HUB_PAGES=["hub","locker","shop","market","offer","prize","club"]
+var drops=preload("res://progression/DailyDrops.gd").new()
+const DropToast=preload("res://ui/DropToast.gd")
 var platform=preload("res://platform/Services.gd").new()
 var hub_tab=0
 var hub_origin="work"
 var sub_from_hub=false
 var trail=[]
 var offered=""
+var offer_set=0
 var shopping=false
 var trade_id=""
 var trade_instance=""
@@ -168,6 +171,8 @@ func _load_slot(index:int) -> bool:
 	if slot.get("damaged",false):
 		note("Nie można odczytać tego zapisu ani jego kopii.")
 		return false
+	if save_slot>=0 and drops.checkpoint>0 and not save_game():return false
+	drops.checkpoint=0
 	save_slot=index
 	load_issue=slot.get("backup",false)
 	s=SaveSlots.initial()
@@ -198,6 +203,7 @@ func save_game():
 		return not saving
 	var error = save_store.write(save_slot, s, load_issue)
 	if error.is_empty():
+		drops.checkpoint=0
 		load_issue = false
 	else:
 		note(error)
@@ -315,10 +321,19 @@ func after_results():
 		pending_pose=workshop.finish_pose(result)
 	go("ending" if s.epilogue else "work")
 
+func drop_notice(id:String,total:int):
+	var message=DropToast.new()
+	add_child(message)
+	message.show_drop(self,id,total)
+
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and drops!=null:drops.rest()
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and save_slot>=0 and drops.checkpoint>0:save_game()
+
 func _clear():
 	effects.stop_loops()
 	for c in get_children():
-		if c is AudioStreamPlayer:continue
+		if c is AudioStreamPlayer or c is DropToast:continue
 		remove_child(c)
 		c.queue_free()
 	toast=null
@@ -345,14 +360,16 @@ func offer_remote(id:String,instance:String):
 	if not platform.can("open",instance):return
 	offered=id
 	remote_box=instance
+	offer_set=0
 	shopping=false
 	_push("offer",0)
 
-func offer(id:String,buying:bool):
+func offer(id:String,buying:bool,theme:int=0):
 	remote_box=""
+	offer_set=theme
 	if id not in Loot.items(2):return
 	offered=id
-	shopping=buying
+	shopping=buying and id in Loot.STANDARD
 	_push("offer",0)
 
 func _store_loot(previous:Dictionary) -> bool:
@@ -436,6 +453,11 @@ func go(screen,arg=0):
 	_navigate(screen,arg)
 
 func _navigate(screen,arg):
+	if page not in drops.PREP or screen not in drops.PREP:drops.rest()
+	if screen in ["title","saves","reset"]:
+		for child in get_children():
+			if child is DropToast:child.queue_free()
+
 	if screen=="settings" and page in ["title","work","hub"]:
 		settings_origin=page
 	if screen=="team" and page!="team":team_origin=page if page in ["title","hub"] else "work"
@@ -567,6 +589,7 @@ func _remember(r):
 	platform.submit(s.act,row)
 
 func _launch():
+	drops.active()
 	platform.begin_flight()
 	var mods=meta.effects(self,platform.official())
 	if not duo:
@@ -591,6 +614,7 @@ func _launch():
 	sound("start")
 
 func _pause():
+	drops.rest()
 	if page!="flight" or sim.f.over:return
 	controls.reset()
 	if not team.online():
@@ -603,6 +627,7 @@ func _pause():
 	pause_layer = menus.pause(self)
 
 func _input(ev):
+	drops.input(self,ev)
 	if page=="flight" and sim.f.arrival:
 		if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode in [KEY_SPACE,KEY_ENTER,KEY_ESCAPE]:
 			get_viewport().set_input_as_handled()
@@ -613,6 +638,7 @@ func _input(ev):
 
 func _physics_process(dt):
 	if page!="flight":return
+	drops.flight(self)
 	if is_instance_valid(pause_layer) and not team.online():return
 	var step_before=sim.hits
 	var was_over=sim.f.over
@@ -702,7 +728,7 @@ func _land(show_arrival=false):
 	var extra=meta.settle(self,r)
 	if platform.official():
 		var ticket=platform.participation_ticket()
-		if ticket and Loot.event(s,"tournament-"+ticket,true):extra+="   •   Skrzynia kosmiczna za udział"
+		if ticket and Loot.event(s,"tournament-"+ticket,true):extra+="   •   Złota skrzynka za udział"
 	_remember(r)
 	platform.end_flight()
 	r.cash+=s.cash-before

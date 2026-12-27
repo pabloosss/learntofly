@@ -67,7 +67,7 @@ func _tab(section:int):
 	var rows=[
 		[["Relikty","W locie   %d / 5   •   Przetapianie reliktów"%s.closet.active.size(),"r42","locker",0],
 		["Garderoba","Przymierz stroje i kolory upierzenia","photo","locker",1],
-		["Skrzynki","Do otwarcia   %d   •   Bez kluczy"%s.chests,"b0","locker",2],
+		["Skrzynki","Do otwarcia   %d   •   Bez kluczy"%s.chests,"wood","locker",2],
 		["Kolekcje","Album znalezisk i pamiątek","cup","locker",4],
 		["Sklep","Skrzynki i pakiety   •   Tryb testowy","shop","shop",0]],
 		[["Akty i baza","Wybór wyprawy" if s.oasis_done else "Odblokuj po dotarciu do oazy","route","acts",0],
@@ -84,7 +84,7 @@ func _tab(section:int):
 	for i in rows.size():
 		var a=rows[i]
 		var b=UI.button(u,page_rows,Rect2(637,218+i*116,862,103),_open.bind(a[3],a[4]),"",30,UI.LIGHT)
-		if a[2] in ["r42","b0"]:Art.icon(u,b,a[2],Rect2(13,5,106,92))
+		if a[2] in ["r42","wood"]:Art.icon(u,b,a[2],Rect2(13,5,106,92))
 		else:u.pic(b,a[2],Rect2(22,12,86,79))
 		UI.label(u,b,a[0],Rect2(131,2,622,59),39,UI.INK,"marker","left")
 		UI.label(u,b,a[1],Rect2(131,55,631,40),27,TEAL,"body","left")

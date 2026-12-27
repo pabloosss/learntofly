@@ -1,12 +1,19 @@
 extends RefCounted
 
 ## Magazyn offline. Nie przyjmuje identyfikatorów instancji Steam.
-## Jeden wpis na rzadkość w każdej puli. Wagi podano w setnych procenta.
+## Jeden wpis na rzadkość w każdym zestawie. Wagi podano w setnych procenta.
 const RARITY=["Pospolity","Niepospolity","Rzadki","Epicki","Legendarny","Mityczny"]
 const COLORS=[Color("#a3abb4"),Color("#57c85b"),Color("#4a9eff"),Color("#b076f5"),Color("#ff962e"),Color("#f4474b")]
 const WEIGHTS=[5000,3000,1400,500,90,10]
+const STANDARD=["wood","silver","gold"]
+const SEASON="festive"
+const TYPES=["wood","silver","gold","festive"]
+const TITLES=["Drewniana","Srebrna","Złota","Sezonowa"]
+const SILVER=[3000,3400,2400,1000,180,20]
+const GOLD=[1500,2500,3500,2000,450,50]
 const EXTRA=[60,30,9,1]
 const BOXES=["Skrzynia farmera","Skrzynia piracka","Skrzynia Krakena","Skarb Faraona","Skrzynia tropikalna","Skrzynia arktyczna","Skrzynia kosmiczna","Skrzynia sezonowa"]
+const THEME=["Farma","Piraci","Kraken","Faraon","Tropiki","Arktyka","Kosmos","Sezon"]
 const BADGES=["spring","flag","fan","star","umbrella","polar","rocket","light"]
 const OUTFITS=[
 	"Farmer","Pilot","Złoty żniwiarz","Słoneczny kogut",
@@ -48,10 +55,12 @@ static func _add(id:String,k:int,title:String,art:String,description:String,rank
 		"desc":description,"rank":rank,"set_id":set_id,"stat":stat,"value":value}
 	groups[k].append(id)
 	if k==0:ranks[rank].append(id)
-	if k==2:groups[4].append(id)
+	if k==2 and set_id<8:groups[4].append(id)
 
 static func _init_catalog():
 	if not catalog.is_empty():return
+	for i in TYPES.size():
+		_add(TYPES[i],2,"Skrzynka "+TITLES[i].to_lower(),"crate","Jeden relikt i 1% szansy na dodatkowy strój. Otwierasz bez klucza.",0,i+8)
 	for i in 8:
 		_add("b"+str(i),2,BOXES[i],BADGES[i],"1 relikt i niezależna szansa 1% na strój. Otwierasz bez klucza.",0,i)
 		for j in 6:
@@ -80,17 +89,35 @@ static func info(id:String) -> Dictionary:
 	_init_catalog()
 	return catalog.get(id,{})
 
-static func pool(chest:String) -> Array:
+static func season_active() -> bool:
+	var utc=Time.get_date_dict_from_system(true)
+	return (utc.month==12 and utc.day>=24) or (utc.month==1 and utc.day<=6)
+
+static func sets_for(chest:String) -> Array:
+	if chest in STANDARD:return range(7)
+	if chest==SEASON:return [7]
 	var row=info(chest)
-	if row.get("kind")!="chest":return []
+	if row.get("kind")=="chest":return [row.set_id]
+	return []
+
+static func pool(chest:String) -> Array:
 	var list=[]
-	for rank in 6:list.append("r%d%d"%[row.set_id,rank])
-	for j in 4:list.append("s%02d"%(row.set_id*4+j))
+	for i in sets_for(chest):
+		for rank in 6:list.append("r%d%d"%[i,rank])
+		for j in 4:list.append("s%02d"%(i*4+j))
 	return list
 
-static func odds(i:int) -> String:
-	var w=WEIGHTS[i] if i<6 else EXTRA[i-6]
+static func weights(id:String) -> Array:
+	if id=="silver":return SILVER
+	if id in ["gold",SEASON]:return GOLD
+	return WEIGHTS
+
+static func odds(id:String,i:int) -> String:
+	var w=weights(id)[i] if i<6 else EXTRA[i-6]
 	return ("%.2f%%"%(w/100.0)).replace(".",",")
+
+static func bound(s:Dictionary,id:String) -> int:
+	return s.closet.bound.get(id,0)
 
 static func count(s:Dictionary,id:String) -> int:
 	if id=="heart":return s.hearts
@@ -105,15 +132,19 @@ static func available(s:Dictionary,id:String) -> int:
 static func seen(s:Dictionary,id:String):
 	s.closet.fresh.erase(id)
 
-static func grant(s:Dictionary,id:String,n:int=1,mark=true):
+static func grant(s:Dictionary,id:String,n:int=1,mark=true,personal=false):
 	if n<=0 or info(id).is_empty() or id=="heart":return
 	s.closet.stock[id]=count(s,id)+n
+	if personal:s.closet.bound[id]=bound(s,id)+n
 	if mark:
 		s.closet.fresh.erase(id)
 		s.closet.fresh.append(id)
 		s.closet.order.erase(id)
 		s.closet.order.append(id)
 	if info(id).kind=="chest":s.chests+=n
+
+static func reward(s:Dictionary,id:String):
+	grant(s,id,1,true,true)
 
 static func setup(s:Dictionary):
 	_init_catalog()
@@ -127,6 +158,8 @@ static func setup(s:Dictionary):
 			if not LEGACY[n] in s.closet.active:s.closet.active.append(LEGACY[n])
 		for n in s.skins:grant(s,"c"+str(n),1,false)
 		grant(s,"b0",remaining,false)
+	# Zapis v30 nie niósł informacji o pochodzeniu przedmiotów.
+	if not s.closet.has("bound"):s.closet.bound=s.closet.stock.duplicate()
 	# Licznik sumaryczny dla starej tabliczki warsztatu.
 	s.chests=0
 	for id in items(2):s.chests+=count(s,id)
@@ -159,6 +192,10 @@ static func toggle(s:Dictionary,id:String) -> String:
 	return ""
 
 static func _consume(s:Dictionary,id:String,n:int):
+	# W mieszanym stosie najpierw zużywamy sztuki przypisane do profilu.
+	var remaining=bound(s,id)-n
+	if remaining>0:s.closet.bound[id]=remaining
+	else:s.closet.bound.erase(id)
 	var left=count(s,id)-n
 	if left>0:s.closet.stock[id]=left
 	else:
@@ -180,13 +217,15 @@ static func _roll(weights:Array) -> int:
 static func unseal(s:Dictionary,id:String) -> Dictionary:
 	var choices=pool(id)
 	if choices.is_empty() or count(s,id)<=0:return {}
+	var personal=bound(s,id)>0
 	_consume(s,id,1)
 	s.opened+=1
-	var prizes=[choices[_roll(WEIGHTS)]]
+	var sets=sets_for(id).size()
+	var prizes=[choices[randi_range(0,sets-1)*10+_roll(weights(id))]]
 	var extra=_roll(EXTRA)
-	if extra>=0:prizes.append(choices[6+extra])
-	for prize in prizes:grant(s,prize)
-	return {"source":id,"prizes":prizes,"rank":info(prizes[0]).rank}
+	if extra>=0:prizes.append(choices[randi_range(0,sets-1)*10+6+extra])
+	for prize in prizes:grant(s,prize,1,true,personal)
+	return {"source":id,"prizes":prizes,"rank":info(prizes[0]).rank,"bound":personal}
 
 static func melt(s:Dictionary,picks:Dictionary) -> Dictionary:
 	var tier=-1
@@ -199,12 +238,13 @@ static func melt(s:Dictionary,picks:Dictionary) -> Dictionary:
 		tier=rank
 		total+=n
 	if total!=10:return {}
+	var personal=picks.keys().any(func(id):return bound(s,id)>0)
 	for id in picks:_consume(s,id,picks[id])
 	var prizes=[]
 	if randi_range(0,1)==1:
 		prizes.append(ranks[tier+1].pick_random())
-		grant(s,prizes[0])
-	return {"source":"forge","prizes":prizes,"rank":tier+1}
+		grant(s,prizes[0],1,true,personal)
+	return {"source":"forge","prizes":prizes,"rank":tier+1,"bound":personal}
 
 static func effects(active:Array,out:Dictionary):
 	for id in active:
@@ -227,25 +267,23 @@ static func extra_pay(s:Dictionary,r:Dictionary,active:Array) -> int:
 	return cash
 
 static func milestone(s:Dictionary,medals:int,challenges:int) -> int:
-	if s.badges.size()>medals:grant(s,"b3")
-	if s.trials.size()>challenges:grant(s,"b4")
+	if s.badges.size()>medals:reward(s,"silver")
+	if s.trials.size()>challenges:reward(s,"wood")
 	return int(s.badges.size()>medals)+int(s.trials.size()>challenges)
 
 static func event(s:Dictionary,key:String,tournament=false) -> bool:
 	# Bilety wyłącznie do lokalnych wydarzeń. Zewnętrzny grant obsługuje serwer.
 	if key.is_empty() or key in s.closet.awards:return false
 	s.closet.awards.append(key)
-	grant(s,"b6" if tournament else "b7")
+	reward(s,"gold" if tournament else (SEASON if season_active() else "silver"))
 	return true
 
-static func settle(s:Dictionary,r:Dictionary,rate:int) -> int:
+static func settle(s:Dictionary,r:Dictionary) -> int:
 	var before=s.chests
-	if r.get("airborne",r.duration)>0 and randi_range(1,100)<=rate:grant(s,"b5" if s.act==2 else "b0")
-	if r.boss:grant(s,"b2")
-	elif r.get("hits",0)>0:grant(s,"b1")
-	# Sezonowa dostawa w poniedziałek UTC lub po pierwszym kwalifikującym się locie w tygodniu.
+	if r.boss:reward(s,"gold")
+	elif r.get("hits",0)>0:reward(s,"silver")
 	if r.distance>=1000:event(s,"week-"+str(week()))
-	if r.get("new_record",false) and r.altitude>=1000:grant(s,"b6")
+	if r.get("new_record",false) and r.altitude>=1000:reward(s,"gold")
 	return s.chests-before
 
 static func week() -> int:

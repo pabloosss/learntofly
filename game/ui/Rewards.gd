@@ -153,7 +153,7 @@ func _coin(u,p,i,x,y,scale_factor=1.0):
 func _medal_info(u,p,i,pressed=false):
 	var m=Progression.MEDALS[i]
 	if pressed and u.progress.unlock_secret(u.s, i):
-		preload("res://progression/Loot.gd").grant(u.s,"b3")
+		preload("res://progression/Loot.gd").reward(u.s,"silver")
 		u.save_game()
 		u.go("medals",49)
 		u.sound("buy")

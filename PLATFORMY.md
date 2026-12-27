@@ -1,4 +1,4 @@
-# Steam i Google Play w wersji 30
+# Steam i Google Play w wersji 31
 
 Gra działa bez konta platformy. Wydanie Windows ma lokalną symulację zamówień. Pokazuje przykładowe ceny za 1, 5 i 10 skrzynek, a na potwierdzeniu zawsze **0,00 zł do zapłaty**. Nie wysyła żądań płatniczych. Zapis gry nie jest dowodem własności żadnego przedmiotu na platformie.
 
@@ -17,9 +17,17 @@ Gra działa bez konta platformy. Wydanie Windows ma lokalną symulację zamówie
 | ranking(act, scope, period) | Wyniki malejąco dla global, friends lub weekly. Okres tygodniowy jest numerem tygodnia od poniedziałku UTC. Wynik dotyczy jednego aktu |
 | submit_run(act, summary) | Przekazuje wynik do weryfikacji. Przed przyjęciem wyniku rankingowego serwer musi potwierdzić sesję i przebieg lotu |
 | official_match() | Potwierdzony tryb turniejowy wyłącza efekty reliktów i premie pieniężne. Metoda participation_ticket() zwraca jednorazowy identyfikator pamiątki lokalnej |
-| replace_inventory(account, revision, rows, equipped_ids) | Dostawca przekazuje pełną, potwierdzoną migawkę do Services. Wiersz zawiera instance, def, quantity, tradable i marketable. Znika każda brakująca instancja, również z listy aktywnych |
+| replace_inventory(account, revision, rows, equipped_ids) | Dostawca przekazuje pełną, potwierdzoną migawkę do Services. Wiersz zawiera instance, def, quantity, source, bound, tradable i marketable. Znika każda brakująca instancja, również z listy aktywnych |
 | item_action(action, instance, revision) | Obsługuje market, list, trade, equip, remove i open po ponownym sprawdzeniu uprawnień |
 | request_smelting(selected, revision) | Słownik instancji i liczby kopii. Serwer sprawdza skład, wykonuje losowanie i rozlicza operację |
+
+## Skrzynki w wersji 31
+
+Identyfikator produktu łączy prefiks coop, typ wood, silver lub gold oraz liczbę sztuk 1, 5 lub 10. Przykładowo **coop.silver.5** oznacza pięć srebrnych skrzynek. Symulacja podaje cenę w groszach i wersję szans 2. Skrzynki sezonowe nie mają produktu w sklepie.
+
+Dla przyszłego ekwipunku platformy serwer musi potwierdzić źródło, brak przypisania do profilu i właściwe uprawnienie do sprzedaży lub wymiany. Adapter dopuszcza źródła playtime, purchase, unseal, forge, trade oraz market. Pomija uprawnienia handlowe przy nieznanym źródle albo braku jawnego bound=false. Serwer przy otwarciu przenosi przypisanie na relikt i ewentualny strój, a przy przetapianiu na wynik, jeśli dowolny składnik był przypisany. Nagrody za bossów i zadania zawsze mają bound=true. Osobne instancje przechowują kopie o różnych ograniczeniach.
+
+Przy włączeniu handlu serwer musi mierzyć aktywność na koncie i rozliczać każdy próg najwyżej raz na dobę UTC dla pary konto–próg. Lokalny zegar i zapis służą wyłącznie do gry offline. Zakupy wymagają niezależnego rozliczenia po potwierdzeniu płatności.
 
 ## Przed podłączeniem produkcji
 

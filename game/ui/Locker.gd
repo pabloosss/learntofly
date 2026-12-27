@@ -70,6 +70,7 @@ func setup(game,section:int):
 	grid.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(grid)
 	note=UI.panel(self,Rect2(1004,119,570,749),UI.PAPER,20,6,9)
+	if tab==2 and u.s.chests>0:mode=1
 	if tab==0 and Loot.items(0).any(func(id):return Loot.count(u.s,id)>0):mode=1
 	_reset()
 
@@ -138,7 +139,9 @@ func _list():
 		var item=Loot.info(id)
 		if tab==5 and (item.rank==5 or Loot.available(u.s,id)<1 or (rank>=0 and rank!=item.rank)):continue
 		if tab in [2,4]:
-			if tier>=0 and int(item.set_id==7)!=tier:continue
+			if tab==2 and Loot.count(u.s,id)==0:
+				if id not in Loot.TYPES or (id==Loot.SEASON and not Loot.season_active()):continue
+			if tier>=0 and int(item.set_id in [7,11])!=tier:continue
 		elif tier>=0 and item.rank!=tier:continue
 		if tab==4:
 			var n=_amount(id)
@@ -211,7 +214,7 @@ func _tile(id,k):
 		var flag=UI.panel(b,Rect2(6,7,82,33),UI.HONEY if title=="NOWE" else MINT,7,2,1)
 		flag.rotation=-.046
 		UI.label(u,flag,title,Rect2(3,0,76,33),22)
-	UI.label(u,b,item.name,Rect2(10,130,206,38),29)
+	UI.label(u,b,Loot.THEME[item.set_id] if tab==4 else item.name,Rect2(10,130,206,38),29)
 	b.tooltip_text=item.name+"   •   "+item.desc
 
 func _choose(id):
@@ -258,9 +261,10 @@ func _details():
 	var caption="Sztuk  %d"%owned if owned else "Podgląd"
 	if tab==4:caption="Zebrano  %d / %d"%[_amount(selected),Loot.pool(selected).size()]
 	UI.label(u,mat,caption,Rect2(329,8,190,43),26,DARK,"body","right")
-	UI.label(u,note,item.name,Rect2(24,286,522,67),45,UI.INK,"marker")
+	UI.label(u,note,Loot.THEME[item.set_id] if tab==4 else item.name,Rect2(24,286,522,67),45,UI.INK,"marker")
 	var desc=item.desc
-	if tab==4:desc="Wybierz skrzynię, aby sprawdzić zawartość i szanse."
+	if tab==4:desc="Zestaw ze skrzynki sezonowej." if item.set_id==7 else "Ten zestaw znajdziesz w skrzynkach drewnianych, srebrnych i złotych."
+	elif Loot.bound(u.s,selected)>0:desc+="\nNiehandlowe   ×%d"%Loot.bound(u.s,selected)
 	u.txt(note,desc,Rect2(29,354,512,81),26,"body",TEAL,"center")
 	if tab==0:
 		UI.label(u,note,"Aktywne relikty   %d / 5   •   Kliknij, aby zdjąć"%u.s.closet.active.size(),Rect2(25,440,520,39),26)
@@ -281,7 +285,7 @@ func _details():
 			var icon=Art.icon(u,note,id,Rect2(37+j%5*101,436+floori(j/5.0)*70,90,64))
 			if not Loot.count(u.s,id):icon.modulate.a=.33
 	else:
-		var hint=Loot.BOXES[item.set_id] if item.set_id>=0 else "Klasyczne kolory koguta"
+		var hint="Kolekcja   •   "+Loot.THEME[item.set_id] if item.set_id in range(8) else "Klasyczne kolory koguta"
 		if tab==2:hint="Możesz otworzyć skrzynię teraz lub zachować na później."
 		if tab==3:hint="Przedmiot specjalny"
 		UI.label(u,note,hint,Rect2(31,467,508,62),26,DARK)
@@ -289,8 +293,10 @@ func _details():
 	elif tab in [0,1] and owned:
 		UI.button(u,note,Rect2(30,592,510,71),_toggle.bind(selected),"Zdejmij" if worn else "Załóż",38,MINT if not worn else UI.HONEY)
 	elif tab in [2,4] or (tab in [0,1] and item.set_id>=0):
-		var box=selected if tab in [2,4] else Loot.items(4)[item.set_id]
-		UI.button(u,note,Rect2(30,592,510,71),u.offer.bind(box,false),"Otwórz • zobacz szanse" if tab==2 and owned else "Zawartość i szanse",35,UI.HONEY)
+		var box=selected if tab==2 else (Loot.SEASON if item.set_id==7 else "wood")
+		var title="Otwórz • zobacz szanse" if tab==2 and owned else "Zawartość i szanse"
+		if tab!=2 and box=="wood":title="Szanse w drewnianej skrzynce"
+		UI.button(u,note,Rect2(30,592,510,71),u.offer.bind(box,false,0 if tab==2 else item.set_id),title,35,UI.HONEY)
 	else:UI.label(u,note,"Kolekcja osobista",Rect2(30,592,510,71),32,TEAL)
 	if tab==4 or tab==2:UI.button(u,note,Rect2(30,682,220,48),u.go.bind("shop"),"Sklep",26)
 	else:UI.label(u,note,"Egzemplarz lokalny" if owned else "Brak w szafce",Rect2(25,680,222,48),24,TEAL)
@@ -356,7 +362,8 @@ func _confirm():
 	UI.label(u,p,"Przetopić 10 reliktów?",Rect2(30,26,630,74),50,DARK,"marker")
 	UI.label(u,p,"50% szans na jeden relikt • "+Loot.RARITY[_rank()+1],Rect2(26,118,638,48),33,TEAL)
 	UI.label(u,p,"50% szans na porażkę. Wszystkie 10 sztuk przepadnie.",Rect2(26,177,638,48),29,Color("#992827"))
-	UI.label(u,p,"Tej operacji nie można cofnąć.",Rect2(26,225,638,44),27,DARK)
+	var bound=picks.keys().any(func(id):return Loot.bound(u.s,id)>0)
+	UI.label(u,p,"Wynik również będzie niehandlowy." if bound else "Tej operacji nie można cofnąć.",Rect2(26,225,638,44),27,DARK)
 	UI.button(u,p,Rect2(34,292,289,72),_close,"Anuluj",36)
 	UI.button(u,p,Rect2(363,292,289,72),_commit,"Przetop 10",36,Color("#ff9769"))
 

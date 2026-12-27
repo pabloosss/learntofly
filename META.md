@@ -14,31 +14,35 @@ Poziom postaci wynosi `1 + floor(√(EXP / 75))`. Pierwszy awans następuje przy
 
 ## Skrzynki i kolekcja
 
-W **Kurniku** otwórz **Ekwipunek**. Oba akty używają jednej szafki w ramach danego zapisu. Każda z ośmiu kolekcji ma sześć własnych reliktów i cztery stroje. W garderobie przymierzysz też niezdobyte stroje. Skórki nie zmieniają osiągów. Dawne kolory upierzenia pozostają osobno. Stare skrzynki stają się skrzyniami farmera, a dotychczasowe relikty automatycznie zajmują miejsca przy pierwszym wczytaniu.
+W ramach jednego zapisu oba akty dzielą szafkę i dzienny licznik. Progi to **30, 60, 90, 120 i 180 minut** aktywnej gry. Licznik zeruje się o północy UTC. [DailyDrops.gd](game/progression/DailyDrops.gd) liczy czas od startu i ostatniego sterowania w locie, maksymalnie przez 12 sekund bez nowej akcji. W warsztacie liczą się odcinki pomiędzy kliknięciami oddalonymi o najwyżej 12 sekund. Pauza, nieaktywne okno, sklep, menu i lokalny pojedynek nie dają postępów. Gra przyznaje zamkniętą skrzynkę automatycznie, również w powietrzu.
 
-| Kolekcja | Jak zdobyć skrzynkę w kampanii |
-| --- | --- |
-| Farmer | 2% po aktywnym locie w Akcie I |
-| Piraci | Rozbicie nowego celu na trasie lub wykonanie kontraktu |
-| Kraken | Udane polowanie na bossa w Akcie II |
-| Faraon | Nowy medal. Kilka medali w jednym locie daje jedną skrzynkę |
-| Tropiki | Jedno lub więcej nowych wyzwań w locie |
-| Arktyka | 2% po aktywnym locie w Akcie II lub rozliczenie zadań dziennych |
-| Kosmos | Rekord dystansu w locie na wysokości co najmniej 1000 m. Przewidziano też nagrodę za potwierdzony udział w turnieju |
-| Sezonowa | Pierwszy lot na co najmniej 1000 m w tygodniu. Tydzień zaczyna się w poniedziałek o północy UTC |
+| Skrzynka | Szansa za czas gry | 1 szt. | 5 szt. | 10 szt. |
+| --- | ---: | ---: | ---: | ---: |
+| Drewniana | 60% | 1,99 zł | 9,95 zł | 19,90 zł |
+| Srebrna | 30% | 3,99 zł | 19,95 zł | 39,90 zł |
+| Złota | 10% | 7,99 zł | 39,95 zł | 79,90 zł |
+
+Zakupy są symulowane. Do zapłaty jest zawsze **0,00 zł**. Zakupy oraz poniższe nagrody dodatkowe nie zużywają pięciu dziennych miejsc.
+
+- **Drewniana** za nowe wyzwanie lub rozliczenie zadania dziennego.
+- **Srebrna** za medal, trafienie w cel na trasie, kontrakt lub pierwszy lot na co najmniej 1 km w tygodniu.
+- **Złota** za udane polowanie na bossa, rekord dystansu przy wysokości co najmniej 1000 m lub potwierdzony udział w turnieju.
+- **Sezonowa** w trakcie „Zimowej poczty” od 24 grudnia do 6 stycznia włącznie zastępuje cotygodniową srebrną za lot na 1 km. Tydzień zaczyna się w poniedziałek o północy UTC. Zachowaną skrzynkę można otworzyć później.
 
 ### Szanse na jedno otwarcie
 
-Zawsze dostajesz jeden relikt. Drugie, niezależne losowanie daje dodatkową skórkę w 1% otwarć. Każdy wiersz odpowiada jednemu przedmiotowi danej kategorii w wybranej kolekcji. Możesz dostać duplikat. Cena pakietu nie wpływa na szanse.
+Każde otwarcie bez klucza daje jeden relikt. Osobne losowanie daje dodatkowy strój w 1% otwarć. W zwykłych skrzynkach każdy stopień rzadkości ma siedem równie prawdopodobnych przedmiotów z różnych kolekcji. Szansę z tabeli dzielimy wtedy przez siedem. Sezonowa zawiera tylko kolekcję wydarzenia. Skrzynki zgromadzone w wersji 30 zachowują własne kolekcje i pierwotne szanse, takie jak w drewnianej. Strój nie zmienia osiągów. Spacja lub przycisk **Pomiń** skraca animację, wynik jest już zapisany.
 
-| Rzadkość | Relikt | Strój |
-| --- | ---: | ---: |
-| Pospolity | 50% | — |
-| Niepospolity | 30% | — |
-| Rzadki | 14% | 0,60% |
-| Epicki | 5% | 0,30% |
-| Legendarny | 0,90% | 0,09% |
-| Mityczny | 0,10% | 0,01% |
+| Rzadkość | Drewniana | Srebrna | Złota i sezonowa | Dodatkowy strój w każdej |
+| --- | ---: | ---: | ---: | ---: |
+| Pospolity | 50% | 30% | 15% | — |
+| Niepospolity | 30% | 34% | 25% | — |
+| Rzadki | 14% | 24% | 35% | 0,60% |
+| Epicki | 5% | 10% | 20% | 0,30% |
+| Legendarny | 0,90% | 1,80% | 4,50% | 0,09% |
+| Mityczny | 0,10% | 0,20% | 0,50% | 0,01% |
+
+Nagrody dodatkowe i ich zawartość są przypisane do profilu, podobnie jak dotychczasowe przedmioty bez informacji o pochodzeniu. Gra zużywa przypisane sztuki w pierwszej kolejności. Jeśli do pieca trafi choć jedna taka sztuka, wynik również będzie przypisany. Cały lokalny ekwipunek pozostaje poza obrotem Steam.
 
 ### Pięć miejsc i piec
 

@@ -101,6 +101,15 @@ static func valid(data) -> bool:
 			if not bag.get(key) is Array:return false
 			for id in bag[key]:
 				if not id is String:return false
+		if bag.has("bound"):
+			if not bag.bound is Dictionary:return false
+			for id in bag.bound:
+				if not bag.bound[id] is int or bag.bound[id]<1 or bag.bound[id]>bag.stock.get(id,0):return false
+		if bag.has("drops"):
+			if not bag.drops is Dictionary:return false
+			for key in ["day","ms","taken"]:
+				if not bag.drops.get(key) is int or bag.drops[key]<0:return false
+			if bag.drops.taken>5 or bag.drops.ms>10800000:return false
 		if not bag.get("records") is Dictionary:return false
 		for row in bag.records.values():
 			if not row is Dictionary or not _number(row.get("distance")) or not row.get("gear") is Array:return false
