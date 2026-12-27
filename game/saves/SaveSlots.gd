@@ -108,6 +108,15 @@ static func valid(data) -> bool:
 			if not bag.bound is Dictionary:return false
 			for id in bag.bound:
 				if not bag.bound[id] is int or bag.bound[id]<1 or bag.bound[id]>bag.stock.get(id,0):return false
+		if bag.has("history"):
+			var loot=preload("res://progression/Loot.gd")
+			if not bag.history is Array or bag.history.size()>loot.RECENT:return false
+			for opening in bag.history:
+				if not opening is Dictionary or opening.get("source") not in loot.items(2):return false
+				if not opening.get("prizes") is Array or opening.prizes.size() not in [1,2]:return false
+				if opening.prizes[0] not in loot.items(0):return false
+				if opening.prizes.size()==2 and opening.prizes[1] not in loot.items(1):return false
+				if not opening.get("new_items") is Array or not opening.get("bound") is bool:return false
 		if bag.has("drops"):
 			if not bag.drops is Dictionary:return false
 			for key in ["day","ms","taken"]:

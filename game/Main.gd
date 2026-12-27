@@ -61,11 +61,12 @@ var arrival_note=""
 const Loot=preload("res://progression/Loot.gd")
 const Hub=preload("res://ui/Coop.gd")
 const Locker=preload("res://ui/Locker.gd")
+const Cargo=preload("res://ui/Cargo.gd")
 const Store=preload("res://ui/Store.gd")
 const Reveal=preload("res://ui/Reveal.gd")
 const Club=preload("res://ui/Club.gd")
 const Markers=preload("res://ui/RecordMarkers.gd")
-const HUB_PAGES=["hub","locker","shop","market","offer","prize","club"]
+const HUB_PAGES=["hub","locker","cargo","shop","market","offer","prize","club"]
 var drops=preload("res://progression/DailyDrops.gd").new()
 const DropToast=preload("res://ui/DropToast.gd")
 var platform=preload("res://platform/Services.gd").new()
@@ -80,6 +81,8 @@ var trade_id=""
 var trade_instance=""
 var remote_box=""
 var outcome={}
+var cargo_choice=""
+var stock_before_flight={}
 var saving=true
 var load_issue=false
 
@@ -177,6 +180,7 @@ func _load_slot(index:int) -> bool:
 	if save_slot>=0 and drops.checkpoint>0 and not save_game():return false
 	drops.checkpoint=0
 	save_slot=index
+	cargo_choice=""
 	pilot_day=""
 	load_issue=slot.get("backup",false)
 	s=SaveSlots.initial()
@@ -325,6 +329,7 @@ func after_results():
 	go("ending" if s.epilogue else "work")
 
 func drop_notice(id:String,total:int):
+	if is_instance_valid(barn_scene):barn_scene.refresh_crate(self)
 	var message=DropToast.new()
 	add_child(message)
 	message.show_drop(self,id,total)
@@ -416,8 +421,35 @@ func melt(picks:Dictionary):
 	outcome=prize
 	_navigate("prize",0)
 
+func repeat_box():
+	if page!="prize" or outcome.source=="forge" or Loot.count(s,outcome.source)<1:return
+	offer(outcome.source,false,offer_set)
+
+func wear_prize(id:String) -> bool:
+	if page!="prize" or id not in outcome.prizes or Loot.equipped(s,id):return false
+	var previous=s.duplicate(true)
+	var error=Loot.toggle(s,id)
+	if error:
+		note(error)
+		return false
+	if not save_game():
+		s=previous
+		return false
+	sound("buy")
+	return true
+
+func open_flight_boxes():
+	if page!="results" or result.get("box_drops",{}).is_empty() or s.epilogue:return
+	hub_origin="results"
+	trail.clear()
+	cargo_choice=Loot.preferred_box(s,result.box_drops)
+	go("cargo")
+
 func finish_prize():
-	go("locker",5 if outcome.source=="forge" else 2)
+	if outcome.source=="forge":go("locker",5)
+	else:
+		cargo_choice=outcome.source if Loot.count(s,outcome.source)>0 else Loot.preferred_box(s)
+		go("cargo")
 
 func _push(screen,arg):
 	if screen!=page and page in HUB_PAGES and page not in ["offer","prize"]:
@@ -435,6 +467,7 @@ func go(screen,arg=0):
 		trail.clear()
 		sub_from_hub=false
 	if page in ["title","work"] and screen in HUB_PAGES:
+		if screen=="cargo":cargo_choice=Loot.preferred_box(s)
 		hub_origin=page
 		trail.clear()
 	if page=="player" and screen=="locker":trail=[["player",0]]
@@ -489,16 +522,17 @@ func _navigate(screen,arg):
 			var title=FarmTitle.new()
 			FarmUI.mount(self,title)
 			title.setup(self,default_slot>=0)
-		"hub","locker","shop","offer","market","prize","club":
+		"hub","locker","cargo","shop","offer","market","prize","club":
 			var panel
 			match page:
 				"hub":panel=Hub.new()
 				"locker":panel=Locker.new()
+				"cargo":panel=Cargo.new()
 				"club":panel=Club.new()
 				"prize":panel=Reveal.new()
 				_:panel=Store.new()
 			FarmUI.mount(self,panel)
-			if page in ["hub","shop","offer","market","prize"]:
+			if page in ["hub","cargo","shop","offer","market","prize"]:
 				var room=preload("res://ui/BarnArt.gd").new()
 				room._polar=s.act==2
 				room.size=panel.size
@@ -593,6 +627,9 @@ func _remember(r):
 	platform.submit(s.act,row)
 
 func _launch():
+	# Różnica obejmuje skrzynki z lotu i z rozliczenia. Podgląd wyników
+	# oraz powrót z ładowni nigdy ponownie nie przyznają nagrody.
+	stock_before_flight=s.closet.stock.duplicate()
 	drops.active()
 	platform.begin_flight()
 	var mods=meta.effects(self,platform.official())
@@ -692,6 +729,12 @@ func _finish_arrival():
 	if arrival_note!="":note(arrival_note)
 	arrival_note=""
 
+func _flight_boxes(r:Dictionary):
+	r.box_drops={}
+	for id in Loot.items(2):
+		var gained=Loot.count(s,id)-stock_before_flight.get(id,0)
+		if gained>0:r.box_drops[id]=gained
+
 func _land(show_arrival=false):
 	var r=sim.results()
 	r.day=progress.day(s)
@@ -711,6 +754,7 @@ func _land(show_arrival=false):
 			var medals=s.badges.size()
 			progress.mode_award(s,r)
 			Loot.milestone(s,medals,s.trials.size())
+		_flight_boxes(r)
 		save_game()
 		go("results")
 		return
@@ -741,6 +785,7 @@ func _land(show_arrival=false):
 	if platform.official():
 		var ticket=platform.participation_ticket()
 		if ticket and Loot.event(s,"tournament-"+ticket,true):extra+="   •   Złota skrzynka za udział"
+	_flight_boxes(r)
 	_remember(r)
 	platform.end_flight()
 	r.cash+=s.cash-before
@@ -792,7 +837,7 @@ func _unhandled_key_input(ev):
 					else:_story_next()
 				"intro":_story_next()
 				"acts","medals","challenges","bonus","player":leave_sheet()
-				"hub","shop","locker","offer","market","club":hub_back()
+				"hub","shop","locker","cargo","offer","market","club":hub_back()
 				"prize":finish_prize()
 				"base":go("acts")
 				"research":open_tree(arg_now,study_index)

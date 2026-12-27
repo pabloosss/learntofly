@@ -1,152 +1,228 @@
 extends Control
 
-## Wynik w zapisie poprzedza animację, więc Esc nie pozwala powtórzyć losowania.
+## Gra przyznała już przedmiot i zapisała ekwipunek. Taśma korzysta
+## z własnego generatora wyłącznie do narysowania sąsiadujących kart.
 const UI=preload("res://ui/FarmUI.gd")
 const Art=preload("res://ui/TreasureArt.gd")
 const Bird=preload("res://render/Costumes.gd")
 const Loot=preload("res://progression/Loot.gd")
 const STEEL=Color("#58718a")
 const INK=UI.INK
+const SKY=Color("#174657")
+const MINT=Color("#83ebba")
+const COPPER=Color("#c76232")
+const BRASS=Color("#ffb638")
+const STRIDE=236.
+const STOP=23
+const WINDUP=.46
+const ROLL_SECONDS=3.68
+const WINDOW=Rect2(114,213,1372,322)
+
 var u
 var furnace=false
 var loss=false
+var bonus=false
 var tone:Color
-var t=0.0
+var t=0.
 var result:Dictionary
 var before
 var after
-var prizes
+var prizes:Control
 var fired=false
 
-const STRIDE=204.0
-const STOP=26
-const ROLL_SECONDS=3.45
 var reel:Control
 var strip:Control
-var winner:Panel
-var roll_time=0.0
+var machine:Control
+var pin:Control
+var cards:Array[Panel]=[]
+var roll_time=0.
+var offset=4.
 var last_notch=4
-var last_sound=-1.0
+var last_sound=-1.
+var reveal_time=0.
+var shown_hint=false
 
-func setup(game,section:int):
+func setup(game,_section:int):
 	u=game
 	result=u.outcome
 	furnace=result.source=="forge"
 	loss=result.prizes.is_empty()
+	bonus=result.prizes.size()>1
 	var tier=result.rank
-	if result.prizes.size()>1:tier=maxi(tier,Loot.info(result.prizes[1]).rank)
+	if bonus:tier=maxi(tier,Loot.info(result.prizes[1]).rank)
 	tone=Color("#ff692e") if loss else Loot.COLORS[tier]
-	before=Bird.preview(u,self,Rect2(125,238,371,419),u.platform.visual(u.s),"forge" if furnace else "reel")
-	after=Bird.preview(u,self,Rect2(125,238,371,419),u.platform.visual(u.s),"soot" if loss else ("bonus" if result.prizes.size()>1 else "wow" if tier>=3 else "happy"))
-	after.hide()
-	prizes=Control.new()
-	prizes.size=size
-	prizes.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	prizes.pivot_offset=Vector2(812,452)
-	add_child(prizes)
-	prizes.hide()
-	var title="Piec dał czadu!" if loss else ("Udany przetop!" if furnace else "Strój w bonusie!" if result.prizes.size()>1 else "Nowy łup!")
-	var header=UI.label(u,prizes,title,Rect2(174,35,1250,136),89,UI.HONEY,"marker")
-	header.add_theme_constant_override("outline_size",13)
-	header.add_theme_color_override("font_outline_color",INK)
-	if loss:
-		var p=UI.panel(prizes,Rect2(951,294,541,269))
-		p.rotation_degrees=3
-		UI.label(u,p,"Tylko pióra ocalały.",Rect2(17,24,507,92),47,INK,"marker")
-		u.txt(p,"Piec pochłonął 10 reliktów. Tym razem nie powstał nowy przedmiot.",Rect2(39,112,463,114),30,"body",INK,"center")
-	for i in result.prizes.size():
-		var id=result.prizes[i]
-		var item=Loot.info(id)
-		var x=808 if result.prizes.size()==1 else 502+i*486
-		var p=UI.panel(prizes,Rect2(x,198,462,449),UI.PAPER,20,6,9)
-		p.rotation_degrees=-2 if i==0 else 3
-		var band=UI.panel(p,Rect2(33,16,396,54),Loot.COLORS[item.rank],12,4,0)
-		UI.label(u,band,Loot.RARITY[item.rank],Rect2(0,0,396,54),31)
-		Art.icon(u,p,id,Rect2(87,78,288,207))
-		UI.label(u,p,item.name,Rect2(22,291,418,63),42,INK,"marker")
-		u.txt(p,item.desc,Rect2(29,354,404,76),27,"body",INK,"center")
-	UI.button(u,prizes,Rect2(532,748,327,81),u.finish_prize,"Wróć do pieca" if furnace else "Moje skrzynki",35,UI.PAPER)
-	UI.button(u,prizes,Rect2(889,748,327,81),u.go.bind("locker",1 if result.prizes.size()>1 else 0),"Garderoba" if result.prizes.size()>1 else "Relikty",36,UI.HONEY)
-	if not furnace and u.s.motion:_make_reel()
 	if not u.s.motion:
-		t=2.2
+		t=3.1
 		_pop()
 		set_process(false)
+		return
+	if furnace:
+		before=Bird.preview(u,self,Rect2(125,238,371,419),u.platform.visual(u.s),"forge")
+	else:_make_reel()
 
-# Nagroda już należy do gracza. Sąsiednie karty są wyłącznie dekoracją.
+func _layer(parent:Control)->Control:
+	var node=Control.new()
+	node.size=size
+	node.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(node)
+	return node
+
+func _title(parent:Control,caption:String):
+	# Skrzydełka tabliczki są wykonane z malowanej blachy.
+	var sign=_layer(parent)
+	sign.draw.connect(func():
+		for side in [-1,1]:
+			sign.draw_set_transform(Vector2(800,91),0,Vector2(side,1))
+			for j in 3:
+				var p=Vector2(302,2+j*22)
+				var n=Vector2(467-j*31,j*15-53)
+				var shape=PackedVector2Array([p-Vector2(10,31),n,n+Vector2(-12,33),p+Vector2(12,1),p-Vector2(10,31)])
+				sign.draw_colored_polygon(shape,UI.LIGHT if j==0 else Color("#ffce64"))
+				sign.draw_polyline(shape,INK,7,true)
+		sign.draw_set_transform(Vector2.ZERO)
+	)
+	var plaque=UI.panel(sign,Rect2(459,34,682,114),SKY,25,7,9)
+	plaque.add_theme_stylebox_override("panel",UI.plate(SKY,25,7,9,INK))
+	plaque.draw.connect(func():
+		plaque.draw_style_box(UI.plate(Color.TRANSPARENT,16,3,0,BRASS),Rect2(11,11,660,92))
+		for x in [32,650]:_rivet(plaque,Vector2(x,57),10)
+	)
+	var head=UI.label(u,plaque,caption,Rect2(49,2,584,110),68,UI.HONEY,"marker")
+	head.add_theme_constant_override("outline_size",6)
+	head.add_theme_color_override("font_outline_color",INK)
+
+static func _rivet(c,p,r):
+	c.draw_circle(p,r+3,INK,true,-1,true)
+	c.draw_circle(p,r,BRASS,true,-1,true)
+	c.draw_line(p-Vector2(.44,.44)*r,p+Vector2(.44,.44)*r,INK,3,true)
+
 func _make_reel():
 	var rng=RandomNumberGenerator.new()
 	rng.randomize()
 	var sets=Loot.sets_for(result.source)
 	var weights=PackedFloat32Array(Loot.weights(result.source))
-	before.position=Vector2(309,552)
-	before.size=Vector2(243,296)
-	reel=Control.new()
-	reel.size=size
-	reel.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	add_child(reel)
-	var title=UI.label(u,reel,Loot.info(result.source).name,Rect2(115,38,1370,119),78,UI.HONEY,"marker")
-	title.add_theme_constant_override("outline_size",11)
-	title.add_theme_color_override("font_outline_color",INK)
-	var frame=UI.panel(reel,Rect2(58,180,1484,351),Color("#c86834"),24,8,10)
-	for x in [22,1462]:
-		for y in [23,327]:
-			var bolt=UI.panel(frame,Rect2(x-8,y-8,16,16),UI.HONEY,8,3,0)
-			bolt.rotation=.32
-	var slot_view=UI.panel(frame,Rect2(37,25,1410,301),INK,9,0,0)
-	slot_view.clip_contents=true
-	strip=Control.new()
-	strip.size=Vector2((STOP+5)*STRIDE,301)
-	strip.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	slot_view.add_child(strip)
+	reel=_layer(self)
+	_title(reel,Loot.info(result.source).name)
+	machine=_layer(reel)
+	machine.draw.connect(_conveyor)
+	var slot=UI.panel(reel,WINDOW,INK,8,0,0)
+	slot.clip_contents=true
+	strip=_layer(slot)
+	strip.size=Vector2((STOP+5)*STRIDE,WINDOW.size.y)
 	for k in STOP+5:
 		var id=result.prizes[0]
 		if k!=STOP:
 			var collection=sets[rng.randi_range(0,sets.size()-1)]
 			id="r%d%d"%[collection,rng.rand_weighted(weights)]
-		var item=Loot.info(id)
-		var ink=Loot.COLORS[item.rank]
-		var card=UI.panel(strip,Rect2(5+k*STRIDE,12,194,277),ink.lerp(UI.PAPER,.83),14,5,0)
-		card.add_theme_stylebox_override("panel",UI.plate(ink.lerp(UI.PAPER,.83),14,5,0,ink))
-		Art.icon(u,card,id,Rect2(15,21,164,151))
-		UI.label(u,card,item.name,Rect2(7,171,180,49),27,INK)
-		var band=UI.panel(card,Rect2(6,221,182,50),ink,10,0,0)
-		UI.label(u,band,Loot.RARITY[item.rank],Rect2(4,0,174,49),24,INK if ink.get_luminance()>.33 else UI.LIGHT)
-		if k==STOP:winner=card
-	var pin=Control.new()
-	pin.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	reel.add_child(pin)
-	pin.draw.connect(_pointer.bind(pin))
-	UI.button(u,reel,Rect2(1027,682,349,83),_skip,"Pomiń   [Spacja]",36,UI.HONEY)
-	_advance(0.0)
+		_card(id,k)
+	pin=_layer(reel)
+	pin.draw.connect(_pointer)
+	before=Bird.preview(u,reel,Rect2(180,566,325,313),u.platform.visual(u.s),"reel")
+	var hint=UI.label(u,reel,"1 relikt  •  1% szansy na dodatkowy strój",Rect2(921,623,561,66),32,UI.LIGHT)
+	hint.add_theme_constant_override("outline_size",7)
+	hint.add_theme_color_override("font_outline_color",INK)
+	UI.button(u,reel,Rect2(1002,710,400,92),_skip,"Pomiń   [Spacja]",38,UI.HONEY)
+	_advance(0.)
 
-func _pointer(pin):
+func _card(id:String,k:int):
+	var item=Loot.info(id)
+	var ink=Loot.COLORS[item.rank]
+	var card=UI.panel(strip,Rect2(7+k*STRIDE,20,222,282),ink.lerp(UI.PAPER,.85),14,5,0)
+	card.add_theme_stylebox_override("panel",UI.plate(ink.lerp(UI.PAPER,.87),14,5,0,ink))
+	var top=UI.panel(card,Rect2(8,8,206,49),ink,8,0,0)
+	UI.label(u,top,Loot.RARITY[item.rank],Rect2(1,-1,204,49),26,INK)
+	Art.icon(u,card,id,Rect2(21,62,180,145))
+	var band=UI.panel(card,Rect2(8,212,206,62),INK,9,0,0)
+	UI.label(u,band,item.name,Rect2(3,0,200,60),29,UI.LIGHT)
+	cards.append(card)
+
+func _conveyor():
+	var c=machine
+	var open=smoothstep(.08,WINDUP,roll_time)
+	# Bęben i napęd obracają się o kąt wynikający z drogi taśmy.
+	c.draw_style_box(UI.plate(COPPER,42,8,10),Rect2(24,166,1552,413))
+	c.draw_style_box(UI.plate(Color("#f79a49"),34,4,0),Rect2(35,178,1530,384))
+	c.draw_style_box(UI.plate(Color("#253448"),18,6,0),Rect2(99,191,1402,365))
 	for side in [-1,1]:
-		var origin=Vector2(800,355+side*167)
-		var shape=PackedVector2Array([origin+Vector2(-28,17*side),origin+Vector2(28,17*side),
-			origin+Vector2(26,-9*side),origin-Vector2(0,47*side),origin+Vector2(-26,-9*side)])
-		pin.draw_colored_polygon(shape,UI.HONEY)
-		shape.append(shape[0])
-		pin.draw_polyline(shape,INK,6,true)
-		pin.draw_circle(origin,8,INK,true,-1,true)
+		var x=800+side*729
+		for y in [209,539]:_rivet(c,Vector2(x,y),13)
+		for y in [276,374,472]:
+			var p=Vector2(x,y)
+			c.draw_circle(p,41,INK,true,-1,true)
+			c.draw_circle(p,35,STEEL,true,-1,true)
+			c.draw_circle(p,24,INK,true,-1,true)
+			for i in 6:
+				var spoke=Vector2.from_angle(offset*2.7+TAU*i/6.)
+				c.draw_line(p+spoke*15,p+spoke*33,Color("#abd4df"),8,true)
+			_rivet(c,p,11)
+	# Nacięcia w obu prowadnicach poruszają się razem z kartami.
+	for j in 25:
+		var x=126+j*59-fposmod(offset*STRIDE,59.)
+		if x<115 or x>1482:continue
+		for y in [202,546]:c.draw_line(Vector2(x,y),Vector2(x+10,y),STEEL,6,true)
+	var wobble=sin(roll_time*39.)*6.*(1.-open)
+	var bounce=sin(PI*open)
+	var hood=Rect2(515+wobble,592-27*bounce,356,264)
+	if open>.1:
+		for i in 9:
+			var a=fposmod(i*.61+roll_time*1.35,1.)
+			var p=Vector2(693+sin(7.*i)*119.*a,714.-a*144.)
+			var col=Color(UI.HONEY,sin(a*PI)*open)
+			c.draw_line(p-Vector2(0,9),p+Vector2(0,9),col,5,true)
+			c.draw_line(p-Vector2(6,0),p+Vector2(6,0),col,4,true)
+	Art.chest(c,Loot.info(result.source).set_id,hood,open)
+
+func _pointer():
+	# Podwójna zapadka pozostaje w geometrycznym środku wycięcia.
+	var lock=smoothstep(ROLL_SECONDS-.16,ROLL_SECONDS+.20,roll_time)
+	for side in [-1,1]:
+		var a=Vector2(800,374+side*(185.-9.*lock))
+		pin.draw_set_transform(a,0,Vector2(1,side))
+		var shape=PackedVector2Array([Vector2(-39,24),Vector2(39,24),Vector2(39,-7),Vector2(0,-51),
+			Vector2(-39,-7),Vector2(-39,24)])
+		pin.draw_colored_polygon(shape,BRASS.lerp(UI.LIGHT,lock))
+		pin.draw_polyline(shape,INK,7,true)
+		pin.draw_line(Vector2(-28,14),Vector2(28,14),UI.HONEY,6,true)
+		pin.draw_circle(Vector2(0,-10),10,INK,true,-1,true)
+		pin.draw_circle(Vector2(0,-10),5,MINT if lock>.8 else UI.RED,true,-1,true)
+	pin.draw_set_transform(Vector2.ZERO)
+	if lock>.01:
+		var box=Rect2(676,WINDOW.position.y+7,248,308)
+		pin.draw_style_box(UI.plate(Color.TRANSPARENT,22,6,0,Color(UI.HONEY,lock)),box)
 
 func _advance(dt):
 	roll_time+=dt
-	var phase=clampf(roll_time/ROLL_SECONDS,0.,1.)
-	var offset=lerpf(4.,STOP,1.-pow(1.-phase,2.4))
-	# Środek karty pod nieruchomym wskaźnikiem, niezależnie od FPS.
+	var phase=clampf((roll_time-WINDUP)/(ROLL_SECONDS-WINDUP),0.,1.)
+	# Po zwolnieniu zamka rozpędzamy taśmę, potem hamujemy do zera.
+	var ease_in=.093
+	var travel=phase*phase/(2.*ease_in) if phase<ease_in else phase-.5*ease_in
+	var progress=travel/(1.-.5*ease_in)
+	offset=lerpf(4.,STOP,1.-pow(maxf(0.,1.-progress),2.52))
 	before.pilot.suspense=smoothstep(.03,1.,phase)
 	before.pilot.watch(before.size*Vector2(.86+.1*sin(offset*PI),.02))
-	strip.position.x=705.-(offset+.5)*STRIDE
+	strip.position.x=WINDOW.size.x*.5-(offset+.5)*STRIDE
+	var lock=smoothstep(ROLL_SECONDS-.2,ROLL_SECONDS+.2,roll_time)
+	for k in cards.size():
+		var card=cards[k]
+		var distance=absf(k-offset)
+		card.visible=distance<3.6
+		if not card.visible:continue
+		var focus=1.-smoothstep(.0,.96,distance)
+		var zoom=.94+focus*(.092+.021*lock)
+		card.scale=Vector2.ONE*zoom
+		var light=1.-.14*smoothstep(.1,2.4,distance)-.32*(1.-focus)*lock
+		card.modulate=Color(light,light,light)
 	if roundi(offset)!=last_notch:
 		last_notch=roundi(offset)
 		if roll_time-last_sound>.076:
 			last_sound=roll_time
 			u.sound("click")
-	if phase==1.:
-		var pulse=sin(PI*clampf((roll_time-ROLL_SECONDS)/.42,0.,1.))
-		winner.scale=Vector2.ONE*(1.+.063*pulse)
-		if roll_time>=ROLL_SECONDS+.42:_skip()
+	if roll_time>=ROLL_SECONDS and not shown_hint:
+		shown_hint=true
+		u.sound("buy")
+	machine.queue_redraw()
+	pin.queue_redraw()
+	if roll_time>=ROLL_SECONDS+.44:_skip()
 
 func _input(e):
 	if furnace or fired:return
@@ -156,30 +232,98 @@ func _input(e):
 
 func _skip():
 	if fired or furnace:return
-	reel.hide()
-	reel.queue_free()
 	t=1.12
 	_pop()
-	queue_redraw()
 
 func _pop():
+	if fired:return
 	fired=true
-	before.hide()
-	after.show()
-	prizes.show()
-	u.sound("smack" if loss else "win" if result.rank>=3 or result.prizes.size()>1 else "buy")
+	if reel:
+		reel.hide()
+		reel.queue_free()
+	elif before:before.hide()
+	reveal_time=t
+	prizes=_layer(self)
+	_title(prizes,"Piec dał czadu!" if loss else ("Udany przetop!" if furnace else "Relikt i strój!" if bonus else "Twój relikt!"))
+	var mood="soot" if loss else ("bonus" if bonus else "wow" if result.rank>=3 else "happy")
+	var box=Rect2(72,215,373,456) if not bonus else Rect2(7,267,329,353)
+	after=Bird.preview(u,prizes,box,u.platform.visual(u.s),mood)
+	if loss:
+		var p=UI.panel(prizes,Rect2(994,294,534,269))
+		p.rotation_degrees=3
+		UI.label(u,p,"Tylko pióra ocalały.",Rect2(15,24,504,92),47,INK,"marker")
+		u.txt(p,"Piec pochłonął 10 reliktów. Tym razem nie powstał nowy przedmiot.",Rect2(37,112,460,114),30,"body",INK,"center")
+	else:
+		for i in result.prizes.size():_prize(result.prizes[i],i)
+	_actions()
+	u.sound("smack" if loss else "win" if result.rank>=3 or bonus else "buy")
+	queue_redraw()
+
+func _prize(id:String,index:int):
+	var item=Loot.info(id)
+	var color=Loot.COLORS[item.rank]
+	var qty=Loot.count(u.s,id)
+	var fresh=qty==1 if furnace else id in result.get("new_items",[])
+	var status="Nowy!" if fresh else "Duplikat"
+	var x=335+index*584 if bonus else (961 if furnace else 520)
+	var p=UI.panel(prizes,Rect2(x,179,560,529),UI.PAPER,25,7,10)
+	p.rotation_degrees=-1.2 if index==0 else 1.4
+	var ribbon=UI.panel(p,Rect2(20,18,520,59),color,14,4,2)
+	var kind=Loot.RARITY[item.rank]+(" strój" if index else " relikt")
+	UI.label(u,ribbon,kind,Rect2(13,0,300,58),33,INK,"body","left")
+	var tag=UI.panel(ribbon,Rect2(317,6,195,46),INK,10,0,0)
+	UI.label(u,tag,"%s  ×%d"%[status,qty],Rect2(3,0,189,46),27,MINT if fresh else UI.HONEY)
+	Art.icon(u,p,id,Rect2(119,77,322,211))
+	UI.label(u,p,item.name,Rect2(24,293,512,65),55,INK,"marker")
+	UI.label(u,p,item.desc,Rect2(15,360,530,48),34,SKY)
+	var theme=Loot.THEME[item.set_id]
+	var origin="Przypisany do profilu" if result.get("bound",false) else "Przedmiot lokalny"
+	UI.label(u,p,theme+"   •   "+origin,Rect2(15,406,530,35),24,Color("#705247"))
+	var equip=UI.button(u,p,Rect2(106,448,348,64),_wear.bind(id,p),"Załóż strój" if index else "Załóż relikt",32,MINT)
+	equip.name="Equip"
+	if Loot.equipped(u.s,id):_mark_worn(equip)
 	if u.s.motion:
-		prizes.scale=Vector2.ONE*.52
-		prizes.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(prizes,"scale",Vector2.ONE,.35)
+		var delay=.46 if index else 0.
+		p.scale=Vector2.ONE*.03
+		p.visible=false
+		var arrival=p.create_tween()
+		if delay>0:arrival.tween_interval(delay)
+		arrival.tween_callback(p.show)
+		arrival.tween_property(p,"scale",Vector2.ONE,.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _wear(id:String,card:Panel):
+	if not fired or not card.is_inside_tree() or Loot.equipped(u.s,id):return
+	if not u.wear_prize(id):return
+	_mark_worn(card.get_node("Equip"))
+	if Loot.info(id).kind=="skin":
+		var area=after.get_rect()
+		after.hide()
+		after.queue_free()
+		after=Bird.preview(u,prizes,area,id,"bonus")
+	else:after.pilot.react("win")
+
+func _mark_worn(b:Button):
+	b.disabled=true
+	b.mouse_default_cursor_shape=Control.CURSOR_ARROW
+	b.add_theme_stylebox_override("disabled",UI.plate(Color("#c8dac8"),14,4,0))
+	b.get_child(0).text="Założono"
+
+func _actions():
+	var again=not furnace and Loot.count(u.s,result.source)>0
+	var left=195 if again else 404
+	UI.button(u,prizes,Rect2(left,765,365,83),u.finish_prize,"Wróć do pieca" if furnace else "Moje skrzynki",35,UI.PAPER)
+	UI.button(u,prizes,Rect2(left+397,765,365,83),u.go.bind("locker",1 if bonus else 0),"Garderoba" if bonus else "Relikty",36,UI.PAPER if again else UI.HONEY)
+	if again:
+		var more=UI.button(u,prizes,Rect2(left+794,758,420,97),u.repeat_box,"Kolejna skrzynka",38,UI.HONEY)
+		more.tooltip_text="Zobacz zawartość i szanse przed otwarciem. W zapasie ×%d"%Loot.count(u.s,result.source)
 
 func _process(dt):
 	if not furnace and not fired:
 		_advance(dt)
-		queue_redraw()
 		return
 	t+=dt
 	if t>=1.12 and not fired:_pop()
-	if t>3.1:set_process(false)
+	if fired and t-reveal_time>2.1:set_process(false)
 	queue_redraw()
 
 func _oven(origin):
@@ -204,25 +348,21 @@ func _oven(origin):
 	draw_set_transform(Vector2.ZERO)
 
 func _draw():
-	draw_rect(Rect2(0,0,1600,900),Color("#27182dd9"))
-	var o=Vector2(784,483)
-	var delta=clampf(t-1.05,0,1.9)
+	draw_rect(Rect2(0,0,1600,900),Color("#20162be6"))
+	var o=Vector2(772,483) if furnace else Vector2(800,443)
 	if fired:
-		for j in 22:
-			var dir=Vector2.from_angle(j*TAU/22+.21*t)
-			draw_colored_polygon(PackedVector2Array([o,o+dir*964,o+dir.rotated(.142)*964]),Color(tone,.19))
+		var delta=clampf(t-reveal_time,0.,2.1) if u.s.motion else 2.1
+		for j in 20:
+			var dir=Vector2.from_angle(j*TAU/20+.20*delta)
+			draw_colored_polygon(PackedVector2Array([o,o+dir*974,o+dir.rotated(.129)*974]),Color(tone,.19))
+		if delta<2.1:
+			for k in 32+3*int(result.rank):
+				var dir=Vector2.from_angle(k*2.4)
+				var pos=o+dir*(110+(184+k%5*61)*delta)+Vector2(0,159*delta*delta-245*delta)
+				if loss:
+					draw_circle(pos,17+41*delta,Color(Color("#fe6029") if k%2 else UI.HONEY,maxf(0,1-delta)),true,-1,true)
+				else:
+					draw_line(pos,pos+dir*22,Color(tone if k%3 else UI.HONEY,1.-delta/2.1),9,true)
 	if furnace:_oven(o)
-	elif not fired:
-		var shake=sin(roll_time*33)*5*maxf(0.,1.-roll_time/ROLL_SECONDS)
-		Art.chest(self,Loot.info(result.source).set_id,Rect2(647+shake,570,306,270),smoothstep(ROLL_SECONDS-.3,ROLL_SECONDS+.3,roll_time))
-	else:
-		var shake=sin(t*39)*12 if t<1.1 else 0.
-		Art.chest(self,Loot.info(result.source).set_id,Rect2(532+shake,300,510,408),clampf((t-.85)*4.0,0.,1.))
-	if delta>0. and delta<1.9:
-		for k in 46:
-			var dir=Vector2.from_angle(k*TAU/46)
-			var pos=o+dir*(110+(184+k%5*61)*delta)+Vector2(0,159*delta*delta-245*delta)
-			if loss:
-				draw_circle(pos,17+41*delta,Color(Color("#fe6029") if k%2 else UI.HONEY,maxf(0,1-delta)),true,-1,true)
-			else:
-				draw_line(pos,pos+dir*22,Color(tone if k%3 else UI.HONEY,1-delta/1.9),9,true)
+	elif fired and not bonus:
+		Art.chest(self,Loot.info(result.source).set_id,Rect2(1119,269,399,340),1.)

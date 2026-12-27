@@ -84,3 +84,13 @@ func _add(u,ms:int):
 		return
 	checkpoint=0
 	u.drop_notice(id,d.taken)
+
+# Taką samą skalę pokazują skrót w warsztacie i zegar w ładowni.
+static func segment(d:Dictionary,i:int)->float:
+	var a=MINUTES[i-1] if i>0 else 0
+	return clampf((d.ms/60000.-a)/(MINUTES[i]-a),0.,1.)
+
+static func remaining(d:Dictionary)->String:
+	if d.taken>=MINUTES.size():return ""
+	var seconds=maxi(0,MINUTES[d.taken]*60-floori(d.ms/1000.))
+	return "%02d:%02d"%[floori(seconds/60.),seconds%60]

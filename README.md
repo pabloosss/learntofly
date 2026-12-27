@@ -8,6 +8,14 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 35 • Przystań i ładownia
+
+W [przystani](game/ui/Port.gd) kliknij nazwę części, żeby zmienić model, albo licznik modułów obok, żeby przejść do badań tej konstrukcji. Każdy wiersz pokazuje tier, własne PN i trzy gałęzie po trzy moduły. Zielona ramka oznacza, że możesz coś zbadać lub kupić. Przed startem [plan wyprawy](game/ui/PolarReport.gd) pokazuje trasę, rekord i następny cel. Po locie zobaczysz zarobki, zdobyte PN i skrzynki.
+
+Na farmie i w przystani wybierz **Skrzynki**. [Ładownia](game/ui/Cargo.gd) pokazuje zapasy, szanse i czas do następnej nagrody za aktywną grę. Jeśli zdobędziesz skrzynkę w locie, możesz ją otworzyć z raportu, a potem wrócić do wyników.
+
+Wybierz typ skrzynki i **Zawartość i otwieranie**. Sprawdź szanse, a potem kliknij **Otwórz**. [Taśma](game/ui/Reveal.gd) zatrzymuje się na przyznanym relikcie. Strój ma osobne 1% szansy. Spacja pomija animację. Na ekranie nagrody możesz założyć przedmiot albo przejść do następnej skrzynki. **Historia otwarć** przechowuje osiem ostatnich wyników w tym zapisie, począwszy od wersji 35.
+
 ## Wersja 34 • Popisy koguta i lot nad oceanem
 
 **Warsztat.** Daj kogutowi chwilę. Potrafi rzucić samolocikiem z papieru, zapiać, pobiec w miejscu i spróbować odlecieć bez maszyny. Kliknij dwukrotnie dziób lub oko, żeby zapiał. Kliknij dwukrotnie skrzydło lub stopę, żeby pobiegł. Przy trzech szybkich kliknięciach kogut zaczyna wymachiwać skrzydłami. Możesz wyłączyć te reakcje w ustawieniach animacji.
@@ -20,7 +28,7 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **Akt I.** Tylko na farmie możesz otworzyć sklep bonusowy i korzystać z zakupów za PB. Po powrocie z przystani odzyskujesz ich działanie. Saldo PB i zakupy zostają w profilu.
 
-**Akt II.** W przystani otwórz **Badania** lub kliknij czerwony katalog, żeby przejść prosto do gadżetów. Każdy model ma **9 modułów w trzech gałęziach**. Na przykład w zaczepie ładunku Grot prowadzi do Sieci muszelek, Statecznik do Parasolki, a Akumulator do Dodatkowego zbiornika. Możesz rozwijać wszystkie trzy ścieżki. Sprzęt Omega zdobędziesz przez badania i zakup za gotówkę.
+**Akt II.** W przystani otwórz **Drzewko badań** lub kliknij licznik modułów przy gadżecie. Każdy model ma **9 modułów w trzech gałęziach**. Na przykład w zaczepie ładunku Grot prowadzi do Sieci muszelek, Statecznik do Parasolki, a Akumulator do Dodatkowego zbiornika. Możesz rozwijać wszystkie trzy ścieżki. Sprzęt Omega zdobędziesz przez badania i zakup za gotówkę.
 
 **Gadżety.** W obu aktach znajdziesz zakładki **Lot**, **Napęd**, **Balast** i **Jednorazowe**. W każdej z nich ceny rosną od najniższej. W Akcie II do wyboru dochodzą stateczniki, balon termiczny, wtrysk nitro, bak kriogeniczny, harpun i taran lodowy. [Porównaj ich działanie](META.md#nowe-gadżety-w-akcie-ii).
 
@@ -56,7 +64,7 @@ W **Sklepie** wybierz skrzynkę, obejrzyj zawartość i szanse, a następnie pot
 
 ## Wersja 29 • Drzewko rozwoju i moduły
 
-W Akcie II otwórz **Przystań → Badania**. Wybierz pojazdy, skrzydła, dopalacze lub gadżety. Najedź na model, żeby podświetlić ścieżkę od pierwszego tieru i zobaczyć wymagania. Wybierz **Powiększ +**, aby przewijać tiery kółkiem myszy albo strzałkami w lewo i w prawo.
+W Akcie II otwórz **Przystań → Drzewko badań**. Wybierz pojazdy, skrzydła, dopalacze lub gadżety. Najedź na model, żeby podświetlić ścieżkę od pierwszego tieru i zobaczyć wymagania. Wybierz **Powiększ +**, aby przewijać tiery kółkiem myszy albo strzałkami w lewo i w prawo.
 
 Kliknij model, żeby zobaczyć moduły. Strzałki pokazują, która ścieżka prowadzi do danej konstrukcji. Po kliknięciu modułu porównaj premie w kolumnach **Teraz** i **Po montażu**. Sam podgląd nic nie kosztuje. Przycisk **Drzewko** lub **Esc** wraca do pełnego widoku.
 
@@ -149,8 +157,8 @@ W [warsztacie](game/ui/Barn.gd) kliknij kartę po lewej, żeby otworzyć katalog
 | Puchar | Medale |
 | Tablica | Wyzwania, a w Akcie II również przejście do kontraktów |
 | Lustro | Postać, statystyki i wygląd |
-| Skrzynka | Skórki, relikty i skrzynki |
-| Czerwony katalog | Akt I • sklep bonusowy, Akt II • badania gadżetów |
+| Skrzynki | Ładownia, zawartość skrzynek i historia otwarć |
+| Czerwony katalog | Sklep bonusowy na farmie w Akcie I |
 | Koło zębate lub Esc | Ustawienia, zapisy i powrót do menu głównego |
 
 ### Obraz i animacje

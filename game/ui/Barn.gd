@@ -5,6 +5,14 @@ const UI = preload("res://ui/FarmUI.gd")
 const BarnArt = preload("res://ui/BarnArt.gd")
 const PilotRig = preload("res://ui/PilotRig.gd")
 const Equipment = preload("res://progression/Equipment.gd")
+const Daily=preload("res://progression/DailyDrops.gd")
+const Loot=preload("res://progression/Loot.gd")
+const Art=preload("res://ui/TreasureArt.gd")
+const Nautical=preload("res://ui/Port.gd")
+var crate:Button
+var _stamp=-1
+var _countdown:Label
+var _segments:Array[Panel]=[]
 const PARTS = ["Pojazd","Skrzydła","Dopalacz","Gadżet"]
 const TUNING = ["Rozbieg","Rampa","Paliwo"]
 const HINTS = ["Dłuższy rozbieg zwiększa prędkość startu.","Wyższa rampa daje więcej czasu na rozłożenie skrzydeł.","Więcej paliwa na lot z dopalaczem."]
@@ -39,9 +47,24 @@ func setup(u):
 	tip.z_index=20
 	caption=UI.label(u,tip,"",Rect2(9,0,332,55),31,UI.LIGHT)
 	tip.hide()
-	_header(u)
+	if u.s.act==2:
+		_money=Nautical.header(self,u)
+		Nautical.assembly(self,u)
+	else:
+		_header(u)
+		for i in 4:_part(u,i)
 	_spots(u)
-	for i in 4:_part(u,i)
+	refresh_crate(u)
+	var timer=Timer.new()
+	timer.wait_time=1.
+	timer.timeout.connect(func():
+		if not is_inside_tree():return
+		var d=Daily.progress(u.s)
+		if _stamp!=d.day:refresh_crate(u)
+		else:_update_clock(d)
+	)
+	add_child(timer)
+	timer.start()
 	for i in 3:_upgrade(u,i)
 	_launch(u)
 	var day="%d-%d"%[u.s.act,u.s.day]
@@ -73,6 +96,7 @@ func purchase(u,index:int,before:int):
 		_wallet_tween=_money.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_wallet_tween.tween_method(func(n):_money.text=u.num(roundi(n)),float(before),float(u.s.cash),.29)
 	if index<2:barn.upgrade_ramp(u)
+	if u.s.act==2:Nautical.update_research(self,u)
 	for i in 3:_refresh_upgrade(u,i)
 	_pop(_plus[index])
 	react("upgrade%d"%index)
@@ -108,17 +132,14 @@ func _hint(b:Button, text:String):
 func _header(u):
 	var plate=UI.panel(self,Rect2(32,25,344,105))
 	plate.rotation_degrees=-3.6
-	UI.label(u,plate,"Przystań" if u.s.act==2 else "Warsztat",Rect2(14,-6,316,105),81,UI.INK,"marker")
+	UI.label(u,plate,"Warsztat",Rect2(14,-6,316,105),81,UI.INK,"marker")
 	var strip=UI.panel(self,Rect2(39,138,322,59),UI.SKY,13,4,3)
 	strip.rotation_degrees=-2.4
-	UI.label(u,strip,"Akt II  •  Antarktyda" if u.s.act==2 else "Akt I  •  Na południe",Rect2(11,-1,300,59),35,UI.LIGHT)
+	UI.label(u,strip,"Akt I  •  Na południe",Rect2(11,-1,300,59),35,UI.LIGHT)
 	if u.s.get("oasis_done",false):
 		var stars = u.Acts.stars(u.s)
 		var acts=UI.button(u,self,Rect2(895,13,187,61),u.go.bind("acts"),"Akty i baza",32,UI.HONEY if stars>0 else UI.PAPER)
 		_hint(acts,"Zmień akt lub rozbuduj bazę  ·  Gwiazdki %d"%stars)
-		if u.s.act==2:
-			var lab=UI.button(u,self,Rect2(34,642,310,58),u.open_tree.bind(0,u.s.gear[0]),"Badania   •   %d wolnych PN"%u.s.lab.free,35,UI.HONEY)
-			_hint(lab,"Otwórz drzewko rozwoju i wybierz konstrukcję")
 	var mode=UI.button(u,self,Rect2(410,13,224,61),u.go.bind("modes"),"Tryby lotu",35,UI.HONEY)
 	_hint(mode,"Seria, Klasyczny i Arcade")
 	var multiplayer=UI.button(u,self,Rect2(657,13,220,61),u.go.bind("hub"),"Kurnik",36,Color("#97e6ba"))
@@ -156,11 +177,11 @@ func _spots(u):
 		"cup":["Medale  ·  %d / 50"%u.s.badges.size(),"medals"],
 		"tasks":["Wyzwania i kontrakty" if polar else "Wyzwania","challenges"],
 		"mirror":["Postać  ·  poziom %d"%u.level(),"player"],
-		"chest":["Ekwipunek  •  Skrzynki  %d"%u.s.get("chests",0),"locker"],
-		"book":["Badania gadżetów","tree"] if polar else ["Sklep bonusowy  ·  %d PB"%u.s.bp,"bonus"]
+		"book":["Sklep bonusowy  ·  %d PB"%u.s.bp,"bonus"]
 	}
 	for key in BarnArt.SPOTS:
-		var action=u.open_tree.bind(3,u.s.gear[3]) if polar and key=="book" else u.go.bind(links[key][1])
+		if key=="chest" or (polar and key=="book"):continue
+		var action=u.go.bind(links[key][1])
 		var b=UI.button(u,self,BarnArt.SPOTS[key],action,"",32,Color.TRANSPARENT)
 		b.name=key
 		b.mouse_entered.connect(barn.nudge.bind(key))
@@ -169,7 +190,7 @@ func _spots(u):
 
 func _part(u,i):
 	var item=u.gear(i)
-	var box=Rect2(22,211+i*108,341,99) if u.s.act==2 else Rect2(22,225+i*112,341,101)
+	var box=Rect2(22,225+i*112,341,101)
 	var b=UI.button(u,self,box,u.workshop._open_catalog.bind(u,i))
 	b.name="Part%d"%i
 	b.rotation_degrees=[-1.0,.4,-.7,.1][i]
@@ -229,3 +250,48 @@ func _launch(u):
 	b.mouse_exited.connect(b.queue_redraw)
 	UI.label(u,b,"LECIMY!",Rect2(30,18,268,131),89,UI.LIGHT,"marker")
 	_hint(b,"Spacja  ·  Rekord %s m"%u.num(u.record()))
+
+func _update_clock(d):
+	_countdown.text="Dziś komplet" if d.taken>=5 else "Kolejna za "+Daily.remaining(d)
+	for i in _segments.size():
+		var bar=_segments[i]
+		var fill=Daily.segment(d,i)
+		bar.visible=fill>0.
+		bar.size.x=maxf(2.,bar.get_parent().size.x*fill)
+
+func refresh_crate(u):
+	if is_instance_valid(crate):
+		_hints.erase(crate)
+		if owner_button==crate:
+			owner_button=null
+			tip.hide()
+		remove_child(crate)
+		crate.queue_free()
+	_segments.clear()
+	var d=Daily.progress(u.s)
+	_stamp=d.day
+	var polar=u.s.act==2
+	var w=337 if polar else 213
+	var pos=Rect2(18,708,w,167) if polar else Rect2(10,695,w,181)
+	var id=Loot.preferred_box(u.s)
+	var owned=u.s.chests
+	var bar=Color("#123847") if polar else Color("#712e35")
+	crate=UI.button(u,self,pos,u.go.bind("cargo"),"",30,bar)
+	crate.name="Cargo"
+	crate.add_theme_stylebox_override("normal",UI.plate(bar,17,5,5,UI.HONEY if owned else UI.INK))
+	var art=Art.icon(u,crate,id,Rect2(6,15,134,103) if polar else Rect2(38,-6,137,93))
+	art.pivot_offset=art.size*.5
+	if _motion:
+		crate.mouse_entered.connect(_pop.bind(art))
+	var text="Skrzynki   ×%d"%owned
+	var x=139 if polar else 6
+	UI.label(u,crate,text,Rect2(x,10 if polar else 76,w-x-6,53),36 if polar else 33,UI.HONEY,"marker")
+	_countdown=UI.label(u,crate,"Kolejna za 00:00",Rect2(x,61 if polar else 118,w-x-6,37),25 if polar else 22,UI.LIGHT)
+	if polar:UI.label(u,crate,"Za grę dziś   %d / 5"%d.taken,Rect2(x,96,w-x-6,32),22,Color("#92e6dc"))
+	var y=139 if polar else 155
+	var bw=(w-46.)/5.
+	for i in 5:
+		var tick=UI.panel(crate,Rect2(13+(bw+5)*i,y,bw,12),Color("#301b2c"),4,0,0)
+		_segments.append(UI.panel(tick,Rect2(0,0,bw,12),Color("#81ebbd") if i<d.taken else UI.HONEY,4,0,0))
+	_update_clock(d)
+	_hint(crate,"Skrzynki i historia otwarć   •   Dziś %d z 5 za czas gry"%d.taken)

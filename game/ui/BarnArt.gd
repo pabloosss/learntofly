@@ -189,10 +189,9 @@ func _arrange_props():
 		_piece("mask",Rect2(795,91,95,84),Rect2(105,368,105,91),Vector2(.5,1))
 	_piece("tasks",SPOTS.tasks,Rect2(740,0,240,140),Vector2(.5,.04))
 	_piece("mirror",SPOTS.mirror,Rect2(364,180,100,170),Vector2(.5,.06))
-	_piece("chest",SPOTS.chest,Rect2(0,180,230,188),Vector2(.35,.95))
-	_piece("book",SPOTS.book,Rect2(230,180,134,142),Vector2(.1,.9))
+	if not _polar:_piece("book",SPOTS.book,Rect2(230,180,134,142),Vector2(.1,.9))
 	var n=0
-	for p in [Vector2(424,131),Vector2(794,97),Vector2(1140,126),Vector2(1192,409),Vector2(111,718),Vector2(299,759)]:
+	for p in [Vector2(424,131),Vector2(794,97),Vector2(1140,126),Vector2(1192,409)]:
 		var glint=_cut(self,Rect2(464,181,50,50))
 		glint.position=p
 		glint.centered=true
@@ -206,7 +205,7 @@ func _arrange_props():
 		n+=1
 
 func nudge(key:String):
-	if not _motion:return
+	if not _motion or not _props.has(key):return
 	if _swings.has(key):_swings[key].kill()
 	var sprite=_props[key]
 	var swing=sprite.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

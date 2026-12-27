@@ -298,7 +298,7 @@ func _details():
 		if tab!=2 and box=="wood":title="Szanse w drewnianej skrzynce"
 		UI.button(u,note,Rect2(30,592,510,71),u.offer.bind(box,false,0 if tab==2 else item.set_id),title,35,UI.HONEY)
 	else:UI.label(u,note,"Kolekcja osobista",Rect2(30,592,510,71),32,TEAL)
-	if tab==4 or tab==2:UI.button(u,note,Rect2(30,682,220,48),u.go.bind("shop"),"Sklep",26)
+	if tab==4 or tab==2:UI.button(u,note,Rect2(30,682,220,48),u.go.bind("cargo" if tab==2 else "shop"),"Ładownia" if tab==2 else "Sklep",26)
 	else:UI.label(u,note,"Egzemplarz lokalny" if owned else "Brak w szafce",Rect2(25,680,222,48),24,TEAL)
 	if owned:UI.button(u,note,Rect2(267,682,273,48),u.trade_info.bind(selected),"Steam • wymiana i rynek",25)
 

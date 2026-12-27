@@ -11,6 +11,7 @@ const TITLES = ["Pojazdy", "Skrzydła", "Dopalacze", "Gadżety"]
 const Wardrobe=preload("res://render/Costumes.gd")
 const ResultPilot = preload("res://ui/ResultPilot.gd")
 const Barn = preload("res://ui/Barn.gd")
+const PolarReport = preload("res://ui/PolarReport.gd")
 const FarmUI = preload("res://ui/FarmUI.gd")
 const FLIGHT_TIPS = [
 	"Tracisz prędkość? Opuść dziób i nabierz rozpędu.",
@@ -36,6 +37,13 @@ const WING_ORDER = [
 ]
 
 func show_page(u, page: String, arg: int) -> void:
+	if page in ["ready","results"]:
+		if u.s.act==2 and not u.duo and not u.modes.mode:
+			var report=PolarReport.new()
+			FarmUI.mount(u,report)
+			report.show_page(u,page=="results")
+			return
+		if page=="results":PolarReport.attach_tag(u,u.result)
 	match page:
 		"work": _work(u)
 		"ready": _plan(u)

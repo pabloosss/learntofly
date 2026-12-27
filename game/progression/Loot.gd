@@ -207,25 +207,47 @@ static func _consume(s:Dictionary,id:String,n:int):
 	if info(id).kind=="chest":s.chests-=n
 	_sync(s)
 
+# Osobny generator dla lokalnych nagród. Dekoracje taśmy, dźwięki
+# i liczba wyrenderowanych klatek nie zużywają losów z tej puli.
+static var _rewards=RandomNumberGenerator.new()
+const RECENT=8
+
 static func _roll(weights:Array) -> int:
-	var ticket=randi_range(1,10000)
+	var ticket=_rewards.randi_range(1,10000)
 	for i in weights.size():
 		ticket-=weights[i]
 		if ticket<=0:return i
 	return -1
 
+static func preferred_box(s:Dictionary,subset:Dictionary={}) -> String:
+	for id in ["festive","gold","silver","wood"]+items(2):
+		if (subset.is_empty() or subset.has(id)) and count(s,id)>0:return id
+	return "wood"
+
 static func unseal(s:Dictionary,id:String) -> Dictionary:
-	var choices=pool(id)
-	if choices.is_empty() or count(s,id)<=0:return {}
+	if id not in items(2) or count(s,id)<=0:return {}
+	var collections=sets_for(id)
+	if collections.is_empty():return {}
+	# Sto procent na jeden relikt. Drugi, niezależny los daje strój
+	# w 100 przypadkach na 10 000. Motyw wybieramy osobno dla obu.
+	var rank=_roll(weights(id))
+	var extra=_roll(EXTRA)
+	var theme=collections[_rewards.randi_range(0,collections.size()-1)]
+	var prizes=["r%d%d"%[theme,rank]]
+	if extra>=0:
+		var skin_theme=collections[_rewards.randi_range(0,collections.size()-1)]
+		prizes.append("s%02d"%(skin_theme*4+extra))
 	var personal=bound(s,id)>0
+	var fresh=prizes.filter(func(prize):return count(s,prize)==0)
 	_consume(s,id,1)
 	s.opened+=1
-	var sets=sets_for(id).size()
-	var prizes=[choices[randi_range(0,sets-1)*10+_roll(weights(id))]]
-	var extra=_roll(EXTRA)
-	if extra>=0:prizes.append(choices[randi_range(0,sets-1)*10+6+extra])
 	for prize in prizes:grant(s,prize,1,true,personal)
-	return {"source":id,"prizes":prizes,"rank":info(prizes[0]).rank,"bound":personal}
+	var outcome={"source":id,"prizes":prizes,"rank":rank,"bound":personal,"new_items":fresh}
+	var history:Array=s.closet.get("history",[])
+	history.push_front(outcome.duplicate(true))
+	history.resize(mini(RECENT,history.size()))
+	s.closet.history=history
+	return outcome
 
 static func melt(s:Dictionary,picks:Dictionary) -> Dictionary:
 	var tier=-1

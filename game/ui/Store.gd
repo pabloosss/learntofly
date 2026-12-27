@@ -86,7 +86,7 @@ func _shop():
 	else:
 		UI.label(u,ribbon,"Każda skrzynka daje jeden relikt i 1% szansy na dodatkowy strój.",Rect2(23,9,1020,51),31,UI.HONEY)
 		UI.label(u,ribbon,"Skrzynki sezonowe pojawiają się w trakcie wydarzeń.",Rect2(23,62,1020,45),27,UI.LIGHT)
-	UI.button(u,self,Rect2(1135,756,426,93),u.go.bind("locker",2),"Moje skrzynki   ×%d"%u.s.chests,37,UI.HONEY)
+	UI.button(u,self,Rect2(1135,756,426,93),u.go.bind("cargo"),"Moje skrzynki   ×%d"%u.s.chests,37,UI.HONEY)
 
 func _card(i:int):
 	var id=Loot.STANDARD[i]
@@ -151,10 +151,13 @@ func _odds():
 		_packs()
 	else:
 		var personal=Loot.bound(u.s,current) if not remote else 0
-		var text="Otwarcie zużyje jedną skrzynkę. Animację możesz pominąć spacją."
-		if personal>0:text="Przypisane do profilu   ×%d. Najpierw otworzysz taką sztukę. Zawartość również nie podlega wymianie."%personal
-		elif n==0:text="Tutaj możesz obejrzeć przedmioty i sprawdzić szanse."
-		u.txt(p,text,Rect2(34,346,443,131),27,"body",TEAL,"center")
+		var lines=["Zużyjesz jedną skrzynkę.","Spacją pominiesz animację."]
+		if personal>0:
+			lines=["Przypisane do profilu   ×%d"%personal,"Otworzysz je w pierwszej kolejności.","Nagród z nich nie można wymienić."]
+		elif n==0:
+			lines=["Obejrzyj możliwe nagrody","i sprawdź szanse na każdą z nich."]
+		for j in lines.size():
+			UI.label(u,p,lines[j],Rect2(27,397-21*(lines.size()-1)+42*j,457,41),27,TEAL)
 		if n>0:UI.button(u,p,Rect2(39,501,433,81),u.unseal.bind(current),"Otwórz",43,MINT)
 		else:UI.label(u,p,"Brak skrzynki w tym zapisie",Rect2(28,509,455,60),30,WOOD)
 		if not remote:
@@ -186,14 +189,21 @@ func _items(index:int):
 		Art.icon(u,row,id,Rect2(5,3,81,81))
 		UI.label(u,row,item.name,Rect2(93,4,218,40),29,UI.INK,"body","left")
 		var chance=Loot.odds(current,i)
-		if sets.size()>1:chance+=" ÷ "+str(sets.size())
+		if sets.size()>1:
+			var points=Loot.weights(current)[i] if i<6 else Loot.EXTRA[i-6]
+			var divisor=sets.size()
+			chance=(("%.2f%%" if points%divisor==0 else "≈ %.5f%%")%(points/(100.*divisor))).replace(".",",")
+			row.mouse_filter=Control.MOUSE_FILTER_STOP
+			row.tooltip_text="Dokładna szansa na ten przedmiot   "+Loot.odds(current,i)+" ÷ "+str(divisor)
 		UI.label(u,row,chance,Rect2(312,5,138,39),25,TEAL,"body","right")
 		var desc=item.desc if i<6 else ("Masz   ×%d"%Loot.count(u.s,id) if Loot.count(u.s,id) else "Brak w szafie")
 		UI.label(u,row,Loot.RARITY[item.rank]+"   •   "+desc,Rect2(93,45,359,33),23,WOOD,"body","left")
 	UI.label(u,contents,"Bez dodatkowego stroju    99,00%",Rect2(521,537,449,51),29,TEAL)
-	var text="Losowania są niezależne. Możesz dostać duplikat."
-	if sets.size()>1:text="Szansa na przedmiot to szansa na jego rzadkość podzielona przez 7 równych zestawów. Relikt i strój losują się osobno."
-	u.txt(contents,text,Rect2(538,590,413,126),24,"body",UI.INK,"center")
+	var tips=["Strój losujesz osobno.","Możesz trafić na duplikat."]
+	if sets.size()>1:
+		tips=["Każdy z %d zestawów ma równe szanse."%sets.size(),"Najedź na kartę, by poznać dokładną","szansę na konkretny przedmiot."]
+	for j in tips.size():
+		UI.label(u,contents,tips[j],Rect2(522,596+39*j,453,37),25,UI.INK)
 
 func _packs():
 	for j in 3:
