@@ -17,7 +17,9 @@ const FACES=[
 	Vector3(128,125,124), Vector3(130,132,129), Vector3(127,132,126),
 	Vector3(110,111,109), Vector3(122,130,120), Vector3(124,130,122),
 	Vector3(123,122,120), Vector3(112,124,111), Vector3(115,128,114),
-	Vector3(119,134,118)
+	Vector3(119,134,118), Vector3(130,146,126), Vector3(128,132,124),
+	Vector3(130,132,126), Vector3(126,146,122), Vector3(130,148,126),
+	Vector3(130,138,126)
 ]
 
 static var portrait_points = PackedVector2Array()
@@ -218,7 +220,7 @@ func _encounter(v, dx,reveal):
 	v._blit("goal_note",-202,-47,404,96)
 	v._text(enemy.name,0,-13,30,v.panel.IVORY,v.hand,1)
 	if repeat:
-		v._text("Pokonany  ·  "+v._m(ceili(absf(dx))),0,24,25,green,v.hand,1)
+		v._text("Cel pokonany  ·  "+v._m(ceili(absf(dx))),0,24,25,green,v.hand,1)
 	elif missed:
 		v._text("Cel za tobą!  Zawróć",0,25,25,danger,v.hand,1)
 	else:
@@ -245,7 +247,7 @@ func _encounter(v, dx,reveal):
 	v._dot(0,0,59,v.panel.PETROL,v.panel.INK,3.2)
 	v._dot(0,0,56,Color("#946038"),v.panel.HONEY,2)
 	v._dot(0,0,52,rim,v.panel.INK,2)
-	v._dot(0,0,46,Color("#9fe4f2") if enemy.index==7 else Color("#ffeb95"))
+	v._dot(0,0,46,Color("#9fe4f2") if enemy.index>=7 else Color("#ffeb95"))
 	v.draw_arc(Vector2.ZERO,57,3.54,4.46,18,Color("#fff6b8"),2.4,true)
 	_portrait(v, enemy)
 	v.draw_arc(Vector2.ZERO,46,0,TAU,65,v.DARK,1.65,true)
@@ -297,15 +299,21 @@ func _goal_card(v):
 				passed_time=v.clock if distance<0 and f.vx>=0 else -1.0
 			if distance<=reach:card_time=v.clock
 		var reveal=0.0 if card_time<0 else smoothstep(0,.21,v.clock-card_time)
+		# Do spotkania z celem trasy zostaje karta z następną krainą.
+		if f.act==2 and reveal<1.0 and not f.over and not f.get("submerged",false) and not f.get("hunt",false):
+			_goal_note(v,1.0-reveal,"Cel lotu","Biegun",f.goal-f.x)
 		_encounter(v, distance,reveal)
 		return
 	if f.get("submerged",false):return
 	if card_time<0:
 		if not indefinite and distance>clampf(absf(f.vx)*v.dist_scale*5.0,110.0,350.0):return
 		card_time=v.clock
-	var reveal=smoothstep(.0,.28,v.clock-card_time)
-	var who="Oaza"
-	var heading="Cel lotu"
+	_goal_note(v,smoothstep(.0,.28,v.clock-card_time),"Cel lotu","Oaza",distance)
+
+func _goal_note(v, reveal:float, heading:String, who:String, distance:float):
+	var f = v.f
+	var duel=f.get("duel",false)
+	var free=f.get("free_flight",false)
 	if free:
 		heading="Lot po rekord"
 		who="Rekord" if f.x<f.record else "Nowy rekord"

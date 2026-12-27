@@ -21,7 +21,7 @@ func setup(game, _arg: int) -> void:
 	var map = RouteMap.new()
 	map.position = Vector2(35,180)
 	add_child(map)
-	map.setup(u,u.record(),"Rekord  %s m"%u.num(u.record()),Callable() if u.s.act==2 else _show)
+	map.setup(u,u.record(),"Rekord  %s m"%u.num(u.record()),_goal_card if u.s.act==2 else _show)
 	if u.s.act==2:
 		_goal_card()
 		_hunts()
@@ -87,18 +87,40 @@ func _records() -> void:
 	var rows = [["Dystans",u.num(u.record())+" m"],["Wysokość",u.num(best[1])+" m"],["Czas lotu",("%.1f s"%best[2]).replace(".",",")],["Prędkość",u.num(best[3])+" km/h"]]
 	for i in 4:pair(p,Rect2(22,58+47*i,344,44),rows[i][0],rows[i][1],25)
 
-func _goal_card() -> void:
+# Bez wyboru pokazuje najbliższy cel, po kliknięciu portretu wybranego przeciwnika.
+func _goal_card(i: int = -1) -> void:
+	if is_instance_valid(_target):_target.queue_free()
 	var goal = Route.goal(u)
+	var beaten = Route.EnemyRoster.beaten(u.s)
+	if i>=0:
+		var rival = Enemies.POLAR[i]
+		var seen = Route.known(u.s,i)
+		goal = {"name":rival.name if seen else "Nieznany cel", "x":rival.x, "foe":rival, "known":seen}
 	var p = _card(Rect2(28,478,430,360))
-	heading(p,"Następny cel",Vector2(22,10),390)
+	_target = p
+	var hunt = goal.foe.get("index",0)==7
+	heading(p,"Cel pokonany" if i>=0 and i<beaten else "Dalszy cel" if i>beaten else "Następny cel",Vector2(22,10),390)
 	UI.label(u,p,goal.name,Rect2(20,56,390,56),44,UI.WARN if not goal.foe.is_empty() else UI.TEAL,"marker","left")
-	pair(p,Rect2(22,112,384,42),"Dystans",u.num(goal.x)+" m")
-	if goal.foe.is_empty():pair(p,Rect2(22,154,384,42),"Rekord",u.num(u.record())+" m")
+	if goal.foe.is_empty():
+		pair(p,Rect2(22,112,384,42),"Dystans",u.num(goal.x)+" m")
+		pair(p,Rect2(22,154,384,42),"Rekord",u.num(u.record())+" m")
 	else:
-		pair(p,Rect2(22,154,384,42),"Wysokość",u.num(goal.foe.h)+" m")
-		pair(p,Rect2(22,196,384,42),"Siła uderzenia",u.num(goal.foe.power))
+		var face = u.pic(p,"foe%d"%goal.foe.get("art_id",goal.foe.index),Rect2(16,112,112,130))
+		if not goal.known:face.modulate = Color("#4c3b45")
+		pair(p,Rect2(144,112,262,42),"Dystans",u.num(goal.x)+" m")
+		if goal.known:
+			pair(p,Rect2(144,154,262,42),"Wysokość",u.num(goal.foe.h)+" m")
+			# Z osłabionym celem pokazujemy siłę, która została do rozbicia.
+			var left = u.target().power if i==beaten and not hunt and u.target().index==goal.foe.index else goal.foe.power
+			pair(p,Rect2(144,196,262,42),"Siła",u.num(left))
 	var text = "Każda założona część zbiera w locie własne PN. Wydasz je w drzewku."
-	if not goal.foe.is_empty():text = "Leć z oazy prosto na morsa. Po trafieniu polowanie się kończy."
+	if hunt:text = "Leć z oazy prosto na morsa. Po trafieniu polowanie się kończy."
+	elif not goal.foe.is_empty():
+		if not goal.known:text = "Poznasz go po przeleceniu %s m."%u.num(maxi(0,goal.foe.x-Enemies.radar_distance(goal.foe)))
+		elif i>=0 and i<beaten:text = "Droga wolna. Możesz trafić go jeszcze raz dla zabawy."
+		else:
+			text = "Nagroda   %s   +%d EXP   +%d PB."%[u.money(goal.foe.cash),goal.foe.xp,goal.foe.bp]
+			text += " Ślad po ostatnim ciosie został. Uderz jeszcze raz!" if u.s.south_damage>0 and goal.foe.index==u.target().get("index",-1) else " Obniż lot przed celem i uderz z rozpędu."
 	elif u.gear(1).type=="wirnik":text = "Śmigło rusza samo. %s pochyla do przodu, %s hamuje."%[u.controls.caption(1),u.controls.caption(0)]
 	UI.text_block(u,p,text,Rect2(24,250,386,96),24,UI.GREY,"left")
 

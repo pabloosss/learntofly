@@ -133,7 +133,7 @@ func _burst(v, t, side, broken, idx):
 	var k = (1 - smoothstep(0.09, 0.27, t)) * (0.48 + 0.52 * smoothstep(0, 0.068, t))
 	if k > 0.01:
 		v._move_canvas(touch.x, touch.y, -0.11, k * (1.16 if broken else 0.92))
-		var cold=idx>=7 or idx==4
+		var cold=idx>=7 and idx!=10 or idx==4
 		var outer=Color("#288cc9") if cold else ORANGE
 		var middle=Color("#8eeaff") if cold else GOLD
 		for scale in [1.0, 0.76, 0.48]:
@@ -247,13 +247,26 @@ func _chip(v, idx:int):
 		3:
 			v._poly([-16,3,-7,-7,10,-10,21,-4,10,5,4,3,1,8,-10,8],CREAM,INK,2.2)
 			v._line(-20,6,9,-4,Color("#688e99"),2)
-		4:
+		4: # krople z rozbitej fali
 			v._dot(0,0,10,Color("#42d3f0"),INK,2.2)
 			v._dot(-3,-4,3.8,CREAM)
 			v._dot(11,-12,4,Color("#bdfcff"),INK,1.3)
 		5,6:
 			v._poly([-14,1,-6,-10,13,-8,16,2,2,11],Color("#dd7e38"),INK,2.5)
 			v._poly([-11,0,-5,-8,11,-7,0,3],Color("#ffe397"))
+		10: # grudki piasku
+			v._poly([-13,-6,-2,-11,12,-7,15,4,3,11,-11,7],Color("#e5b45e"),INK,2.4)
+			v._poly([-10,-5,-1,-9,8,-6,-3,1],Color("#ffdf94"))
+			v._dot(17,-10,3,Color("#ffdf94"),INK,1.3)
+		11: # drzazgi z kadłuba
+			v._poly([-21,-3,-12,-7,16,-6,22,0,13,3,18,7,-14,6],Color("#a66b43"),INK,2.4)
+			v._line(-13,-2,11,-2,Color("#d99c5e"),2.4)
+		12: # stalowe kształtowniki
+			v._poly([-17,-8,15,-10,16,-4,3,-3,4,5,17,5,16,11,-15,11,-16,5,-4,5,-5,-2,-17,-2],Color("#dc4b3c"),INK,2.2)
+			v._line(-12,-5,10,-7,Color("#ff9a7a"),2)
+		14: # kawałki poszycia stacji
+			v._poly([-15,-9,13,-11,17,3,5,10,-13,7],Color("#e2622f"),INK,2.4)
+			v._poly([-11,-6,10,-8,3,-2,-10,0],Color("#ff9a52"))
 		_:
 			v._poly([-9,-7,14,-14,8,7,-5,14,-14,3],Color("#4ebada"),INK,2.1)
 			v._poly([-8,-6,12,-12,-2,4,-12,2],Color("#b9f5ff"))

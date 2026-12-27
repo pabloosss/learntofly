@@ -44,6 +44,21 @@ Dzień w ostatniej kolumnie pochodzi z testu v21 z samą spacją, włączoną as
 
 Za Faraonem do oazy pozostaje 200 m. W próbie z samą spacją gracz osłabił Faraona w dniu 26, a w dniu 27 przebił się przez niego i dotarł do mety. Po rozbiciu ostatniego celu droga do oazy pozostaje wolna nawet w razie wcześniejszego lądowania.
 
+### Cele Aktu II
+
+Zasady kolejności, śladów po ciosach i zachowanej prędkości są wspólne z Aktem I. Dystans liczy się od oazy. Ostatnia kolumna to dzień z symulacji czystej przystani: bot trzyma samą spację, ma włączoną asystę i kupuje pierwsze dostępne badanie, część lub ulepszenie.
+
+| Cel | Odcinek | Dystans (m) | Wysokość (m) | Siła | Premia ($) | EXP | PB | Dzień w symulacji |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Zamek z piasku | Plaża | 500 | 120 | 110 | 250 | 40 | 10 | 5 |
+| Wrak statku | Ocean | 1 900 | 180 | 200 | 900 | 120 | 15 | 23 |
+| Platforma wiertnicza | Ocean | 3 200 | 260 | 320 | 2 200 | 250 | 20 | 33 |
+| Góra lodowa | Kry lodowe | 6 800 | 360 | 480 | 5 000 | 500 | 30 | 56 |
+| Stacja polarna | Fiordy | 12 200 | 520 | 650 | 10 000 | 1 000 | 40 | 66 |
+| Lodowa twierdza | Lodowiec | 21 000 | 1 400 | 900 | 25 000 | 2 500 | 100 | 87 |
+
+Bot dociera do bieguna w dniu 87. Bez przeciwników na trasie i ich premii ten sam bot potrzebuje 99 dni. Gracz, który sam wybiera zakupy i steruje, uzyska inny wynik.
+
 ### Trasa Aktu II
 
 Po pokonaniu Faraona i dotarciu do oazy animacja pokazuje przylot do ciepłych krajów. W Akcie II każdy lot zaczyna się na tej samej rampie na farmie. Trasa prowadzi przez krainy Aktu I, w tym pustynię i oazę. Pokonani przeciwnicy pozostają poza trasą. Oaza jest teraz punktem przelotu.

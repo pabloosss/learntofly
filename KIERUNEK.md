@@ -62,7 +62,7 @@ Kurczak mruga i ugina nogi przed startem. W rozbiegu grzebień zostaje w tyle. T
 
 W [FlightLandscape.gd](game/render/FlightLandscape.gd) domy, drzewa i latarnie mają stałe położenie na trasie. Podczas powrotu mijasz te same obiekty w odwrotnej kolejności. Bliższe plany przesuwają się szybciej niż dalekie. Granice wody przy 2 120 m i 3 890 m wyznaczają zarówno obraz brzegu, jak i miejsce odbicia lub nurkowania. Smugi reagują na prędkość poziomą i pionową. Ślad za skrzydłami pokazuje przebytą drogę, również po zmianie kąta. Na dużej wysokości kamera nadal przesuwa się w pionie. Ziemia znika z kadru, a podczas nurkowania wraca w odwrotnej kolejności.
 
-Każdy z dziesięciu przeciwników ma własny próg trafienia. Portret u dołu od chwili wybicia pokazuje odległość poziomą, nawet w kosmosie. Gdy gracz znajduje się powyżej celu, u góry widzi potrzebną zmianę wysokości. Kółko pozostaje na ekranie po minięciu celu, a strzałka wskazuje drogę powrotną. Po udanym uderzeniu sylwetka rozpada się na fragmenty i gra zaczyna śledzić kolejnego przeciwnika.
+Każdy z szesnastu przeciwników ma własny próg trafienia. Portret u dołu od chwili wybicia pokazuje odległość poziomą, nawet w kosmosie. Gdy gracz znajduje się powyżej celu, u góry widzi potrzebną zmianę wysokości. Kółko pozostaje na ekranie po minięciu celu, a strzałka wskazuje drogę powrotną. Po udanym uderzeniu sylwetka rozpada się na fragmenty i gra zaczyna śledzić kolejnego przeciwnika.
 
 W obu aktach kosmos zaczyna się na wysokości 4 000 m. Podczas wznoszenia gracz przebija się przez chmury, obserwuje coraz niższy horyzont i w końcu widzi krzywiznę Ziemi. Po zawróceniu mija te same warstwy w odwrotnej kolejności. Pierwsze osiągnięcie tego pułapu daje 50 PB. Cele kampanii pozostają aktywne.
 
@@ -70,6 +70,7 @@ W obu aktach kosmos zaczyna się na wysokości 4 000 m. Podczas wznoszenia gracz
 
 Po lądowaniu w oazie kurczak wraca na farmę z całym sprzętem i postępami postaci. Rozbieg bierze na tej samej rampie. Lecąc nad pierwszymi krainami, gracz widzi skutki zwycięstw, bo pokonani bossowie nie blokują już drogi. Za oazą czekają ocean i lądolód. Celem długoterminowym jest biegun południowy. Około roku regularnej gry to założenie do zweryfikowania. Nie wprowadzamy obowiązkowego czekania na datę w kalendarzu.
 
+- **Przeciwnicy na trasie** wyznaczają kolejne etapy: zamek z piasku na plaży, wrak statku i platforma wiertnicza na oceanie, góra lodowa na krach, stacja polarna w fiordach i lodowa twierdza na lodowcu. Są to same obiekty, bez twarzy i oczu. Do zdobycia bieguna trzeba pokonać wszystkich.
 - **Zadania codzienne** dają mały cel na pojedynczą sesję. Przykładem jest długi lot z zapasem paliwa na powrót.
 - **Kontrakty** skłaniają do zmiany wyposażenia. Jedno ze zleceń wymaga dwóch lotów bez zamontowanego dopalacza.
 - **Swobodne loty** dają EXP i środki na dalszy rozwój także wtedy, gdy gracz nie poprawił rekordu.

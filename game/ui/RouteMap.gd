@@ -6,6 +6,7 @@ const UI = preload("res://ui/FarmUI.gd")
 const Draft = preload("res://ui/Drafting.gd")
 const World = preload("res://world/World.gd")
 const Route = preload("res://ui/Route.gd")
+const Enemies = preload("res://enemies/Enemies.gd")
 const DEEP = Color("#0d3245")
 const ICE = Color("#9de8ef")
 const STAMPS = [4,5,0,1,6,3]
@@ -17,6 +18,7 @@ var names := []
 var c: Control # Płótno krajobrazu.
 var meters := []
 var points: Array[Vector2] = []
+var rivals := []
 var next_stop := 1
 
 func setup(game, distance: float, caption: String, choose := Callable(), empty := false) -> void:
@@ -28,7 +30,8 @@ func setup(game, distance: float, caption: String, choose := Callable(), empty :
 	if polar:
 		names = ["Oaza"]+World.SOUTH_NAMES
 		meters = [0]+World.SOUTH_STOPS
-		var boss = u.target()
+		var boss = u.meta.boss(u)
+		if boss.is_empty() and not empty:rivals = Enemies.POLAR
 		if not boss.is_empty():
 			# Cel polowania znajduje się 600 m w głąb krainy.
 			names.resize(3+u.s.boss_id)
@@ -62,8 +65,11 @@ func setup(game, distance: float, caption: String, choose := Callable(), empty :
 	_pin(caption)
 
 func _progress() -> Vector2:
-	var part = clampf(inverse_lerp(meters[next_stop-1],meters[next_stop],measured),0.,1.)
-	return points[next_stop-1].lerp(points[next_stop],part)
+	return _between(next_stop,measured)
+
+func _between(stop: int, m: float) -> Vector2:
+	var part = clampf(inverse_lerp(meters[stop-1],meters[stop],m),0.,1.)
+	return points[stop-1].lerp(points[stop],part)
 
 func _marks(choose: Callable) -> void:
 	var line = Control.new()
@@ -88,7 +94,7 @@ func _marks(choose: Callable) -> void:
 		var last = i==points.size()-1
 		if not polar:
 			if i==0:continue
-			if not last:_foe(i-1,choose)
+			if not last:_foe(i-1,u.foes[i-1],points[i]-Vector2(0,5),57,choose)
 		var known = polar or last or Route.known(u.s,i-1)
 		var done = measured>=meters[i] if polar else (u.s.oasis_done if last else i-1<u.s.cleared)
 		var x = points[i].x-(108 if polar else 78)
@@ -100,27 +106,33 @@ func _marks(choose: Callable) -> void:
 			UI.tick(self,Vector2(points[i].x-text*.5-20,203),14,UI.BUY)
 		UI.label(u,self,u.num(meters[i])+" m",Rect2(x,226,w,38),24,ICE)
 
-func _foe(k: int, choose: Callable) -> void:
-	var foe = u.foes[k]
-	var at = points[k+1]
+	# W Akcie II przeciwnicy stoją między przystankami, w skali odcinka.
+	for k in rivals.size():
+		var stop = 1
+		while meters[stop]<rivals[k].x:stop += 1
+		_foe(k,rivals[k],_between(stop,rivals[k].x),35,choose)
+
+func _foe(k: int, foe: Dictionary, at: Vector2, r: float, choose: Callable) -> void:
 	var known = Route.known(u.s,k)
-	var here = k==u.s.cleared and not u.s.oasis_done
-	var disc = UI.button(u,self,Rect2(at.x-57,at.y-62,114,114),choose.bind(k) if choose.is_valid() else func():pass,"",20,Color.TRANSPARENT)
+	var beaten = Route.EnemyRoster.beaten(u.s)
+	var here = k==beaten and (polar or not u.s.oasis_done)
+	var disc = UI.button(u,self,Rect2(at.x-r,at.y-r,r*2,r*2),choose.bind(k) if choose.is_valid() else func():pass,"",20,Color.TRANSPARENT)
 	disc.name = "Foe%d"%k
 	disc.accessibility_name = foe.name if known else "Nieznany cel"
 	if not choose.is_valid():disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	else:disc.set_meta("pick",choose.bind(k))
 	if here:disc.set_meta("nav_start",true)
 	disc.draw.connect(func():
-		var mid = Vector2(57,57)
-		disc.draw_circle(mid,55,UI.INK,true,-1,true)
-		disc.draw_circle(mid,50,UI.RED if here else UI.HONEY if disc.is_hovered() else UI.PAPER,true,-1,true)
-		disc.draw_circle(mid,44,Color("#fff6dd") if known else Color("#dccaa6"),true,-1,true)
+		var mid = Vector2(r,r)
+		disc.draw_circle(mid,r-2,UI.INK,true,-1,true)
+		disc.draw_circle(mid,r*.88,UI.RED if here else UI.HONEY if disc.is_hovered() else UI.PAPER,true,-1,true)
+		disc.draw_circle(mid,r*.77,Color("#fff6dd") if known else Color("#dccaa6"),true,-1,true)
 	)
 	disc.mouse_entered.connect(disc.queue_redraw)
 	disc.mouse_exited.connect(disc.queue_redraw)
-	var face = u.pic(disc,"foe%d"%k,Rect2(20,14,74,82))
-	if k<u.s.cleared:face.modulate = Color("#ffffff8a")
+	var face = u.pic(disc,"foe%d"%foe.index,Rect2(r-r*.65,r-r*.754,r*1.3,r*1.44))
+	if polar and k<beaten:UI.tick(self,at+Vector2(r*.72,-r*.72),12,UI.BUY)
+	if k<beaten:face.modulate = Color("#ffffff8a")
 	elif not known:face.modulate = Color("#6f604f")
 
 func _pin(caption: String) -> void:

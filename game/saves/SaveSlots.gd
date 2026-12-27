@@ -15,7 +15,7 @@ func _init(folder: String = "user://") -> void:
 	directory = folder
 
 static func initial() -> Dictionary:
-	return {"version":1,"act":1,"day":1,"cash":0,"xp":0,"bp":0,"cleared":0,"damage":0,"record":0.0,
+	return {"version":1,"act":1,"day":1,"cash":0,"xp":0,"bp":0,"cleared":0,"damage":0,"south":0,"south_damage":0,"record":0.0,
 		"polar":0.0,"best":[0,0,0,0],"levels":[0,0,0],"gear":[0,0,0,0],"bonus":[],"badges":[],
 		"perks":[0,0,0,0,0,0,0,0,0,0,0,0],"journey":{},"trials":[],"ramp_angle":0.0,
 		"owned":["plank","napkin","none_boost","none_load"],"voyages":0,"motion":true,"audio":true,
@@ -109,6 +109,13 @@ static func valid(data) -> bool:
 	if not damage is int or damage < 0:
 		return false
 	if damage > 0 and (data.cleared >= Enemies.FOES.size() or damage >= Enemies.FOES[data.cleared].power):
+		return false
+	# Postęp na trasie Aktu II pojawił się w v40.
+	var south = data.get("south", 0)
+	var wound = data.get("south_damage", 0)
+	if not south is int or not wound is int or south < 0 or south > Enemies.POLAR.size() or wound < 0:
+		return false
+	if wound > 0 and (south >= Enemies.POLAR.size() or wound >= Enemies.POLAR[south].power):
 		return false
 	# Wcześniejsze wersje v1 nie miały dziennika ani części statystyk.
 	# Sprawdzamy dane używane przed migracją, bez wymagania nowych pól.

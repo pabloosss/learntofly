@@ -235,7 +235,8 @@ func level():
 
 func target():
 	if duo:return {}
-	if s.act==2:return meta.boss(self)
+	var hunted = meta.boss(self)
+	if not hunted.is_empty():return hunted
 	return EnemyRoster.campaign_target(s)
 
 func goal():

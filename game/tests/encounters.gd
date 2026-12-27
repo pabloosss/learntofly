@@ -31,7 +31,7 @@ func verify():
 	view=View.new()
 	root.add_child(view)
 	view.size=Vector2(1280,800)
-	var actors=Enemies.FOES+Enemies.BOSSES
+	var actors=Enemies.FOES+Enemies.BOSSES+Enemies.POLAR
 	var seen={}
 	for i in actors.size():
 		var foe=actors[i]
@@ -41,19 +41,21 @@ func verify():
 		check(not seen.has(texture),"Wspólna ilustracja "+foe.name)
 		seen[texture]=true
 		var second=i>=7
+		var hunt=foe.index==7
 		var state={"act":2 if second else 1,"gear":[1,2,1,0],"levels":[0,0,0],
-			"record":0,"cleared":0 if second else i,"polar":0,"voyages":0}
-		var sim=Sim.new(state,Sim.BASE,foe if second else {})
+			"record":0,"cleared":0 if second else i,"polar":0,"voyages":0,"south":maxi(0,i-10)}
+		var sim=Sim.new(state,Sim.BASE,foe if hunt else {})
 		var f=sim.f
 		view.f=f
 		# Teleportacja w show_at nie wykonuje kroków Sim. Najpierw
 		# sprawdzamy powracający cel, potem izolujemy bieżącego bossa.
-		if second:check(f.revisit.is_empty(),"Cel z farmy w Akcie II")
+		if hunt or i==10:check(f.revisit.is_empty(),"Cel z farmy w Akcie II")
 		elif i>0:
 			f.ramp=1
-			await show_at(Enemies.FOES[0],5,10,20)
-			check(view.enemy.get("returning",false) and view.enemy.index==0,"Brak powracającego Pana Słomy")
-			check(absf(view.hud.marker_x-view.screen_x(Enemies.FOES[0].x))<.001,"Znacznik powracającego celu")
+			var first=Enemies.route(f.act)[0]
+			await show_at(first,5,10,20)
+			check(view.enemy.get("returning",false) and view.enemy.index==first.index,"Brak powracającego celu "+first.name)
+			check(absf(view.hud.marker_x-view.screen_x(first.x))<.001,"Znacznik powracającego celu")
 			f.revisit={}
 		view.hud.card_id=-1
 		f.ramp=1
@@ -114,6 +116,6 @@ func verify():
 	check(view.hud.marker_x<0,"Portret w pojedynku na dystans")
 	view.queue_free()
 	await process_frame
-	if errors==0:print("PASS  •  10 bossów, zasięg i pełen przekrój wysokości, przelot i nawrót • %d kontroli" % checks)
+	if errors==0:print("PASS  •  16 przeciwników, zasięg i pełen przekrój wysokości, przelot i nawrót • %d kontroli" % checks)
 	else:print("Błędy: %d / %d" % [errors,checks])
 	quit(1 if errors else 0)

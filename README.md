@@ -8,6 +8,19 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 40 • Przeciwnicy w Akcie II
+
+Trasa na biegun ma sześć własnych przeszkód. To obiekty, bez twarzy i oczu. Zasady są takie jak na farmie. Cele pokonuje się po kolei, za słaby cios kończy lot, ale zostawia ślad na następną próbę. Do zdobycia bieguna trzeba rozbić wszystkich.
+
+| Zamek z piasku | Wrak statku | Platforma wiertnicza | Góra lodowa | Stacja polarna | Lodowa twierdza |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| ![Zamek z piasku](game/art/foe10.webp) | ![Wrak statku](game/art/foe11.webp) | ![Platforma wiertnicza](game/art/foe12.webp) | ![Góra lodowa](game/art/foe13.webp) | ![Stacja polarna](game/art/foe14.webp) | ![Lodowa twierdza](game/art/foe15.webp) |
+| Plaża, 500 m | Ocean, 1 900 m | Ocean, 3 200 m | Kry lodowe, 6 800 m | Fiordy, 12 200 m | Lodowiec, 21 000 m |
+
+W zakładce **Wyprawa** ich obrazki stoją na mapie między przystankami. Kliknięcie pokazuje dystans, wysokość, siłę i nagrodę. Nieznany cel jest cieniem, dopóki nie podlecisz bliżej. Polowanie na morsa pozostaje osobnym lotem bez przeciwników trasy. Progi i nagrody są w [balansie](BALANS.md#cele-aktu-ii).
+
+Dawne zapisy działają. Trasa Aktu II zaczyna się w nich od zamku z piasku, a zdobyty wcześniej biegun pozostaje zdobyty.
+
 ## Wersja 39 • Nowe menu
 
 **Jeden pasek na każdym ekranie.** Zakładki **Warsztat, Wyprawa, Ekwipunek, Sklep i Pilot** mają stałe miejsca i klawisze **1–5**. Obok widać pieniądze, w Akcie II także wolne PN, przycisk **Ekipa** i ustawienia. Czerwona strzałka **LECIMY!** stoi zawsze w prawym dolnym rogu i od razu rozpoczyna lot. Osobny plan lotu i Kurnik zniknęły, a ich zawartość trafiła do zakładek.
@@ -226,9 +239,9 @@ Dziewięciu przeciwników dostało nowe sylwetki w stylu młyna z v22. Pan Słom
 
 ### Jak edytować przeciwników
 
-Kształty i kolory są zapisane jako krzywe i wypełnienia SVG w [FarmRivals.gd](game/tests/ink/FarmRivals.gd), [SouthRivals.gd](game/tests/ink/SouthRivals.gd) i [Walrus.gd](game/tests/ink/Walrus.gd). Pole rysunku ma 260 × 320 jednostek. [Skrypt przygotowujący tekstury](game/tests/bake_rivals.gd) skaluje je trzykrotnie i zapisuje bezstratne pliki WebP. Gra wykorzystuje tę samą ilustrację do wyświetlenia sylwetki, portretu i odłamków po trafieniu. [Młyn](game/enemies/Windmill.gd) ma osobne, ruchome skrzydła.
+Kształty i kolory są zapisane jako krzywe i wypełnienia SVG w [FarmRivals.gd](game/tests/ink/FarmRivals.gd), [SouthRivals.gd](game/tests/ink/SouthRivals.gd), [Walrus.gd](game/tests/ink/Walrus.gd) i [PolarRivals.gd](game/tests/ink/PolarRivals.gd). Pole rysunku ma 260 × 320 jednostek. [Skrypt przygotowujący tekstury](game/tests/bake_rivals.gd) skaluje je trzykrotnie i zapisuje bezstratne pliki WebP. Gra wykorzystuje tę samą ilustrację do wyświetlenia sylwetki, portretu i odłamków po trafieniu. [Młyn](game/enemies/Windmill.gd) ma osobne, ruchome skrzydła.
 
-Pierwsze polecenie przebuduje wszystkie dziesięć plików po zmianie rysunków. Drugie odświeży import. W trzecim skrypt sprawdzi wymiary i przezroczyste marginesy bez zapisu.
+Pierwsze polecenie przebuduje wszystkie szesnaście plików po zmianie rysunków. Drugie odświeży import. W trzecim skrypt sprawdzi wymiary i przezroczyste marginesy bez zapisu.
 
 ```sh
 godot --headless --path game --script res://tests/bake_rivals.gd -- --write
@@ -286,7 +299,7 @@ Każdy z dziesięciu przeciwników ma własną sylwetkę. Na lodzie rozpoznasz P
 | Widok lotu, rampa, zegary i podpowiedzi | [FlightView.gd](game/view/FlightView.gd) i [FlightPanel.gd](game/ui/FlightPanel.gd) |
 | Pola, las, porty, fale i odbicia | [FlightLandscape.gd](game/render/FlightLandscape.gd) |
 | Światło, odległe szczyty, chmury, zorza i orbita | [FlightSky.gd](game/render/FlightSky.gd) |
-| Pocztówki i rysunki przeciwników | [game/art](game/art/) zawiera cztery pocztówki PNG oraz pliki od `foe0.webp` do `foe9.webp`. Kadry portretów określa tablica `FACES` w [FlightHud.gd](game/ui/FlightHud.gd). |
+| Pocztówki i rysunki przeciwników | [game/art](game/art/) zawiera cztery pocztówki PNG oraz pliki od `foe0.webp` do `foe15.webp`. Kadry portretów określa tablica `FACES` w [FlightHud.gd](game/ui/FlightHud.gd). |
 
 Zmiany dotyczą oprawy. Zachowano model lotu, sterowanie, parametry wyposażenia, progi trafienia i format zapisu z v11. [Test spotkań](game/tests/encounters.gd) sprawdza też, czy każdy przeciwnik ma osobną ilustrację.
 
@@ -406,7 +419,7 @@ Pojedynczą próbę możesz uruchomić bez Pythona po zaimportowaniu gry.
 godot --headless --path game --script res://tests/impacts.gd --fixed-fps 144
 ```
 
-[Test kampanii](game/tests/balance.gd) przy ręcznym kroku 1/60 s kończy Akt I po 27, 26 i 31 lotach w trzech wariantach sterowania. [Testy sprzętu](game/tests/equipment.gd) obejmują 67 pozycji farmy, a [test badań](game/tests/research.gd) przechodzi przez 73 modele i 657 modułów przystani. Osobne próby sprawdzają oba finały, przejścia między krainami, obrysy dziesięciu celów, działanie szafki, losowanie oraz cofanie operacji po błędzie zapisu. Szczegóły i zakres pomiarów zawiera [raport v36](AUDYT_v36.md).
+[Test kampanii](game/tests/balance.gd) przy ręcznym kroku 1/60 s kończy Akt I po 27, 26 i 31 lotach w trzech wariantach sterowania. [Testy sprzętu](game/tests/equipment.gd) obejmują 67 pozycji farmy, a [test badań](game/tests/research.gd) przechodzi przez 73 modele i 657 modułów przystani. Osobne próby sprawdzają oba finały, przejścia między krainami, obrysy szesnastu celów, [trasę Aktu II](game/tests/south.gd), działanie szafki, losowanie oraz cofanie operacji po błędzie zapisu. Szczegóły i zakres pomiarów zawiera [raport v36](AUDYT_v36.md).
 
 ## Eksport
 

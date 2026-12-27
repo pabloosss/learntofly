@@ -127,6 +127,8 @@ Jednocześnie można przyjąć jeden kontrakt. Zmiana lub wstrzymanie zlecenia z
 
 ### Bossowie i serca
 
+Morsy są osobnymi polowaniami. [Przeciwnicy na trasie do bieguna](BALANS.md#cele-aktu-ii) nie dają serc, a wybrany mors zastępuje ich na czas lotu.
+
 Wybierz jednego morsa w Ekspedycjach. Pokonanie go kończy lot i daje jedno serce oraz premię z tabeli. Boss pozostaje wybrany do kolejnej próby. Przycisk **Zdejmij bossa** przywraca trasę na biegun.
 
 | Boss | Odcinek | Od oazy | Wysokość | Próg siły | Premia | EXP |

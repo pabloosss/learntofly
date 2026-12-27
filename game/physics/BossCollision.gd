@@ -30,6 +30,8 @@ static func _pilot_slices() -> PackedFloat64Array:
 
 # Kadr i symulacja korzystają z identycznego rozmiaru oraz przekroju przeszkody.
 static func height_for(foe: Dictionary) -> float:
+	if foe.has("size"):
+		return foe.size
 	if foe.index == 7:
 		return 960.0 + clampf((foe.power - 220.0) * 0.62, 0, 145)
 	return 810.0 + 49.0 * foe.index

@@ -6,6 +6,7 @@ const Acts = preload("res://progression/Acts.gd")
 const Loot = preload("res://progression/Loot.gd")
 const PilotMemory = preload("res://progression/PilotMemory.gd")
 const World = preload("res://world/World.gd")
+const Enemies = preload("res://enemies/Enemies.gd")
 const STATS = ["distance", "altitude", "duration", "speed"]
 
 var victories := []
@@ -72,6 +73,11 @@ func _record_progress(u, r: Dictionary) -> void:
 		s.cleared = mini(u.foes.size(), s.cleared + r.hits)
 	else:
 		s.polar = maxf(s.polar, r.distance)
+		# Mors z polowania nie należy do celów trasy.
+		if not r.boss:
+			if r.hits > 0:s.south_damage = 0
+			s.south_damage = s.get("south_damage", 0) + r.damage
+			s.south = mini(Enemies.POLAR.size(), s.get("south", 0) + r.hits)
 		u.research.settle(s, r)
 		if s.finished:r.won = false
 	for i in STATS.size():
@@ -85,7 +91,7 @@ func _remember(u, r: Dictionary) -> void:
 	var key = str(s.act)
 	var weekly = "week" + key
 	var week = Loot.week()
-	var boss_total = s.cleared + int(s.kills[0] + s.kills[1] + s.kills[2])
+	var boss_total = s.cleared + s.get("south", 0) + int(s.kills[0] + s.kills[1] + s.kills[2])
 	var row = {
 		"distance":r.distance, "altitude":r.altitude, "speed":r.speed, "days":r.day,
 		"bosses":boss_total, "skin":s.closet.wear, "week":week, "gear":equipment_names
