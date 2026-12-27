@@ -19,7 +19,7 @@ def main():
     parser.add_argument("--skip-import", action="store_true")
     args = parser.parse_args()
     failures = []
-    results = {}
+    traces = {"farma": {}, "przystań": {}}
 
     with tempfile.TemporaryDirectory(prefix="kurczak-qa-") as folder:
         env = dict(os.environ, XDG_DATA_HOME=folder, APPDATA=folder)
@@ -57,22 +57,26 @@ def main():
             flags = ["--script", f"res://tests/{path.name}"]
             if name == "lan" and args.loopback:
                 flags += ["--", "--loopback"]
-            for rate in RATES if name == "replay" else (144,):
-                log = run(f"{name} @ {rate}", "--fixed-fps", str(rate), *flags)
-                if name == "replay":
-                    for line in log.splitlines():
-                        if line.startswith("REPLAY "):
-                            results[rate] = line
-                if name == "profile":
-                    print("    mediana / p95")
-                    for line in log.splitlines():
-                        if line.startswith("CPU "):
-                            print("   ", line)
-    if len(results) != len(RATES) or len(set(results.values())) != 1:
-        print("Brak identycznych przebiegów przy wszystkich FPS", results)
-        failures.append("replay")
-    else:
-        print("Zgodne przebiegi dla", RATES, "FPS", results[144])
+            if name == "replay":
+                for stage, extra in (("farma", []), ("przystań", ["--", "--polar"])):
+                    for rate in RATES:
+                        log = run(f"{name} {stage} @ {rate}", "--fixed-fps", str(rate), *flags, *extra)
+                        lines = [line for line in log.splitlines() if line.startswith("REPLAY ")]
+                        if len(lines) == 1:
+                            traces[stage][rate] = lines[0]
+                continue
+            log = run(f"{name} @ 144", "--fixed-fps", "144", *flags)
+            if name == "profile":
+                print("    mediana / p95")
+                for line in log.splitlines():
+                    if line.startswith("CPU "):
+                        print("   ", line)
+    for stage, results in traces.items():
+        if len(results) != len(RATES) or len(set(results.values())) != 1:
+            print("Brak identycznych przebiegów przy wszystkich FPS", stage, results)
+            failures.append("replay " + stage)
+        else:
+            print("Zgodne przebiegi", stage, RATES, "FPS", results[144])
     if failures:
         print("Nieudane próby", failures)
     return int(bool(failures))

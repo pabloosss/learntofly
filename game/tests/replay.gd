@@ -20,6 +20,14 @@ class Pilot extends "res://Main.gd":
 		progress.setup(s)
 		s.motion = false
 		s.audio = false
+		if "--polar" in OS.get_cmdline_user_args():
+			s.oasis_done = true
+			Acts.travel(s,2)
+			s.boss_id = 0
+			s.base_levels[0] = 1
+			var key = Polar.module_key(Polar.KIT[0][11].id,0)
+			s.lab.plans.append(key)
+			s.lab.fitted.append(key)
 		s.gear = [11,17,16,11]
 		s.levels = [10,10,10]
 		go("flight")
@@ -41,6 +49,10 @@ func _physics_process(dt):
 	var f = pilot.sim.f
 	if ticks == TICKS:
 		var ok = f.x > 400 and f.fuel < 1 and f.ramp == 1 and not f.over and f.t > 9.99
+		var polar = "--polar" in OS.get_cmdline_user_args()
+		ok = ok and pilot.s.act == (2 if polar else 1)
+		if polar:
+			ok = ok and not pilot.target().is_empty() and pilot.sim.buffs.mounts[pilot.gear(0).id] == 1
 		print("REPLAY ", samples.to_byte_array().hex_encode().sha256_text(), " ", f.x, " ", f.y, " ", f.next)
 		print("Klatki obrazu ", frames, " • kroki symulacji ", ticks)
 		if not ok:
