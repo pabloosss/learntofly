@@ -44,14 +44,12 @@ func initial():
 		"owned":["plank","napkin","none_boost","none_load"],"voyages":0,"motion":true,"audio":true,
 		"skip":false,"assist":true,"started":false,"finished":false,"epilogue":false}
 
-# Na ekranach 144 Hz i szybszych klatki prezentuje synchronizacja pionowa.
-# Na wolniejszych nie blokujemy pętli gry na 60 Hz. W Web zegarem jest przeglądarka.
-func _display_rate():
-	if OS.has_feature("web") or DisplayServer.get_name()=="headless":return
-	var hz=DisplayServer.screen_get_refresh_rate(get_window().current_screen)
-	var sync=hz>=143.5
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if sync else DisplayServer.VSYNC_DISABLED)
-	Engine.max_fps=0 if sync else 144
+# Godot uwzględnia rozmiar okna, ale układ kartek ma jeszcze własną skalę.
+# Zapewnij zapas na obroty i ogranicz liczbę rozmiarów glifów podczas zmiany okna.
+func _text_resolution():
+	var vp=get_viewport()
+	var pixels=vp.get_stretch_transform().get_scale().x*scale.x
+	vp.oversampling_override=clampf(ceilf(pixels*1.25*2.0)*.5,1.0,4.0)
 
 func _fullscreen():
 	if OS.has_feature("web"):return
@@ -64,10 +62,10 @@ func _fullscreen():
 		window.position=usable.position+(usable.size-window.size)/2
 	else:
 		window.mode=Window.MODE_FULLSCREEN
-	_display_rate()
 
 func _ready():
-	_display_rate()
+	get_viewport().size_changed.connect(_text_resolution)
+	_text_resolution()
 	team.name="Team"
 	get_tree().root.add_child.call_deferred(team)
 	saving=not ("--test-profile" in OS.get_cmdline_user_args())
@@ -273,6 +271,10 @@ func _clear():
 func go(screen,arg=0):
 	_clear()
 	page=screen
+	# Wygładzamy brzegi kartek i przycisków bez obciążania każdej klatki lotu.
+	if not OS.has_feature("web"):
+		var aa=Viewport.MSAA_DISABLED if page=="flight" else Viewport.MSAA_4X
+		if get_viewport().msaa_2d!=aa:get_viewport().msaa_2d=aa
 	arg_now=arg
 	queue_redraw()
 	match page:

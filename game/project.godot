@@ -15,9 +15,18 @@ window/size/viewport_height=1080
 window/size/mode=3
 window/size/mode.web=0
 window/dpi/allow_hidpi=true
+window/vsync/vsync_mode=1
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
 window/energy_saving/keep_screen_on=true
+
+[gui]
+common/snap_controls_to_pixels=false
+
+[importer_defaults]
+texture={
+"mipmaps/generate": true
+}
 
 [physics]
 common/physics_ticks_per_second=144

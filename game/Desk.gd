@@ -66,11 +66,9 @@ func paper(r, degrees=0.0, kind="plain", fix=""):
 	c.draw.connect(_sheet.bind(c,kind,fix))
 	add_child(c)
 	if s.get("motion",true):
-		c.position.y+=19
-		c.rotation_degrees+=1.2
-		var anim=c.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		anim.tween_property(c,"position",r.position,0.22)
-		anim.tween_property(c,"rotation_degrees",float(degrees),0.25)
+		c.position.y+=8
+		var anim=c.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		anim.tween_property(c,"position",r.position,0.18)
 	return c
 
 func txt(p,value,r,px=32,face="body",ink=INK,align="left"):
@@ -131,12 +129,6 @@ func _paint_button(c,b,kind):
 	elif kind=="box" and b.is_hovered():
 		c.draw_polyline(path,Color("#297e8a"),2.8,true)
 
-func _hover(c,b,on):
-	c.queue_redraw()
-	if not s.get("motion",true): return
-	var t=b.create_tween()
-	t.tween_property(b,"scale",Vector2.ONE*(1.025 if on else 1.0),0.09)
-
 func btn(p,value,r,cb,px=35,style="text"):
 	var b=Button.new()
 	b.focus_mode=Control.FOCUS_NONE
@@ -163,8 +155,9 @@ func btn(p,value,r,cb,px=35,style="text"):
 	paint.show_behind_parent=true
 	paint.draw.connect(_paint_button.bind(paint,b,style))
 	b.add_child(paint)
-	b.mouse_entered.connect(_hover.bind(paint,b,true))
-	b.mouse_exited.connect(_hover.bind(paint,b,false))
+	# Podświetlenie nie porusza tekstem ani granicą sąsiednich przycisków.
+	b.mouse_entered.connect(paint.queue_redraw)
+	b.mouse_exited.connect(paint.queue_redraw)
 	b.pressed.connect(func():
 		sound("click")
 		cb.call()
@@ -201,7 +194,7 @@ func pic(p,id,r):
 			var file="bird/"+id.trim_prefix("bird") if id.begins_with("bird") else "art/"+id
 			art[id]=load("res://"+file+(".webp" if id.begins_with("foe") else ".png"))
 		a.texture=art[id]
-		if id.begins_with("foe"):a.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		a.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	p.add_child(a)
 	return a
 

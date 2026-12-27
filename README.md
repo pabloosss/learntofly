@@ -8,6 +8,12 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 19 • Menu na Windowsie
+
+W Full HD tekst ma dwukrotne próbkowanie, a krawędzie kartek i przycisków wygładza MSAA 4×. Po najechaniu myszą przycisk zmienia kolor i zachowuje rozmiar. Synchronizacja pionowa działa także na monitorach poniżej 144 Hz.
+
+Przy aktualizacji istniejącego projektu w edytorze Godota włącz **Mipmaps → Generate** dla plików PNG w `game/art` i `game/bird` i wybierz **Reimport**. Nowy projekt i gotowa paczka Windows mają już pomniejszone wersje grafik.
+
 ## Wersja 18 • Full HD i 144 Hz
 
 Gra na Windowsie uruchamia się na pełnym ekranie. **F11** przełącza między oknem a pełnym ekranem. W rozdzielczości **1920 × 1080** po bokach widać więcej trasy. Fizyka wykonuje 144 kroki na sekundę. Liczba wyświetlanych klatek zależy od komputera i ustawień monitora, a w wersji HTML także od przeglądarki.
