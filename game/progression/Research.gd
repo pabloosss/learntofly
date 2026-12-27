@@ -126,6 +126,22 @@ func settle(s: Dictionary,r: Dictionary) -> void:
 	r.pn=award
 	r.free_pn=free
 
+# Wykres porównuje same moduły danej konstrukcji. Oba widoki dostają
+# te same przyrosty, także gdy opór jest zmniejszany wielokrotnie.
+func _apply(slot:int,index:int,bits:int,mods:Dictionary) -> void:
+	for i in 4:
+		if (bits & (1<<i))==0:continue
+		var stat = _stat(slot,index,i)
+		var bonus = _value(slot,index,i) / 100.0
+		if stat=="drag":mods.drag*=1.0-bonus
+		else:mods[stat]+=bonus
+
+func preview(slot:int,index:int,bits:int) -> Dictionary:
+	var values = {"speed":1.0,"power":1.0,"lift":1.0,"fuel":1.0,"thrust":1.0,"drag":1.0}
+	_apply(slot,index,bits,values)
+	for key in values:values[key]=roundi((values[key]-1.0)*100.0)
+	return values
+
 func effects(s: Dictionary,mods: Dictionary) -> void:
 	var masks = {}
 	for slot in 4:
@@ -133,10 +149,5 @@ func effects(s: Dictionary,mods: Dictionary) -> void:
 		var id = Gear.KIT[slot][index].id
 		var bits = Gear.mask(s,id)
 		masks[id]=bits
-		for i in 4:
-			if (bits & (1<<i))==0:continue
-			var stat = _stat(slot,index,i)
-			var bonus = _value(slot,index,i) / 100.0
-			if stat=="drag":mods.drag*=1.0-bonus
-			else:mods[stat]+=bonus
+		_apply(slot,index,bits,mods)
 	mods.mounts=masks

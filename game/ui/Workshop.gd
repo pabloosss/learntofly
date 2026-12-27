@@ -218,7 +218,7 @@ func _catalog(u, slot: int) -> void:
 	_description(desc,worn.desc,29,75)
 	var upgrade = null
 	if u.s.act == 2:
-		u.btn(book,"Badania",Rect2(40,564,209,53),u.open_research.bind(slot,u.s.gear[slot]),34,"active")
+		u.btn(book,"Moduły",Rect2(40,564,209,53),u.open_research.bind(slot,u.s.gear[slot]),34,"active")
 		if worn.art!="none":
 			upgrade = u.btn(book, "Ulepsz sprzęt", Rect2(260,565,207,52), u.go.bind("enchant", slot), 31,"buy")
 		else:
@@ -630,7 +630,7 @@ func _results(u) -> void:
 		u.btn(page, "Tryby" if series else ("Zestaw" if mode else "Warsztat"), Rect2(52, 589, 260, 83), u.after_results, 43)
 		_ink(page, [Vector2(94,631),Vector2(55,632),Vector2(65,622),Vector2(55,632),Vector2(66,641)], 2.7)
 		if r.has("pn"):
-			u.btn(page,"Badania",Rect2(324,594,186,74),u.open_research.bind(1,u.s.gear[1]),34,"active")
+			u.btn(page,"Badania",Rect2(324,594,186,74),u.open_tree.bind(1,u.s.gear[1]),34,"active")
 		_fly(u, page, Rect2(531, 579, 368, 97), "Rewanż!" if duel else "Jeszcze raz!", u.retry, 54)
 
 func _rewards(u):

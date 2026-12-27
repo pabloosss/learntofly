@@ -1,254 +1,247 @@
-extends "res://ui/Page.gd"
+extends "res://ui/ResearchStyle.gd"
 
-## Plan jednej konstrukcji. Numery modułów są takie same jak w modelu badań.
-const TABS = ["Pojazdy", "Skrzydła", "Dopalacze", "Gadżety"]
-const ICONS = ["car", "glider", "rocket", "crate"]
-const BODY = Rect2(21, 182, 270, 229)
-const MODULE_SIZE = Vector2(247, 126)
-const NEXT = Rect2(971, 145, 237, 126)
-const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"]
-const GOLD = "#955619"
+const Art = preload("res://ui/ModuleArt.gd")
+const PARAMS = {"speed":"Prędkość","lift":"Nośność","drag":"Opór","fuel":"Paliwo","thrust":"Ciąg","power":"Siła"}
+var index:int
+var item:Dictionary
+var d:Dictionary
+var bits:int
+var chosen=-2
+var tiles=[]
+var model
+var panel:Control
 
-# Po badaniu zachowaj zaznaczenie, żeby od razu można było kupić moduł.
-var resume := -1
-var source := Vector2i(-1, -1)
+func show_page(game,category:int):
+	setup(game,category,false)
+	name="Moduly"
+	index=u.study_index
+	item=parts[index]
+	d=data[index]
+	bits=u.Polar.mask(u.s,item.id)
+	_diagram()
+	_body_card()
+	for n in 4:_module(n)
+	for k in d.children.size():_successor(k,d.children[k])
+	var node=u.study_node
+	if node==-2:
+		node=-1
+		if d.owned:
+			for n in 4:
+				if d.nodes[n].state in ["research","buy"]:
+					node=n
+					break
+	_select(node)
 
-func _tier(level: int) -> String:
-	return "Tier " + (ROMAN[level] if level > 0 and level < ROMAN.size() else str(level))
-
-func _name(item: Dictionary) -> String:
-	match item.id:
-		"none_boost": return "Mocowanie napędu"
-		"none_load": return "Zaczep ładunku"
-	return item.name
-
-func _line(u, p, value: String, box: Rect2, px: int, color = INK, face = "body", align = "center") -> void:
-	var size = fit_size(u.fonts[face], value, px, box.size.x - 3, 14)
-	var label: Label = u.txt(p, value, box, size, face, color, align)
-	label.autowrap_mode = TextServer.AUTOWRAP_OFF
-
-func _module(i: int) -> Rect2:
-	return Rect2(Vector2(343 if i % 2 == 0 else 656, 145 if i < 2 else 336), MODULE_SIZE)
-
-func _arrow(c, a: Vector2, b: Vector2, ready: bool) -> void:
-	var ink = Color("#237f69" if ready else "#58788c")
-	var elbow = (a.x + b.x) * .5
-	var points = [a, Vector2(elbow, a.y), Vector2(elbow, b.y), b - Vector2(10, 0)]
-	for i in 3:
-		if points[i].is_equal_approx(points[i+1]):
-			continue
-		if ready:
-			c.draw_line(points[i], points[i+1], ink, 4, true)
+func _diagram():
+	var graph=_layer(self,Rect2(0,0,1164,731))
+	text_line(graph,"Tier "+ROMAN[d.tier],Rect2(31,130,313,53),40,GOLD,"center","marker")
+	text_line(graph,"Moduły",Rect2(402,125,465,52),39,PAPER,"left","marker")
+	var unlock=not d.children.is_empty()
+	text_line(graph,"Zbadaj oba, by przejść dalej" if unlock else "Główna linia badań",Rect2(403,172,476,34),24,SKY)
+	text_line(graph,"Opcjonalne",Rect2(402,438,476,50),34,PAPER,"left","marker")
+	if unlock:text_line(graph,"Tier "+ROMAN[d.tier+1],Rect2(943,130,203,53),38,GOLD,"center","marker")
+	graph.draw.connect(func():
+		for k in 2:
+			var y=319+270*k
+			var first=MINT if d.owned else EDGE
+			var second=MINT if d.nodes[k*2].state in ["buy","owned"] else EDGE
+			wire(graph,[Vector2(341,427),Vector2(370,427),Vector2(370,y),Vector2(401,y)],first)
+			wire(graph,[Vector2(607,y),Vector2(671,y)],second)
+		if unlock:
+			var line=MINT if d.nodes[1].state in ["buy","owned"] else EDGE
+			wire(graph,[Vector2(877,319),Vector2(941,319)],line)
+			if d.children.size()==2:
+				wire(graph,[Vector2(909,319),Vector2(909,589),Vector2(941,589)],line)
+				graph.draw_circle(Vector2(909,319),5,line)
 		else:
-			c.draw_dashed_line(points[i], points[i+1], ink, 3, 6)
-	c.draw_colored_polygon(PackedVector2Array([b, b + Vector2(-13,-8), b + Vector2(-13,8)]), ink)
-
-func _paper(c, data: Dictionary) -> void:
-	c.draw_line(Vector2(24, 76), Vector2(1209, 77), Color("#35627c88"), 2, true)
-	c.draw_line(Vector2(944, 87), Vector2(944, 132), Color("#35627c66"), 2, true)
-	for i in [0, 2]:
-		var start = Vector2(BODY.end.x, BODY.get_center().y)
-		var a = _module(i)
-		var b = _module(i + 1)
-		_arrow(c, start, Vector2(a.position.x - 3, a.get_center().y), data.owned)
-		_arrow(c, Vector2(a.end.x, a.get_center().y), Vector2(b.position.x - 3, b.get_center().y), data.nodes[i].state in ["owned", "buy"])
-	var last = _module(1)
-	for i in data.children.size():
-		var end = Vector2(NEXT.position.x - 3, NEXT.get_center().y + i * 191)
-		_arrow(c, Vector2(last.end.x, last.get_center().y), end, data.nodes[1].state in ["owned", "buy"])
-	c.draw_rect(Rect2(24, 489, 1188, 177), Color("#44311a2a"))
-	c.draw_rect(Rect2(20, 485, 1188, 177), Color("#fff1b7"))
-	c.draw_rect(Rect2(20, 485, 1188, 177), Color("#ab843797"), false, 1.4)
-	c.draw_dashed_line(Vector2(807, 499), Vector2(808, 647), Color("#85683999"), 2, 6)
-	for x in [57, 1167]:
-		c.draw_set_transform(Vector2(x, 485), -.085 if x == 57 else .09)
-		c.draw_rect(Rect2(-30, -9, 60, 19), Color("#e0c08eab"))
-	c.draw_set_transform(Vector2.ZERO)
-
-func show_page(u, slot: int) -> void:
-	if u.s.act != 2:
-		u.go("work")
-		return
-	var index: int = u.study_index
-	var data: Dictionary = u.research.page(u, slot, index)
-	var item: Dictionary = u.kit[slot][index]
-	var p = u.paper(Rect2(24, 81, 1232, 687), -.35, "grid")
-	var lines = Node2D.new()
-	p.add_child(lines)
-	lines.draw.connect(_paper.bind(lines, data))
-	for i in 4:
-		u.btn(p, TABS[i], Rect2(9 + 173*i, -53, 166, 56), u.open_research.bind(i, u.s.gear[i]), 34, "active" if i == slot else "tab")
-	u.btn(p, "Katalog", Rect2(842, -52, 169, 54), u.return_catalog.bind(slot, index), 33, "tab")
-	u.btn(p, "Warsztat", Rect2(1021, -54, 199, 54), u.go.bind("work"), 34, "back")
-	u.pic(p, "light", Rect2(21, 9, 57, 56))
-	_line(u, p, "Plan badań", Rect2(85, 6, 235, 62), 53, BLUE, "hand", "left")
-	_line(u, p, "Ta konstrukcja   %s PN" % u.num(data.pn), Rect2(340, 10, 300, 58), 30, TEAL)
-	_line(u, p, "Wolne   %s PN" % u.num(data.free), Rect2(647, 10, 253, 58), 30, BLUE)
-	u.pic(p, "crate", Rect2(965, 15, 47, 42))
-	_line(u, p, u.money(u.s.cash), Rect2(1011, 10, 188, 58), 36, GOLD, "hand", "right")
-	_line(u, p, "Droga do kolejnej konstrukcji" if not data.children.is_empty() else "Moduły główne", Rect2(343, 84, 560, 51), 37, BLUE, "hand")
-	_line(u, p, "Moduły opcjonalne", Rect2(343, 277, 560, 53), 36, GREY, "hand")
-	_line(u, p, "Następny tier", Rect2(971, 84, 237, 51), 35, BLUE, "hand")
-	var detail = Control.new()
-	detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var select = _select.bind(u, detail, slot, index, data)
-	_root_card(u, p, slot, index, item, data, select)
-	_modules(u, p, data, select)
-	_branches(u, p, slot, data)
-	p.add_child(detail)
-	var focus = -1
-	if source == Vector2i(slot, index):
-		focus = resume
-	elif data.owned and u.s.gear[slot] == index:
-		for i in 4:
-			if data.nodes[i].state in ["research", "buy"]:
-				focus = i
-				break
-	source = Vector2i(-1,-1)
-	select.call(focus)
-
-func _root_card(u, p, slot: int, index: int, item: Dictionary, data: Dictionary, select: Callable) -> void:
-	if data.parent >= 0:
-		var parent: Dictionary = u.kit[slot][data.parent]
-		var b = u.btn(p, "", Rect2(21, 90, 270, 78), u.open_research.bind(slot, data.parent), 32, "tab")
-		_line(u, b, "Wróć do poprzednika", Rect2(9, 3, 252, 29), 22, GREY)
-		_line(u, b, _name(parent), Rect2(9, 30, 252, 41), 29, BLUE, "hand")
-	else:
-		_line(u, p, "Początek linii", Rect2(21, 90, 270, 78), 35, TEAL, "hand")
-	var root = u.btn(p, "", BODY, func(): select.call(-1), 32, "active")
-	_line(u, root, _tier(data.tier), Rect2(12, 4, 246, 30), 24, BLUE, "marker")
-	if item.art == "none":
-		u.pic(root, ICONS[slot], Rect2(15, 39, 240, 102))
-	else:
-		u.gear_pic(root, item, Rect2(12, 31, 246, 115))
-	_line(u, root, _name(item), Rect2(9, 146, 252, 39), 31)
-	var status = _status(u, data.part)
-	if u.s.gear[slot] == index:
-		status = "Założone"
-	elif data.locked:
-		status = "Katalog Omega"
-	_line(u, root, status, Rect2(10, 185, 250, 34), 25, TEAL if data.owned else BLUE)
-	var list: Array = u.Equipment.part_order(slot)
-	var k = list.find(index)
-	_line(u, p, "%d / %d" % [k + 1, list.size()], Rect2(109, 420, 94, 44), 24, BLUE)
-	for step in [-1, 1]:
-		var other = list[posmod(k + step, list.size())]
-		u.btn(p, "Wstecz" if step < 0 else "Dalej", Rect2(21 if step < 0 else 201, 420, 90, 44), u.open_research.bind(slot, other), 25, "tab")
-
-func _status(u, part: Dictionary) -> String:
-	match part.state:
-		"owned": return "Kupione"
-		"research": return "Zbadaj   %s PN" % u.num(part.cost)
-		"buy": return "Kup   %s" % u.money(part.price)
-	return "Zablokowane"
-
-func _modules(u, p, data: Dictionary, select: Callable) -> void:
-	for i in 4:
-		var node: Dictionary = data.nodes[i]
-		var style = {"owned":"buy", "blocked":"tab"}.get(node.state, "box")
-		var b = u.btn(p, "", _module(i), func(): select.call(i), 32, style)
-		var color = GREY if node.state == "blocked" else BLUE
-		u.pic(b, "check" if node.state == "owned" else ("light" if i < 2 else "cog"), Rect2(13, 10, 34, 33))
-		_line(u, b, _tier(node.tier), Rect2(55, 6, 176, 38), 24, color, "marker", "right")
-		_line(u, b, node.name, Rect2(9, 42, 229, 42), 30, color if node.state == "blocked" else INK)
-		_line(u, b, _status(u, node), Rect2(10, 85, 227, 33), 24, TEAL if node.state == "owned" else color)
-
-func _branches(u, p, slot: int, data: Dictionary) -> void:
-	for i in data.children.size():
-		var child: int = data.children[i]
-		var item: Dictionary = u.kit[slot][child]
-		var box = NEXT
-		box.position.y += i * 191
-		var b = u.btn(p, "", box, u.open_research.bind(slot, child), 30, "tab")
-		u.gear_pic(b, item, Rect2(10, 9, 140, 73))
-		_line(u, b, _tier(u.research.tier(slot, child)), Rect2(151, 25, 77, 37), 24, BLUE, "marker")
-		_line(u, b, _name(item), Rect2(9, 81, 219, 39), 28)
-	if data.children.is_empty():
-		u.pic(p, "flag", Rect2(1004, 165, 166, 102))
-		_line(u, p, "Koniec linii", Rect2(970, 265, 237, 60), 38, TEAL, "hand")
-	elif data.children.size() == 1:
-		u.txt(p, "Zbadaj oba górne moduły, by przejść dalej.", Rect2(980, 290, 216, 144), 24, "body", BLUE, "center")
-
-func _confirm(u, slot: int, index: int, node: int) -> void:
-	source = Vector2i(slot, index)
-	resume = node
-	u.study_action(slot, index, node)
-
-func _select(node: int, u, p, slot: int, index: int, data: Dictionary) -> void:
-	for child in p.get_children():
-		p.remove_child(child)
-		child.queue_free()
-	var frame = BODY if node == -1 else _module(node)
-	var ring = Node2D.new()
-	p.add_child(ring)
-	ring.draw.connect(func():
-		ring.draw_rect(frame.grow(4), Color("#206d8b"), false, 3.2, true)
-		ring.draw_rect(frame.grow(7), Color("#206d8b66"), false, 1.4, true)
+			graph.draw_circle(Vector2(1045,389),50,EDGE,false,3,true)
+			check(graph,Vector2(1045,389),35)
 	)
-	var part: Dictionary = data.part if node == -1 else data.nodes[node]
-	var item: Dictionary = u.kit[slot][index]
-	var title: String = _name(item) if node == -1 else part.name
-	var effect: String = item.info if node == -1 else part.effect
-	var pn: int = part.pn if node == -1 else data.pn
-	var button = _status(u, part)
-	var action: Callable = _confirm.bind(u, slot, index, node)
-	var style = "go"
-	var hint = ""
-	var tip = "Badania zużywają najpierw PN konstrukcji, potem wolne PN."
-	if node == -1 and data.locked:
-		hint = "Odblokuj katalog Omega za PB."
-		button = "Sklep bonusowy"
-		action = u.go.bind("bonus", 9)
-	elif part.state == "blocked":
-		style = "tab"
-		if node == -1 and data.parent >= 0:
-			hint = "Zbadaj górne moduły poprzednika."
-			button = "Do poprzednika"
-			action = u.open_research.bind(slot, data.parent)
-		elif not data.owned:
-			hint = "Najpierw kup tę konstrukcję."
-			button = "Pokaż konstrukcję"
-			action = _select.bind(-1, u, p, slot, index, data)
-		else:
-			hint = "Najpierw zbadaj poprzedni moduł."
-			button = data.nodes[node - 1].name
-			action = _select.bind(node - 1, u, p, slot, index, data)
-	elif part.state == "owned":
-		if node == -1 and u.s.gear[slot] != index:
-			hint = "Sprzęt należy do Ciebie."
-			button = "Załóż"
-		else:
-			hint = "Sprzęt założony" if node == -1 else "Moduł zamontowany"
-			action = Callable()
-			tip = "Za loty dostajesz PN dla każdej używanej konstrukcji."
-	elif part.state == "buy":
-		hint = "Technologia zbadana"
-		if u.s.cash < part.price:
-			hint = "Brakuje %s" % u.money(part.price - u.s.cash)
-			action = Callable()
-	elif part.state == "research":
-		hint = "%s PN konstrukcji   +   %s wolnych PN" % [u.num(mini(pn, part.cost)), u.num(maxi(0, part.cost - pn))]
-		if node == -1 and data.parent >= 0:
-			effect += "   •   " + _name(u.kit[slot][data.parent]) + "   " + u.num(pn) + " PN"
-		if pn + data.free < part.cost:
-			hint = "Brakuje %s PN" % u.num(part.cost - pn - data.free)
-			var train = data.parent if node == -1 and data.parent >= 0 else index
-			tip = "Zdobądź PN w locie. Gdy ich zabraknie, badanie zużyje wolne PN."
-			if u.s.gear[slot] != train:
-				button = "Pokaż sprzęt do lotu"
-				hint += "  •  Koszt %s PN" % u.num(part.cost)
-				tip = "Zdobądź PN, zakładając ten sprzęt do lotu  •  " + u.kit[slot][train].name
-				action = u.open_research.bind(slot, train)
-				style = "tab"
+	if not unlock:
+		text_line(graph,"Ostatni model",Rect2(940,458,211,41),28,PAPER,"center")
+		text_line(graph,"w tej linii",Rect2(940,497,211,36),26,MUTED,"center")
+
+func _tile(b,n:int):
+	var selected=chosen==n
+	var part=d.part if n<0 else d.nodes[n]
+	var owned=part.state=="owned"
+	var blocked=part.state=="blocked"
+	var tint=Color("#225352") if owned else (SLATE if blocked else Color("#254c64"))
+	if selected:tint=Color("#59452a")
+	var edge=GOLD if selected else (MINT if owned else EDGE)
+	if b.is_hovered():
+		tint=tint.lightened(.08)
+		if not selected:edge=PAPER
+	plate(b,Rect2(Vector2(0,5),b.size),INK,INK)
+	plate(b,Rect2(Vector2.ZERO,b.size),tint,edge,4 if selected else 2)
+	if n>=0:
+		Art.draw(b,part.name,Rect2(41,9,121,94))
+		b.draw_line(Vector2(13,157),Vector2(191,157),Color("#00000044"),2)
+	if owned:check(b,Vector2(b.size.x-13,12),15)
+	elif blocked or d.locked:lock(b,Vector2(b.size.x-20,21),MUTED)
+
+func _status(part,owned:String) -> Array:
+	match part.state:
+		"owned":return [owned,MINT]
+		"buy":return [u.money(part.price),GOLD]
+	return [u.num(part.cost)+" PN",SKY if part.state=="research" else MUTED]
+
+func _body_card():
+	var b=area(self,Rect2(30,218,311,351),_select.bind(-1))
+	tiles.append(b)
+	b.draw.connect(_tile.bind(b,-1))
+	text_line(b,lab_name(index),Rect2(11,10,289,58),39,PAPER,"center","marker")
+	model=picture(b,item,Rect2(17,72,277,164))
+	var status=_status(d.part,"Założone" if u.s.gear[slot]==index else "W garażu")
+	text_line(b,status[0] if not d.locked else "Katalog Omega",Rect2(10,242,291,50),30,status[1],"center")
+	text_line(b,"Własne PN    "+u.num(d.pn),Rect2(10,291,291,47),27,SKY,"center")
+	if d.parent>=0:
+		button(self,Rect2(31,595,310,55),"‹   "+lab_name(d.parent),u.open_research.bind(slot,d.parent),SLATE,26)
+	button(self,Rect2(31,665,310,52),"Katalog",u.return_catalog.bind(slot,index),SLATE,25)
+
+func _module(n:int):
+	var part=d.nodes[n]
+	var b=area(self,Rect2(403+270*(n%2),219+270*floori(n*.5),204,200),_select.bind(n))
+	tiles.append(b)
+	b.draw.connect(_tile.bind(b,n))
+	var status=_status(part,"Zamontowano")
+	text_line(b,ROMAN[part.tier],Rect2(9,4,53,35),23,PAPER)
+	text_line(b,part.name,Rect2(6,94,192,37),30,PAPER,"center")
+	text_line(b,part.effect,Rect2(6,126,192,30),23,MINT,"center")
+	text_line(b,status[0],Rect2(8,159,188,38),24,status[1],"center")
+
+func _successor(k:int,i:int):
+	var next=data[i]
+	var b=area(self,Rect2(943,219+k*270,204,200),u.open_research.bind(slot,i))
+	b.draw.connect(func():
+		plate(b,Rect2(Vector2.ZERO,b.size),SLATE.lightened(.12) if b.is_hovered() else SLATE,GOLD if b.is_hovered() else EDGE)
+		if next.owned:check(b,Vector2(191,12),15)
+		elif next.locked or next.part.state=="blocked":lock(b,Vector2(184,21),MUTED)
+	)
+	picture(b,parts[i],Rect2(11,18,182,92))
+	text_line(b,lab_name(i),Rect2(7,111,190,42),27,PAPER,"center")
+	var status=_status(next.part,"W garażu")
+	text_line(b,status[0] if not next.locked else "Omega",Rect2(8,155,188,42),25,status[1],"center")
+
+func _select(n:int):
+	if chosen==n:return
+	chosen=n
+	u.study_node=n
+	for b in tiles:b.queue_redraw()
+	if is_instance_valid(panel):
+		remove_child(panel)
+		panel.queue_free()
+	panel=_layer(self,Rect2(0,0,1600,900))
+	var with_part=bits if n<0 else bits|(1<<n)
+	if item.art!="none":
+		model.mounts[item.id]=with_part
+		model.queue_redraw()
+	_stats(with_part)
+	_footer(n)
+
+func _signed(v:int) -> String:
+	return ("+" if v>0 else "")+str(v)+"%"
+
+func _stats(with_part:int):
+	var before=u.research.preview(slot,index,bits)
+	var after=u.research.preview(slot,index,with_part)
+	var p=_layer(panel,Rect2(1179,126,390,588))
+	p.draw.connect(func():
+		plate(p,Rect2(0,0,390,588),Color("#102b37"),EDGE)
+		p.draw_rect(Rect2(2,89,386,2),EDGE)
+		for j in 6:
+			var y=199+61*j
+			var key=PARAMS.keys()[j]
+			var change=before[key]!=after[key]
+			if change or j%2==0:p.draw_rect(Rect2(2,y,386,61),Color("#68efc723" if change else "#deffff08"))
+			if change:p.draw_rect(Rect2(2,y,4,61),MINT)
+			wire(p,[Vector2(254,y+31),Vector2(277,y+31)],MINT if change else EDGE,2.4)
+	)
+	text_line(p,lab_name(index),Rect2(19,5,353,46),35,PAPER,"left","marker")
+	text_line(p,item.info,Rect2(20,48,350,34),24,MUTED)
+	text_line(p,"Premie modułów",Rect2(20,101,350,53),32,GOLD,"left","marker")
+	text_line(p,"Teraz",Rect2(141,154,95,36),21,MUTED,"right")
+	text_line(p,"Po montażu",Rect2(245,154,127,36),21,MUTED,"right")
+	var j=0
+	for key in PARAMS:
+		var y=199+61*j
+		var change=before[key]!=after[key]
+		text_line(p,PARAMS[key],Rect2(20,y,130,61),25,PAPER)
+		text_line(p,_signed(before[key]),Rect2(151,y,85,61),25,MUTED,"right")
+		text_line(p,_signed(after[key]),Rect2(283,y,87,61),28,MINT if change else PAPER,"right")
+		j+=1
+
+func _footer(n:int):
+	var part=d.part if n<0 else d.nodes[n]
+	var title=lab_name(index) if n<0 else part.name
+	var effect=item.info if n<0 else part.effect
+	var source=d.parent if n<0 and d.parent>=0 else index
+	var pn=part.pn if n<0 else d.pn
+	var caption=""
+	var action=u.study_action.bind(slot,index,n)
+	var hint=""
+	var detail=""
+	var tint=GOLD
+	var color=PAPER
+	match part.state:
+		"blocked":
+			tint=SLATE
+			if n<0:
+				caption="Poprzedni model"
+				hint="Najpierw zbadaj moduły • "+lab_name(source)
+				detail=data[source].nodes[0].name+"   →   "+data[source].nodes[1].name
+				action=u.open_research.bind(slot,source)
+			elif not d.owned:
+				caption="Pokaż model"
+				hint="Najpierw kup tę konstrukcję"
+				detail=lab_name(index)
+				action=_select.bind(-1)
 			else:
-				action = Callable()
-	_line(u, p, title, Rect2(46, 494, 738, 55), 42, INK, "hand", "left")
-	_line(u, p, effect, Rect2(46, 549, 738, 47), 30, TEAL, "body", "left")
-	_line(u, p, tip, Rect2(46, 601, 738, 46), 25, BLUE, "body", "left")
-	_line(u, p, hint, Rect2(824, 500, 364, 54), 25, RED if hint.begins_with("Brakuje") else BLUE)
-	if action.is_valid():
-		u.btn(p, button, Rect2(835, 558, 340, 76), action, 37, style)
-	elif part.state == "owned":
-		u.pic(p, "check", Rect2(965, 565, 80, 65))
-	else:
-		_line(u, p, button, Rect2(828, 557, 355, 79), 37, GREY, "hand")
+				caption=d.nodes[n-1].name
+				hint="Najpierw zbadaj poprzedni moduł"
+				detail=caption+"   →   "+title
+				action=_select.bind(n-1)
+		"owned":
+			if n<0 and u.s.gear[slot]!=index:
+				caption="Załóż"
+				hint="Masz już ten model"
+				detail="Załóż go, żeby zdobywać dla niego PN."
+			else:
+				caption="Założone" if n<0 else "Zamontowano"
+				hint="Premie naliczają się podczas lotu"
+				detail="Użyj tej konstrukcji, żeby zdobywać dla niej PN."
+				action=Callable()
+		"buy":
+			tint=LIME
+			caption=("Kup i załóż" if n<0 else "Zamontuj")+"   "+u.money(part.price)
+			hint="Badanie ukończone"
+			detail="Pieniądze po zakupie    "+u.money(maxi(0,u.s.cash-part.price))
+			if u.s.cash<part.price:
+				detail="Brakuje "+u.money(part.price-u.s.cash)
+				color=WARN
+				action=Callable()
+		"research":
+			caption="Zbadaj   "+u.num(part.cost)+" PN"
+			hint=lab_name(source)+"   •   "+u.num(mini(pn,part.cost))+" PN   +   "+u.num(maxi(0,part.cost-pn))+" wolnych PN"
+			detail="Po badaniu kup za "+u.money(part.price)
+			if pn+d.free<part.cost:
+				hint="Brakuje "+u.num(part.cost-pn-d.free)+" PN"
+				detail="Zdobądź PN w locie • "+lab_name(source)
+				color=WARN
+				action=Callable()
+				if u.s.gear[slot]!=source:
+					caption="Pokaż sprzęt"
+					tint=SLATE
+					action=_select.bind(-1) if source==index else u.open_research.bind(slot,source)
+	if d.locked:
+		caption="Sklep bonusowy"
+		hint="Odblokuj katalog Omega"
+		detail="Kup dostęp za punkty bonusowe."
+		action=u.go.bind("bonus",9)
+	text_line(panel,title,Rect2(41,759,439,59),45,PAPER,"left","marker")
+	text_line(panel,effect,Rect2(42,818,438,58),32,MINT)
+	text_line(panel,hint,Rect2(503,768,643,53),30,color)
+	text_line(panel,detail,Rect2(503,821,643,48),27,WARN if detail.begins_with("Brakuje") else MUTED)
+	var rect=Rect2(1179,776,389,86)
+	if action.is_valid():button(panel,rect,caption,action,tint,37)
+	else:text_line(panel,caption,rect,35,MINT if part.state=="owned" else MUTED,"center","marker")

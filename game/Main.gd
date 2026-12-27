@@ -26,7 +26,9 @@ var progress=preload("res://progression/Progression.gd").new()
 const Acts = preload("res://progression/Acts.gd")
 const Polar = preload("res://progression/PolarGear.gd")
 var research = preload("res://progression/Research.gd").new()
-var lab_ui = preload("res://ui/ResearchPage.gd").new()
+const ResearchPage = preload("res://ui/ResearchPage.gd")
+const ResearchTree = preload("res://ui/ResearchTree.gd")
+var study_node = -2
 var campaigns = preload("res://ui/CampaignPages.gd").new()
 var study_index = 0
 var kit: Array:
@@ -218,7 +220,13 @@ func switch_act(next: int) -> void:
 	save_game()
 	go("work")
 
+func open_tree(slot: int,index: int) -> void:
+	if s.act!=2:return
+	study_index=index
+	go("tree",slot)
+
 func open_research(slot: int,index: int) -> void:
+	study_node=-2
 	if s.act!=2:return
 	study_index=index
 	go("research",slot)
@@ -236,6 +244,7 @@ func study_action(slot: int,index: int,n: int) -> void:
 	if not warning.is_empty():
 		note(warning)
 		return
+	study_node=n
 	save_game()
 	sound("buy")
 	go("research",slot)
@@ -328,7 +337,13 @@ func go(screen,arg=0):
 		"intro","ending": menus.story(self)
 		"acts":campaigns.acts(self)
 		"base":campaigns.base(self)
-		"research":lab_ui.show_page(self,arg)
+		"tree","research":
+			if s.act!=2:
+				go("work")
+				return
+			var screen_ui=ResearchTree.new() if page=="tree" else ResearchPage.new()
+			FarmUI.mount(self,screen_ui)
+			screen_ui.show_page(self,arg)
 		"modes":mode_pages.menu(self)
 		"prizes":workshop.prizes(self)
 		"build":mode_pages.builder(self)
@@ -560,7 +575,8 @@ func _unhandled_key_input(ev):
 				"intro":_story_next()
 				"acts":go("work")
 				"base":go("acts")
-				"research":return_catalog(arg_now,study_index)
+				"research":open_tree(arg_now,study_index)
+				"tree":go("work")
 				"archive":go("bonus",10)
 				"build":go("modes")
 				"prizes":go("results")

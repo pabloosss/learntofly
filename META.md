@@ -42,6 +42,8 @@ Przy pierwszym wczytaniu dawnego Aktu II wspólny warsztat trafia na farmę. Rek
 
 ### Badania w przystani
 
+Wybierz **Badania**, żeby otworzyć [drzewko konstrukcji](game/ui/ResearchTree.gd). Każda kolumna odpowiada jednemu tierowi. Strzałki prowadzą od wymaganego modelu do jego następców. Po kliknięciu modelu otworzy się [widok modułów](game/ui/ResearchPage.gd). Kliknij część, by porównać premie tej konstrukcji przed montażem i po nim. Tabela pomija premie z bazy i innych części zestawu. Kliknij kartę konstrukcji po lewej, żeby wrócić do jej aktualnych parametrów, zbadać model, kupić go lub założyć.
+
 Pierwszy lot wykonasz na desce surfingowej z liściem palmowym. Syfon kokosowy i sieć muszelek znajdziesz w dwóch pozostałych kategoriach. Startowe mocowanie napędu i pusty hak również zdobywają PN. Cena konstrukcji w przystani wynosi 130% ceny na farmie po zaokrągleniu do 5 $. Rozbieg, rampa i bak kosztują o 40% więcej. Dystans daje 0,32 $ za metr oraz dodatkowe 0,06 $ za każdy metr powyżej kilometra, przed premiami i zaokrągleniem.
 
 1. Każda z czterech używanych konstrukcji osobno zdobywa punkty nauki. Liczba PN przed premią laboratorium to 6 plus 0,7 razy pierwiastek z dystansu w metrach. Pokonanie morsa dodaje 12 PN. Do wspólnej puli trafia dodatkowo około 18% wyniku jednej konstrukcji, co najmniej 1 PN.

@@ -113,8 +113,8 @@ func _header(u):
 		var acts=UI.button(u,self,Rect2(895,13,187,61),u.go.bind("acts"),"Akty i baza",32,UI.HONEY if stars>0 else UI.PAPER)
 		_hint(acts,"Zmień akt lub rozbuduj bazę  ·  Gwiazdki %d"%stars)
 		if u.s.act==2:
-			var lab=UI.button(u,self,Rect2(34,642,310,58),u.open_research.bind(0,u.s.gear[0]),"Badania   •   %d wolnych PN"%u.s.lab.free,35,UI.HONEY)
-			_hint(lab,"Wolne PN  ·  Zbadaj nowy sprzęt i moduły")
+			var lab=UI.button(u,self,Rect2(34,642,310,58),u.open_tree.bind(0,u.s.gear[0]),"Badania   •   %d wolnych PN"%u.s.lab.free,35,UI.HONEY)
+			_hint(lab,"Otwórz drzewko rozwoju i wybierz konstrukcję")
 	var mode=UI.button(u,self,Rect2(410,13,224,61),u.go.bind("modes"),"Tryby lotu",35,UI.HONEY)
 	_hint(mode,"Seria, Klasyczny i Arcade")
 	var multiplayer=UI.button(u,self,Rect2(657,13,220,61),u.go.bind("team"),"Multiplayer",34)

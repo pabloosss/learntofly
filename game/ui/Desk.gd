@@ -20,7 +20,7 @@ var effects = preload("res://audio/SoundEffects.gd").new()
 const Draft=preload("res://ui/Drafting.gd")
 
 func _draw():
-	if page not in ["flight","work","title","settings"]:Draft.table(self,page)
+	if page not in ["flight","work","title","settings","tree","research"]:Draft.table(self,page)
 
 func _sheet(c, kind, fix):
 	var w=c.size.x

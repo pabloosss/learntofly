@@ -8,6 +8,12 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 29 • Drzewko rozwoju i moduły
+
+W Akcie II otwórz **Przystań → Badania**. Wybierz pojazdy, skrzydła, dopalacze lub gadżety. Najedź na model, żeby podświetlić ścieżkę od pierwszego tieru i zobaczyć wymagania. Wybierz **Powiększ +**, aby przewijać tiery kółkiem myszy albo strzałkami w lewo i w prawo.
+
+Kliknij model, żeby zobaczyć jego **cztery moduły**. Strzałki pokazują, które dwa badania otwierają kolejne konstrukcje. Dolna para jest opcjonalna. Po kliknięciu modułu porównaj premie w kolumnach **Teraz** i **Po montażu**. Sam podgląd nic nie kosztuje. Przycisk **Drzewko** lub **Esc** wraca do pełnego widoku.
+
 ## Wersja 28 • Z oazy na Antarktydę
 
 Po dotarciu do oazy wybierz **Na Antarktydę!** albo zostań w Akcie I. W warsztacie przycisk **Akty i baza** pozwala przełączać akty i wydawać gwiazdki. Każdy warsztat pamięta własne zakupy, wyposażenie, pieniądze, dzień, rekordy i ustawienia rampy.
