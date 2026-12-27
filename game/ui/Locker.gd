@@ -221,8 +221,10 @@ func _choose(id):
 	selected=id
 	read_new=id if mode==2 else ""
 	if id in u.s.closet.fresh:
-		Loot.seen(u.s,id)
-		u.save_game()
+		var previous = u.s.duplicate(true)
+		Loot.seen(u.s, id)
+		if not u._store_loot(previous):
+			return
 	if tab==5:
 		if _amount(id)>0 and _sum()<10:picks[id]=picks.get(id,0)+1
 		else:u.note("Kliknij część w piecu, żeby ją wyjąć.")
@@ -233,12 +235,13 @@ func _choose(id):
 		t.tween_property(note,"scale",Vector2.ONE,.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _toggle(id):
-	var error=Loot.toggle(u.s,id)
+	var previous = u.s.duplicate(true)
+	var error = Loot.toggle(u.s, id)
 	if error:
 		u.note(error)
 		return
-	u.save_game()
-	_refresh()
+	if u._store_loot(previous):
+		_refresh()
 
 func _details():
 	var item=Loot.info(selected)

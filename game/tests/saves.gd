@@ -1,6 +1,7 @@
 extends SceneTree
 
 ## Zawsze osobny katalog testowy, również bez flagi --test-profile.
+const Loot = preload("res://progression/Loot.gd")
 const SaveSlots = preload("res://saves/SaveSlots.gd")
 var failures = 0
 
@@ -9,7 +10,37 @@ func check(ok: bool, why: String) -> void:
 		failures += 1
 		push_error(why)
 
+func _inventory() -> void:
+	var state = SaveSlots.initial()
+	state.merge({"chests":1, "opened":0, "hearts":0, "relics":[], "skins":[0], "skin":0})
+	Loot.setup(state)
+	Loot.unseal(state, "b0")
+	var bag = state.closet
+	check(SaveSlots.valid(state), "Pełny profil v35")
+	var opening = bag.history[0]
+	var relic = opening.prizes[0]
+	opening.source = "b1"
+	check(not SaveSlots.valid(state), "Historia zawiera niepasującą kolekcję")
+	opening.source = "b0"
+	var rank = opening.rank
+	opening.rank = (rank + 1) % 6
+	check(not SaveSlots.valid(state), "Błędna ranga w historii")
+	opening.rank = rank
+	opening.new_items = ["heart"]
+	check(not SaveSlots.valid(state), "Nieprawidłowa lista nowości")
+	opening.new_items = [relic]
+	bag.bound[relic] = 2
+	check(not SaveSlots.valid(state), "Więcej przypisanych sztuk niż posiadanych")
+	bag.bound[relic] = 1
+	bag.drops = {"day":1, "ms":1799999, "taken":1}
+	check(not SaveSlots.valid(state), "Nagroda przed osiągnięciem progu")
+	bag.drops = {"day":1, "ms":1800000, "taken":0}
+	check(SaveSlots.valid(state), "Osiągnięty próg oczekujący na ponowienie zapisu")
+	bag.drops = {"day":1, "ms":10800000, "taken":5}
+	check(SaveSlots.valid(state), "Komplet nagród")
+
 func _initialize() -> void:
+	_inventory()
 	var folder = "user://qa-slots-%s-%s" % [OS.get_process_id(), Time.get_ticks_usec()]
 	if DirAccess.make_dir_absolute(folder) != OK:
 		push_error("Nie można utworzyć katalogu testowego")
@@ -22,6 +53,11 @@ func _initialize() -> void:
 		fresh.cash = 100 + i
 		check(slots.write(i, fresh, false) == "", "Założenie zapisu %d" % i)
 		check(slots.inspect(i).data == fresh, "Odczyt zapisu %d" % i)
+	var oversized = slots.inspect(0).data
+	oversized.custom = PackedByteArray()
+	oversized.custom.resize(SaveSlots.MAX_BYTES)
+	check(not slots.write(0, oversized, false).is_empty(), "Zapis powyżej limitu odczytu")
+	check(not slots.inspect(0).backup, "Zbyt duży plik obrócił kopię zapasową")
 	var old = slots.inspect(0).data
 	for key in ["perks", "journey", "trials", "damage", "ramp_angle"]:
 		old.erase(key)

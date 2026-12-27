@@ -3,7 +3,8 @@ extends RefCounted
 ## Czas tylko podczas interakcji. Zegar systemowy wyznacza dobę, nigdy liczbę minut gry.
 const Loot=preload("res://progression/Loot.gd")
 const MINUTES=[30,60,90,120,180]
-const LIMIT_MS=180*60000
+const LIMIT_MS = MINUTES[-1] * 60000
+const RETRY_MS = 15000
 const DROP=[60,30,10]
 const PREP=["work","catalog","enchant","tree","research","build","base","ready"]
 const IDLE_MS=12000
@@ -15,6 +16,17 @@ var random=RandomNumberGenerator.new()
 
 func _init():
 	random.randomize()
+
+static func valid_progress(d) -> bool:
+	if not d is Dictionary:
+		return false
+	for key in ["day", "ms", "taken"]:
+		if not d.get(key) is int or d[key] < 0:
+			return false
+	if d.taken > MINUTES.size() or d.ms > LIMIT_MS:
+		return false
+	# Po błędzie zapisu czas może już wystarczać do kolejnej nagrody.
+	return d.taken == 0 or d.ms >= MINUTES[d.taken - 1] * 60000
 
 static func progress(s:Dictionary,day:int=-1) -> Dictionary:
 	if day<0:day=floori(Time.get_unix_time_from_system()/86400.)
@@ -62,35 +74,50 @@ func flight(u):
 	next_sample=now
 	if end<now:rest()
 
-func _add(u,ms:int):
-	if ms<=0:return
-	var d=progress(u.s)
-	if d.taken>=MINUTES.size():return
-	d.ms=mini(LIMIT_MS,d.ms+ms)
-	checkpoint+=ms
-	if d.ms<MINUTES[d.taken]*60000:
-		if checkpoint>=60000:
-			checkpoint=0
-			u.save_game()
-		return
-	if Time.get_ticks_msec()<blocked_until:return
-	var old=u.s.duplicate(true)
-	var id=kind(random.randi_range(0,99))
-	Loot.grant(u.s,id)
-	d.taken+=1
+func _persist(u) -> bool:
+	# Zmiana profilu ponawia zapis, jeśli od ostatniego sukcesu upłynął czas.
 	if not u.save_game():
-		u.s=old
-		blocked_until=Time.get_ticks_msec()+15000
+		blocked_until = Time.get_ticks_msec() + RETRY_MS
+		return false
+	checkpoint = 0
+	return true
+
+func _add(u, ms: int) -> void:
+	if ms <= 0:
 		return
-	checkpoint=0
-	u.drop_notice(id,d.taken)
+	var d = progress(u.s)
+	if d.taken >= MINUTES.size():
+		return
+	d.ms = mini(LIMIT_MS, d.ms + ms)
+	checkpoint += ms
+	if Time.get_ticks_msec() < blocked_until:
+		return
+	if d.ms < MINUTES[d.taken] * 60000:
+		if checkpoint >= 60000:
+			_persist(u)
+		return
+
+	# Cofamy tylko nagrodę. Próg czasu zostaje osiągnięty także po błędzie.
+	var previous = u.s.duplicate(true)
+	var id = kind(random.randi_range(0, 99))
+	Loot.grant(u.s, id)
+	d.taken += 1
+	if not _persist(u):
+		u.s = previous
+		return
+	u.drop_notice(id, d.taken)
 
 # Taką samą skalę pokazują skrót w warsztacie i zegar w ładowni.
 static func segment(d:Dictionary,i:int)->float:
 	var a=MINUTES[i-1] if i>0 else 0
 	return clampf((d.ms/60000.-a)/(MINUTES[i]-a),0.,1.)
 
+static func remaining_seconds(d: Dictionary) -> int:
+	if d.taken >= MINUTES.size():
+		return 0
+	return maxi(0, MINUTES[d.taken] * 60 - floori(d.ms / 1000.0))
+
 static func remaining(d:Dictionary)->String:
 	if d.taken>=MINUTES.size():return ""
-	var seconds=maxi(0,MINUTES[d.taken]*60-floori(d.ms/1000.))
+	var seconds=remaining_seconds(d)
 	return "%02d:%02d"%[floori(seconds/60.),seconds%60]

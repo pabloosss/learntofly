@@ -1,5 +1,6 @@
 extends RefCounted
 
+const InventorySchema = preload("res://saves/InventorySchema.gd")
 const Polar = preload("res://progression/PolarGear.gd")
 const Catalog = preload("res://progression/Catalog.gd")
 const Enemies = preload("res://enemies/Enemies.gd")
@@ -95,38 +96,8 @@ static func valid(data) -> bool:
 	if data.act not in [1,2] or data.cleared > Enemies.FOES.size():
 		return false
 	if data.has("pilot") and not preload("res://progression/PilotMemory.gd").valid(data.pilot):return false
-	if data.has("closet"):
-		var bag=data.closet
-		if not bag is Dictionary or not bag.get("stock") is Dictionary or not bag.get("wear") is String:return false
-		for id in bag.stock:
-			if not id is String or not bag.stock[id] is int or bag.stock[id]<1:return false
-		for key in ["active","fresh","order","awards"]:
-			if not bag.get(key) is Array:return false
-			for id in bag[key]:
-				if not id is String:return false
-		if bag.has("bound"):
-			if not bag.bound is Dictionary:return false
-			for id in bag.bound:
-				if not bag.bound[id] is int or bag.bound[id]<1 or bag.bound[id]>bag.stock.get(id,0):return false
-		if bag.has("history"):
-			var loot=preload("res://progression/Loot.gd")
-			if not bag.history is Array or bag.history.size()>loot.RECENT:return false
-			for opening in bag.history:
-				if not opening is Dictionary or opening.get("source") not in loot.items(2):return false
-				if not opening.get("prizes") is Array or opening.prizes.size() not in [1,2]:return false
-				if opening.prizes[0] not in loot.items(0):return false
-				if opening.prizes.size()==2 and opening.prizes[1] not in loot.items(1):return false
-				if not opening.get("new_items") is Array or not opening.get("bound") is bool:return false
-		if bag.has("drops"):
-			if not bag.drops is Dictionary:return false
-			for key in ["day","ms","taken"]:
-				if not bag.drops.get(key) is int or bag.drops[key]<0:return false
-			if bag.drops.taken>5 or bag.drops.ms>10800000:return false
-		if not bag.get("records") is Dictionary:return false
-		for row in bag.records.values():
-			if not row is Dictionary or not _number(row.get("distance")) or not row.get("gear") is Array:return false
-			for part in row.gear:
-				if not part is String:return false
+	if data.has("closet") and not InventorySchema.valid(data.closet):
+		return false
 	if not _valid_kit(data,data.act==2) or not _valid_modes(data) or not _valid_camps(data):
 		return false
 	if not _numbers(data.get("best")) or data.best.size() != 4:
@@ -185,14 +156,20 @@ func inspect(index: int) -> Dictionary:
 # uszkodzonym plikiem głównym. Pusty komunikat oznacza sukces.
 func write(index: int, state: Dictionary, from_backup: bool) -> String:
 	var name = NAMES[index]
-	var stream = FileAccess.open(directory.path_join(name + ".tmp"), FileAccess.WRITE)
+	var temporary = directory.path_join(name + ".tmp")
+	var stream = FileAccess.open(temporary, FileAccess.WRITE)
 	if not stream:
 		return "Zapis nie powiódł się. Sprawdź miejsce na dysku."
 	stream.store_var(state, false)
 	stream.flush()
 	var error = stream.get_error()
+	var length = stream.get_length()
 	stream.close()
-	if error != OK:
+	# Nie obracaj dobrej kopii, jeśli czytnik odrzuciłby plik tymczasowy.
+	if error != OK or length <= 4 or length >= MAX_BYTES:
+		DirAccess.remove_absolute(temporary)
+		if length >= MAX_BYTES:
+			return "Zapis przekracza limit rozmiaru. Zachowano poprzedni stan."
 		return "Nie udało się ukończyć zapisu."
 	var folder = DirAccess.open(directory)
 	if not folder:

@@ -48,29 +48,26 @@ func _shop():
 	shop_day=d.day
 	season=Loot.season_active()
 	var panel=UI.panel(self,Rect2(39,118,1522,156),UI.PAPER,21,5,7)
-	var full=d.taken==5
-	var seconds=floori(d.ms/1000.)
+	var steps = Daily.MINUTES.size()
+	var full = d.taken >= steps
 	UI.label(u,panel,"Za czas gry",Rect2(28,9,297,57),40,TEAL,"marker","left")
-	UI.label(u,panel,"Dziś  %d / 5  •  %d min"%[d.taken,floori(d.ms/60000.)],Rect2(28,66,244,57),29,UI.INK,"body","left")
-	var remaining=0 if full else Daily.MINUTES[d.taken]*60-seconds
+	UI.label(u,panel,"Dziś  %d / %d  •  %d min"%[d.taken,steps,floori(d.ms/60000.)],Rect2(28,66,244,57),29,UI.INK,"body","left")
+	var remaining = Daily.remaining_seconds(d)
 	var next="Komplet na dziś" if full else "Kolejna za %d min %02d s"%[floori(remaining/60.),remaining%60]
 	UI.label(u,panel,next,Rect2(1106,17,385,49),32,TEAL,"body","right")
 	UI.label(u,panel,"Reset o 00:00 UTC",Rect2(1120,71,370,42),25,WOOD,"body","right")
 	panel.draw.connect(func():
 		for x in [282,1120]:panel.draw_line(Vector2(x,21),Vector2(x,133),Color("#dca96f"),3)
 		panel.draw_line(Vector2(327,59),Vector2(1055,59),UI.INK,14,true)
-		var stage=5.0
-		if not full:
-			var prev=Daily.MINUTES[d.taken-1] if d.taken>0 else 0
-			stage=d.taken+(d.ms/60000.-prev)/(Daily.MINUTES[d.taken]-prev)
+		var stage = d.taken if full else d.taken + Daily.segment(d, d.taken)
 		panel.draw_line(Vector2(327,59),Vector2(327+stage*145.6,59),Color("#41bb88"),7,true)
-		for j in 5:
+		for j in steps:
 			var q=Vector2(327+(j+1)*145.6,59)
 			panel.draw_circle(q,22,UI.INK,true,-1,true)
 			panel.draw_circle(q,17,MINT if j<d.taken else (UI.HONEY if j==d.taken else UI.PAPER),true,-1,true)
 			if j<d.taken:panel.draw_polyline(PackedVector2Array([q+Vector2(-9,-1),q+Vector2(-2,7),q+Vector2(10,-6)]),TEAL,5,true)
 	)
-	for i in 5:
+	for i in steps:
 		var x=327+(i+1)*145.6
 		if i>=d.taken:UI.label(u,panel,str(i+1),Rect2(x-18,39,36,39),25)
 		UI.label(u,panel,"%d min"%Daily.MINUTES[i],Rect2(x-64,87,128,45),27,TEAL if i<d.taken else UI.INK)
@@ -188,13 +185,10 @@ func _items(index:int):
 		var row=UI.panel(contents,Rect2(x,y,463,89),Loot.COLORS[item.rank].lerp(UI.LIGHT,.79),13,3,0)
 		Art.icon(u,row,id,Rect2(5,3,81,81))
 		UI.label(u,row,item.name,Rect2(93,4,218,40),29,UI.INK,"body","left")
-		var chance=Loot.odds(current,i)
+		var chance = Loot.odds(current, i, sets.size())
 		if sets.size()>1:
-			var points=Loot.weights(current)[i] if i<6 else Loot.EXTRA[i-6]
-			var divisor=sets.size()
-			chance=(("%.2f%%" if points%divisor==0 else "≈ %.5f%%")%(points/(100.*divisor))).replace(".",",")
 			row.mouse_filter=Control.MOUSE_FILTER_STOP
-			row.tooltip_text="Dokładna szansa na ten przedmiot   "+Loot.odds(current,i)+" ÷ "+str(divisor)
+			row.tooltip_text="Dokładna szansa na ten przedmiot   "+Loot.odds(current,i)+" ÷ "+str(sets.size())
 		UI.label(u,row,chance,Rect2(312,5,138,39),25,TEAL,"body","right")
 		var desc=item.desc if i<6 else ("Masz   ×%d"%Loot.count(u.s,id) if Loot.count(u.s,id) else "Brak w szafie")
 		UI.label(u,row,Loot.RARITY[item.rank]+"   •   "+desc,Rect2(93,45,359,33),23,WOOD,"body","left")

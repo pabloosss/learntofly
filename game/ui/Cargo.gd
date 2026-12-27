@@ -147,25 +147,25 @@ func _daily():
 	today=d.day
 	var p=UI.panel(self,Rect2(27,742,1545,136),DARK,18,4,5)
 	UI.label(u,p,"Za aktywną grę",Rect2(22,10,280,60),37,HONEY,"marker","left")
-	UI.label(u,p,"Dziś  %d / 5   •   %d min"%[d.taken,floori(d.ms/60000.)],Rect2(23,67,274,49),27,Port.ICE,"body","left")
+	UI.label(u,p,"Dziś  %d / %d   •   %d min"%[d.taken,Daily.MINUTES.size(),floori(d.ms/60000.)],Rect2(23,67,274,49),27,Port.ICE,"body","left")
 	p.draw.connect(func():
 		var a=Vector2(304,57)
 		p.draw_line(a,Vector2(1124,57),UI.INK,17,true)
-		for i in 5:
+		for i in Daily.MINUTES.size():
 			var b=a+Vector2(164,0)
 			var r=Daily.segment(d,i)
 			if r>0:p.draw_line(a,a.lerp(b,r),MINT,9,true)
 			a=b
-		for i in 5:
+		for i in Daily.MINUTES.size():
 			var center=Vector2(468+i*164,57)
 			p.draw_circle(center,23,UI.INK,true,-1,true)
 			p.draw_circle(center,18,MINT if i<d.taken else HONEY if i==d.taken else Color("#528199"),true,-1,true)
 			if i<d.taken:p.draw_polyline(PackedVector2Array([center+Vector2(-10,-2),center+Vector2(-3,6),center+Vector2(10,-6)]),DARK,5,true)
 	)
-	for i in 5:
+	for i in Daily.MINUTES.size():
 		if i>=d.taken:UI.label(u,p,str(i+1),Rect2(439+i*164,36,58,40),26,DARK if i==d.taken else PAPER)
 		UI.label(u,p,"%d min"%Daily.MINUTES[i],Rect2(410+i*164,82,116,43),24,UI.LIGHT)
-	UI.label(u,p,"Komplet na dziś" if d.taken>=5 else "Kolejna za "+Daily.remaining(d),Rect2(1186,14,331,59),34,MINT,"body","right")
+	UI.label(u,p,"Komplet na dziś" if d.taken>=Daily.MINUTES.size() else "Kolejna za "+Daily.remaining(d),Rect2(1186,14,331,59),34,MINT,"body","right")
 	UI.label(u,p,"Reset o 00:00 UTC",Rect2(1178,73,338,45),24,Port.ICE,"body","right")
 
 func _log():
