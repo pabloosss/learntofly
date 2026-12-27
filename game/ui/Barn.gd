@@ -1,0 +1,155 @@
+extends Control
+
+## Widok warsztatu. Rysunki, model maszyny i obsługa menu mają wspólną skalę.
+const UI = preload("res://ui/FarmUI.gd")
+const BarnArt = preload("res://ui/BarnArt.gd")
+const PilotRig = preload("res://ui/PilotRig.gd")
+const Equipment = preload("res://progression/Equipment.gd")
+const PARTS = ["Pojazd","Skrzydła","Dopalacz","Gadżet"]
+const TUNING = ["Rozbieg","Rampa","Paliwo"]
+const HINTS = ["Dłuższy rozbieg zwiększa prędkość startu.","Wyższa rampa daje więcej czasu na rozłożenie skrzydeł.","Więcej paliwa na lot z dopalaczem."]
+var tip:Panel
+var caption:Label
+var owner_button:Button
+
+func setup(u):
+	var barn=BarnArt.new()
+	barn.size=size
+	barn.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(barn)
+	barn.setup(u)
+	var rig=PilotRig.new()
+	rig.size=Vector2(720,500)
+	rig.position=Vector2(389,225)
+	rig.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(rig)
+	rig.setup(u)
+	tip=UI.panel(self,Rect2(0,0,350,55),UI.INK,17,3,3)
+	tip.add_theme_stylebox_override("panel",UI.plate(UI.INK,17,3,3,UI.HONEY))
+	tip.z_index=20
+	caption=UI.label(u,tip,"",Rect2(9,0,332,55),31,UI.LIGHT)
+	tip.hide()
+	_header(u)
+	_spots(u)
+	for i in 4:_part(u,i)
+	for i in 3:_upgrade(u,i)
+	_launch(u)
+
+func _hint(b:Button, text:String):
+	b.mouse_entered.connect(func():
+		if not is_inside_tree():return
+		owner_button=b
+		var font=caption.get_theme_font("font")
+		var w=clampf(font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,31).x+42,145,1160)
+		caption.text=text
+		caption.size.x=w-18
+		tip.size.x=w
+		var x=clampf(b.position.x+(b.size.x-w)*.5,14,1586-w)
+		var y=b.position.y+b.size.y+9
+		if y+tip.size.y>888:y=b.position.y-tip.size.y-11
+		tip.position=Vector2(x,y)
+		tip.show()
+	)
+	b.mouse_exited.connect(func():
+		if owner_button==b:tip.hide()
+	)
+
+func _header(u):
+	var plate=UI.panel(self,Rect2(32,25,344,105))
+	plate.rotation_degrees=-3.6
+	UI.label(u,plate,"Warsztat",Rect2(14,-6,316,105),81,UI.INK,"marker")
+	var strip=UI.panel(self,Rect2(39,138,322,59),UI.SKY,13,4,3)
+	strip.rotation_degrees=-2.4
+	UI.label(u,strip,"Akt II  •  Antarktyda" if u.s.act==2 else "Akt I  •  Na południe",Rect2(11,-1,300,59),35,UI.LIGHT)
+	var mode=UI.button(u,self,Rect2(410,13,224,61),u.go.bind("modes"),"Tryby lotu",35,UI.HONEY)
+	_hint(mode,"Seria, Klasyczny i Arcade")
+	UI.button(u,self,Rect2(657,13,220,61),u.go.bind("team"),"Multiplayer",34)
+	var status=UI.panel(self,Rect2(1100,15,392,73))
+	UI.label(u,status,"Dzień "+str(u.progress.day(u.s)),Rect2(11,0,145,71),40)
+	status.draw.connect(func():
+		status.draw_line(Vector2(162,14),Vector2(162,58),UI.INK,3,true)
+		var p=Vector2(197,36)
+		for a in [[23,UI.INK],[19,Color("#ffe257")],[14,Color("#cb6b12")],[11,Color("#ffb51c")]]:
+			status.draw_circle(p,a[0],a[1],true,-1,true)
+		status.draw_arc(p,16,3.54,5.25,18,UI.LIGHT,3,true)
+	)
+	UI.label(u,status,u.num(u.s.cash),Rect2(226,0,154,70),41)
+	var settings=UI.button(u,self,Rect2(1506,9,83,83),u.go.bind("settings"),"",30,Color.TRANSPARENT)
+	settings.draw.connect(_cog.bind(settings))
+	settings.mouse_entered.connect(settings.queue_redraw)
+	settings.mouse_exited.connect(settings.queue_redraw)
+	_hint(settings,"Ustawienia i zapisy")
+
+func _cog(b):
+	var points=PackedVector2Array()
+	for i in 8:
+		for pair in [[-.40,30],[-.25,30],[-.18,38],[.18,38],[.25,30]]:
+			points.append(Vector2(41,41)+Vector2.from_angle(i*PI/4+pair[0])*pair[1])
+	b.draw_colored_polygon(points,UI.HONEY if b.is_hovered() else UI.PAPER)
+	points.append(points[0])
+	b.draw_polyline(points,UI.INK,5,true)
+	b.draw_circle(Vector2(41,41),14,UI.INK,true,-1,true)
+
+func _spots(u):
+	var polar=u.s.act==2
+	var links={
+		"map":["Ekspedycje" if polar else "Plan lotu", "expeditions" if polar else "ready"],
+		"cup":["Medale  ·  %d / 50"%u.s.badges.size(),"medals"],
+		"tasks":["Wyzwania i kontrakty" if polar else "Wyzwania","challenges"],
+		"mirror":["Postać  ·  poziom %d"%u.level(),"player"],
+		"chest":["Relikty i skrzynki  ·  %d"%u.s.get("chests",0),"relics"],
+		"book":["Sklep bonusowy  ·  %d PB"%u.s.bp,"bonus"]
+	}
+	for key in BarnArt.SPOTS:
+		var b=UI.button(u,self,BarnArt.SPOTS[key],u.go.bind(links[key][1]),"",32,Color.TRANSPARENT)
+		b.name=key
+		b.add_theme_stylebox_override("hover",UI.plate(Color("#fff2a123"),20,3,0,UI.HONEY))
+		_hint(b,links[key][0])
+
+func _part(u,i):
+	var item=u.gear(i)
+	var box=Rect2(22,225+i*112,341,101)
+	var b=UI.button(u,self,box,u.workshop._open_catalog.bind(u,i))
+	b.name="Part%d"%i
+	b.rotation_degrees=[-1.0,.4,-.7,.1][i]
+	u.gear_pic(b,item,Rect2(11,5,131,90))
+	UI.label(u,b,PARTS[i],Rect2(142,0,185,99),41,UI.INK,"body","left")
+	_hint(b,u.workshop._name(u,item)+"  ·  "+item.info)
+
+func _upgrade(u,i):
+	var amount=u.s.levels[i]
+	var limit=Equipment.max_level(i)
+	var full=amount>=limit
+	var cost=Equipment.next_price(u.s,i)
+	var b=UI.button(u,self,Rect2(370+272*i,766,259,109),u.upgrade.bind(i))
+	b.name="Upgrade%d"%i
+	UI.label(u,b,TUNING[i],Rect2(15,4,119,51),31,UI.INK,"body","left")
+	var price="Maks." if full else u.money(cost)
+	UI.label(u,b,price,Rect2(134,5,110,49),27,Color("#166149") if full or cost<=u.s.cash else Color("#a4342c"),"body","right")
+	var plus=UI.panel(b,Rect2(198,53,45,41),UI.HONEY if not full else Color("#82d580"),10,3,1)
+	UI.label(u,plus,"+" if not full else "OK",Rect2(0,-4,45,44),38 if not full else 23)
+	b.draw.connect(func():
+		for k in limit:
+			var r=Rect2(17+k*17,60,17.1,28)
+			b.draw_rect(r,Color("#62cf55") if k<amount else Color("#dfc59e"))
+			b.draw_rect(r,UI.INK,false,2.4,true)
+	)
+	_hint(b,"%s  ·  %d/%d"%[HINTS[i],amount,limit])
+
+func _launch(u):
+	var b=UI.button(u,self,Rect2(1210,708,376,173),u.start,"",60,Color.TRANSPARENT)
+	b.name="Launch"
+	b.rotation_degrees=-4.5
+	b.draw.connect(func():
+		var a=PackedVector2Array([Vector2(4,27),Vector2(272,27),Vector2(271,3),Vector2(371,86),Vector2(273,171),Vector2(272,146),Vector2(4,146),Vector2(24,87)])
+		a.append(a[0])
+		b.draw_polyline(a,Color("#2b142899"),15,true)
+		b.draw_colored_polygon(a,Color("#ff5a30") if b.is_hovered() else UI.RED)
+		b.draw_polyline(a,UI.INK,7,true)
+		b.draw_line(Vector2(18,36),Vector2(280,36),Color("#ff9770"),5,true)
+		b.draw_line(Vector2(18,136),Vector2(280,136),Color("#c52330"),7,true)
+	)
+	b.mouse_entered.connect(b.queue_redraw)
+	b.mouse_exited.connect(b.queue_redraw)
+	UI.label(u,b,"LECIMY!",Rect2(30,18,268,131),89,UI.LIGHT,"marker")
+	_hint(b,"Spacja  ·  Rekord %s m"%u.num(u.record()))

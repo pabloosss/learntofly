@@ -27,28 +27,15 @@ func story(u, clip=-1):
 func _card(u, title):
 	var p=u.paper(Rect2(173,59,934,687),-1.6,"plain","tape")
 	u.txt(p,title,Rect2(52,26,661,91),64,"hand",BLUE)
-	u.btn(p,"Wróć",Rect2(777,22,187,69),u.go.bind("work"),39,"back")
+	u.btn(p,"Wróć",Rect2(777,22,187,69),u.go.bind("settings",1),39,"back")
 	return p
 
-func settings(u):
+func reset(u):
 	var p=_card(u, "Ustawienia")
-	if u.page=="reset":
-		u.txt(p,"Zacząć zapis %d od nowa?"%(u.save_slot+1),Rect2(45,180,840,96),57,"hand",RED,"center")
-		u.txt(p,"Postęp i sprzęt w tym zapisie zostaną wyzerowane. Pozostałe zapisy zachowasz.",Rect2(126,292,680,103),32,"body",INK,"center")
-		u.btn(p,"Zachowaj zapis",Rect2(75,481,365,86),u.go.bind("settings"),40,"go")
-		u.btn(p,"Usuń i zacznij od nowa",Rect2(470,481,393,86),u._reset,34,"warn")
-		return
-	var rows=[["audio","Efekty dźwiękowe"],["motion","Animacje kartek"],["skip","Pomijaj plan w grze solo"],["assist","Pomoc w obniżaniu lotu przed celem"]]
-	for i in range(rows.size()):
-		var pair=rows[i]
-		var y=138+79*i
-		u.txt(p,pair[1],Rect2(60,y,565,61),31)
-		u.btn(p,"Tak" if u.s[pair[0]] else "Nie",Rect2(669,y,185,61),u._toggle.bind(pair[0]),36,"active" if u.s[pair[0]] else "box")
-	u.btn(p,"Jak grać?",Rect2(65,480,328,80),u.go.bind("help"),47,"go")
-	u.btn(p,"Nowa gra",Rect2(526,480,328,80),u.go.bind("reset"),39,"warn")
-	u.txt(p,"Zapis %d  ·  Po każdym locie i zakupie."%(u.save_slot+1),Rect2(64,583,510,66),31,"thin",BLUE)
-	if not OS.has_feature("web"):
-		u.btn(p,"Zakończ grę",Rect2(526,587,328,62),u._quit_game,36,"box")
+	u.txt(p,"Zacząć zapis %d od nowa?"%(u.save_slot+1),Rect2(45,180,840,96),57,"hand",RED,"center")
+	u.txt(p,"Postęp i sprzęt w tym zapisie zostaną wyzerowane. Pozostałe zapisy zachowasz.",Rect2(126,292,680,103),32,"body",INK,"center")
+	u.btn(p,"Zachowaj zapis",Rect2(75,481,365,86),u.go.bind("settings",1),40,"go")
+	u.btn(p,"Usuń i zacznij od nowa",Rect2(470,481,393,86),u._reset,34,"warn")
 
 func help(u):
 	var p=_card(u, "Szkoła latania")

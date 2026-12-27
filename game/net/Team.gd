@@ -85,7 +85,7 @@ func show_page(u, _page: String, _arg: int) -> void:
 	if _available():
 		_local_ips()
 	var paper = u.paper(Rect2(119, 87, 1040, 632), -1.6, "plain", "tape")
-	u.btn(paper, "Wróć", Rect2(938, -13, 160, 61), u.go.bind("work"), 35, "back")
+	u.btn(paper, "Wróć", Rect2(938, -13, 160, 61), u.go.bind(u.team_origin), 35, "back")
 	u.txt(paper, "Multiplayer", Rect2(73, 24, 879, 90), 68, "hand", "#304658", "center")
 	var divider = Line2D.new()
 	divider.points = PackedVector2Array([Vector2(490,130),Vector2(488,421),Vector2(490,588)])

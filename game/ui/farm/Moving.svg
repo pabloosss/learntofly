@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2240" height="1720" viewBox="0 0 560 430">
+  <g stroke="#231329" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Głowa z grzebieniem. Oczy są animowane niezależnie. -->
+    <g transform="translate(-600 -170)">
+      <path d="M845 305C839 323 808 326 817 307L825 287L846 283Z" fill="#fff9ea"/>
+      <path d="M848 314C849 329 821 353 839 365C859 376 872 345 864 311Z" fill="#ff202d"/>
+      <path d="M861 334L861 320L850 323L843 341Z" stroke="none" fill="#c6142c"/>
+      <path d="M853 263Q760 274 699 301C649 329 647 273 695 257C751 238 801 277 833 242Z" fill="#c31232"/>
+      <path d="M849 259C821 272 808 315 748 306C701 299 688 334 665 323C644 314 659 289 683 280Q711 270 750 276C782 282 805 260 843 245Z" fill="#ff2331"/>
+      <path d="M837 238C787 277 715 206 649 240C609 260 609 293 643 285C669 277 683 251 735 269Q795 293 857 245Z" fill="#ff2331"/>
+      <path d="M869 258C825 233 832 249 789 228C749 208 735 215 711 223C668 237 674 191 719 181C785 165 807 227 849 231Q879 233 869 258Z" fill="#ff2331"/>
+      <path d="M707 193Q727 181 750 186M640 254Q659 238 691 237" fill="none" stroke="#ff6b54" stroke-width="4"/>
+      <path d="M833 290Q815 294 825 310C869 355 923 268 956 297C971 261 926 251 893 279L869 267Z" fill="#ffbf08"/>
+      <path d="M832 298Q830 310 850 310M879 303L893 288" fill="none" stroke-width="3.6"/>
+      <path d="M904 279Q932 258 948 276Q928 269 904 284Z" fill="#ffec62" stroke="none"/>
+      <path d="M835 305C849 325 868 316 890 305Q852 327 835 305" fill="#e4840e" stroke="none"/>
+    </g>
+    <!-- Klucz ze skrzydłem, punkt obrotu na osi koła. -->
+    <g transform="translate(-710 -277)">
+      <path d="M720 565Q715 555 728 553L834 538Q843 520 858 529L848 539L851 548L863 546Q863 562 840 557L731 578Q720 577 720 565Z" fill="#a4a8b2"/>
+      <path d="M772 550L837 541L835 546L775 555Z" stroke="none" fill="#f3f5ec"/>
+      <path d="M721 538Q724 527 738 526Q779 521 785 554Q789 565 776 568Q775 578 763 576Q749 589 744 575Q728 586 726 561Q721 552 717 547" fill="#fff9eb"/>
+      <path d="M762 575Q769 569 757 556M776 568Q778 554 769 550M744 576Q748 569 743 563" stroke-width="3.3" fill="none"/>
+    </g>
+    <g transform="translate(-840 -259)">
+      <path d="M852 618L868 587L871 619ZM887 609L879 585L893 605ZM902 597L890 579L911 588Z" fill="#fff4cc" stroke-width="3.3"/>
+    </g>
+    <!-- Bociany. -->
+    <g stroke-width="3.1">
+      <path d="M204 263L270 237L271 242L207 272L198 271ZM212 272L269 248L275 250L210 281L202 281Z" fill="#ff3430" stroke-width="1.9"/>
+      <path d="M342 235L359 225L407 231L360 237Z" fill="#fb333a" stroke-width="2.2"/>
+      <path d="M248 240L267 234L301 242L343 232Q344 218 357 222Q372 235 355 239L342 238L309 250Q291 270 249 256L262 251L241 249Z" fill="#fff8eb"/>
+      <circle cx="358" cy="230" r="2" fill="#24172b" stroke="none"/>
+      <path d="M250 243L266 240L262 251L241 249Z" fill="#24172b"/>
+      <path d="M285 384Q231 385 218 369Q208 365 232 363Q187 341 225 348Q188 334 211 328Q276 333 285 384Z" fill="#251329"/>
+      <path d="M281 383Q248 378 235 368L253 367L240 356L256 357L235 340Q272 345 290 383" fill="#fff7e2" stroke="none"/>
+    </g>
+    <!-- Rękaw i chmura. -->
+    <g transform="translate(-623 59)">
+      <path d="M1056 208Q1091 177 1140 168L1147 210Q1104 208 1063 224Z" fill="#fff6da"/>
+      <path d="M1072 200Q1070 214 1077 217L1091 213Q1080 204 1086 192ZM1100 185Q1095 202 1105 211L1118 209Q1106 193 1116 178Z" stroke="none" fill="#ff2f2c"/>
+      <ellipse cx="1143" cy="189" rx="12" ry="21" fill="#ff3030"/>
+    </g>
+    <path d="M318 397Q307 363 354 368C353 318 438 299 445 355C487 326 531 369 465 389Q355 411 318 397Z" fill="#fff9e9" stroke="none"/>
+  </g>
+</svg>

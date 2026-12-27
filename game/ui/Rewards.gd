@@ -39,7 +39,11 @@ func _case(u,heading,summary,style):
 	panel.size=card.size
 	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	card.add_child(panel)
-	u.btn(u,"Do warsztatu",Rect2(856,673,357,78),u.go.bind("work"),42,"back").rotation_degrees=-1.5
+	if u.page=="challenges" and u.s.act==2:
+		u.btn(u,"Kontrakty",Rect2(820,673,194,75),u.go.bind("contracts"),37,"box")
+		u.btn(u,"Warsztat",Rect2(1032,673,212,75),u.go.bind("work"),39,"back")
+	else:
+		u.btn(u,"Do warsztatu",Rect2(856,673,357,78),u.go.bind("work"),42,"back").rotation_degrees=-1.5
 	return [p,panel]
 
 func _clear(panel):

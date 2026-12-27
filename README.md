@@ -8,6 +8,30 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 24 • Menu na farmie i warsztat
+
+**Kontynuuj** wczytuje ostatnio używany zapis. Przy pierwszym uruchomieniu po aktualizacji gra wybiera najnowszy działający zapis. **Nowa gra** pokazuje, gdzie można rozpocząć kampanię bez nadpisywania postępów. Spacja lub Enter wybiera główną akcję. **Zapisy** pozwalają wybrać dowolny z trzech profili.
+
+W [warsztacie](game/ui/Barn.gd) kliknij kartę po lewej, żeby otworzyć katalog. Po powrocie [kurczak](game/ui/PilotRig.gd) ma już założone części. Na dole niezależnie ulepszysz długość rozbiegu, wysokość rampy i zapas paliwa. Rampa za drzwiami zmienia rozmiar wraz z zakupami.
+
+| Przedmiot | Co otwiera |
+| --- | --- |
+| Mapa | Plan lotu w Akcie I lub Ekspedycje w Akcie II |
+| Puchar | Medale |
+| Tablica | Wyzwania, a w Akcie II również przejście do kontraktów |
+| Lustro | Postać, statystyki i wygląd |
+| Skrzynka | Skórki, relikty i skrzynki |
+| Czerwony katalog | Sklep bonusowy |
+| Koło zębate lub Esc | Ustawienia, zapisy i powrót do menu głównego |
+
+### Obraz i animacje
+
+Wybierz **Ustawienia → Obraz**. Auto rysuje w rozdzielczości okna. Full HD oznacza bufor 1920 × 1080, a 4K oznacza 3840 × 2160. Obraz zostaje dopasowany do ekranu z zachowaniem proporcji. Na monitorze 100 Hz zacznij od włączonej synchronizacji pionowej i limitu Auto. Możesz też wybrać limit 100 FPS. Górny pasek pokazuje odświeżanie zgłoszone przez system i aktualne FPS. Wydajność zależy od komputera. Limit klatek nie zmienia trybu monitora ani tempa fizyki.
+
+Klawisz **F11** przełącza między oknem i pełnym ekranem. W zakładce **Gra** możesz wyłączyć animacje menu. Plik `ekran.cfg` obok zapisów przechowuje preferencje komputera i numer ostatniego zapisu. Format kampanii pozostaje bez zmian.
+
+Grafika menu jest podzielona na [warstwy farmy](game/ui/farm/), [rekwizyty w stodole](game/ui/barn/) i [części postaci](game/ui/rig/). [Ustawienia wyświetlania](game/ui/VideoOptions.gd) są oddzielone od [panelu opcji](game/ui/OptionsPanel.gd).
+
 ## Wersja 23 • Przeciwnicy na trasie
 
 Dziewięciu przeciwników dostało nowe sylwetki w stylu młyna z v22. Pan Słoma ma jutowy worek i ptaka na ramieniu, Dziad Borowy to stary dąb z dziuplą, a na szczycie Barona Głaza rośnie mała sosna. W kółkach na dole ekranu widać te same rysunki co na trasie. Dystanse, wymagana siła i nagrody pozostają bez zmian.

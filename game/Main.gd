@@ -12,6 +12,14 @@ const SaveSlots = preload("res://saves/SaveSlots.gd")
 var save_store = SaveSlots.new()
 var save_slot=-1
 var default_slot=-1
+var slots_origin="title"
+var new_only=false
+var settings_origin="title"
+var team_origin="work"
+var video = preload("res://ui/VideoOptions.gd").new()
+const FarmUI = preload("res://ui/FarmUI.gd")
+const FarmTitle = preload("res://ui/FarmTitle.gd")
+const OptionsPanel = preload("res://ui/OptionsPanel.gd")
 const KEYS = ["distance","altitude","duration","speed"]
 var modes=preload("res://progression/Modes.gd").new()
 var progress=preload("res://progression/Progression.gd").new()
@@ -45,20 +53,14 @@ func initial() -> Dictionary:
 # Zapewnij zapas na obroty i ogranicz liczbę rozmiarów glifów podczas zmiany okna.
 func _text_resolution():
 	var vp=get_viewport()
-	var pixels=vp.get_stretch_transform().get_scale().x*scale.x
+	var pixels=scale.x
+	if video.resolution==0:pixels*=vp.get_stretch_transform().get_scale().x
 	vp.oversampling_override=clampf(ceilf(pixels*1.25*2.0)*.5,1.0,4.0)
 
 func _fullscreen():
 	if OS.has_feature("web"):return
-	var window=get_window()
-	if window.mode==Window.MODE_FULLSCREEN:
-		var usable=DisplayServer.screen_get_usable_rect(window.current_screen)
-		var unit=mini(100,floori(.90*minf(usable.size.x/16.0,usable.size.y/9.0)))
-		window.mode=Window.MODE_WINDOWED
-		window.size=Vector2i(16,9)*maxi(1,unit)
-		window.position=usable.position+(usable.size-window.size)/2
-	else:
-		window.mode=Window.MODE_FULLSCREEN
+	video.change(self,"fullscreen",not video.fullscreen)
+	if page=="settings":go("settings",arg_now)
 
 func _ready():
 	get_viewport().size_changed.connect(_text_resolution)
@@ -67,7 +69,8 @@ func _ready():
 	get_tree().root.add_child.call_deferred(team)
 	saving=not ("--test-profile" in OS.get_cmdline_user_args())
 	s=initial()
-	go("saves")
+	video.read_settings(self)
+	go("title")
 
 func _exit_tree():
 	if is_instance_valid(team):
@@ -79,28 +82,76 @@ func _slot_info(index: int) -> Dictionary:
 		return {"data":s, "backup":load_issue}
 	return save_store.inspect(index) if saving else {}
 
-func _choose_slot(index):
-	if page!="saves" or index<0 or index>=SaveSlots.NAMES.size():return
-	if index==save_slot:
-		go("work")
-		return
+func _last_slot() -> int:
+	# Obsługuje także zapisy sprzed dodania menu i zapisy z kopii.
+	for i in [save_slot, video.previous]:
+		if i >= 0 and _slot_info(i).has("data"):return i
+	var best = -1
+	var newest = -1
+	for i in SaveSlots.NAMES.size():
+		var info = _slot_info(i)
+		if not info.has("data"):continue
+		var path = save_store.directory.path_join(SaveSlots.NAMES[i])
+		var stamp = FileAccess.get_modified_time(path + (".bak" if info.backup else ""))
+		if stamp > newest:
+			newest = stamp
+			best = i
+	return best
+
+func _show_slots(fresh=false):
+	slots_origin = settings_origin if page=="settings" else ("title" if page=="title" else "work")
+	new_only = fresh
+	go("saves")
+
+func _title_action(action):
+	if page!="title":return
+	match action:
+		"continue":
+			if default_slot>=0:_choose_slot(default_slot)
+			else:_show_slots(true)
+		"new":_show_slots(true)
+		"saves":_show_slots()
+		"settings":go("settings")
+		"team":
+			# Pojedynek korzysta z ostatniego wyposażenia. Pierwsza gra
+			# wieloosobowa działa gościnnie i nie zajmuje pustego zapisu.
+			if default_slot>=0:
+				if not _load_slot(default_slot):return
+			else:
+				meta.setup(self)
+				progress.setup(s)
+			go("team")
+		"quit":_quit_game()
+
+func _load_slot(index:int) -> bool:
+	if index<0 or index>=SaveSlots.NAMES.size():return false
+	if index==save_slot:return true
 	var slot=_slot_info(index)
 	if slot.get("damaged",false):
 		note("Nie można odczytać tego zapisu ani jego kopii.")
-		return
+		return false
 	save_slot=index
 	load_issue=slot.get("backup",false)
 	s=initial()
 	s.merge(slot.get("data",{}),true)
+	video.apply_game(self)
 	meta.setup(self)
 	progress.setup(s)
 	result={}
 	last_page=0
 	modes.mode=""
 	modes.slot=0
-	go("ending" if s.epilogue else ("work" if s.started else "intro"))
 	if slot.is_empty():save_game()
-	elif load_issue:note("Wczytano kopię zapasową gry nr %d."%(index+1))
+	video.previous=index
+	video.save(self)
+	return true
+
+func _choose_slot(index):
+	if page not in ["saves","title"] or index<0 or index>=SaveSlots.NAMES.size():return
+	if page=="saves" and new_only and not _slot_info(index).is_empty():return
+	if not _load_slot(index):return
+	go("ending" if s.epilogue else ("work" if s.started else "intro"))
+	if load_issue:note("Wczytano kopię zapasową gry nr %d."%(index+1))
 
 func save_game():
 	if not saving or save_slot < 0:
@@ -184,16 +235,36 @@ func _clear():
 	sim=null
 
 func go(screen,arg=0):
+	if screen=="settings" and page in ["title","work"]:
+		settings_origin=page
+	if screen=="team":team_origin="title" if page=="title" else "work"
+	if screen=="work" and team_origin=="title":
+		screen="title"
 	_clear()
 	page=screen
 	# Wygładzamy brzegi kartek i przycisków bez obciążania każdej klatki lotu.
 	if not OS.has_feature("web"):
-		var aa=Viewport.MSAA_DISABLED if page=="flight" else Viewport.MSAA_4X
+		var high_res = video.resolution==2160 or (video.resolution==0 and get_window().size.x>=3200)
+		var aa=Viewport.MSAA_2X if high_res else Viewport.MSAA_4X
+		if page=="flight":aa=Viewport.MSAA_DISABLED
 		if get_viewport().msaa_2d!=aa:get_viewport().msaa_2d=aa
 	arg_now=arg
 	queue_redraw()
 	match page:
+		"title":
+			team.leave()
+			team_origin="work"
+			duo=0
+			first={}
+			default_slot=_last_slot()
+			var title=FarmTitle.new()
+			FarmUI.mount(self,title)
+			title.setup(self,default_slot>=0)
 		"saves":workshop.saves(self)
+		"settings":
+			var panel=OptionsPanel.new()
+			FarmUI.mount(self,panel)
+			panel.setup(self,arg)
 		"intro","ending": menus.story(self)
 		"modes":mode_pages.menu(self)
 		"prizes":workshop.prizes(self)
@@ -210,7 +281,7 @@ func go(screen,arg=0):
 		"catalog","ready","results":workshop.show_page(self,page,arg)
 		"team":team.show_page(self,page,arg)
 		"flight":_launch()
-		"settings","reset":menus.settings(self)
+		"reset":menus.reset(self)
 		"bonus","challenges","medals":rewards.show_page(self,page,arg)
 		"archive":menus.story(self, arg)
 		"help":menus.help(self)
@@ -224,11 +295,16 @@ func _story_next():
 
 func _toggle(setting):
 	s[setting]=not s[setting]
-	save_game()
-	go("settings")
+	if setting in ["audio","motion"]:
+		video.config.set_value("game",setting,s[setting])
+		video.save(self)
+	if save_slot>=0:save_game()
+	go("settings",1)
 
 func _reset():
+	if save_slot<0:return
 	s=initial()
+	video.apply_game(self)
 	meta.setup(self)
 	progress.setup(s)
 	save_game()
@@ -395,7 +471,7 @@ func _unhandled_key_input(ev):
 	if page=="saves":
 		match ev.keycode:
 			KEY_ESCAPE:
-				if save_slot>=0:go("work")
+				go(slots_origin)
 			KEY_1,KEY_2,KEY_3:_choose_slot(ev.keycode-KEY_1)
 			KEY_SPACE,KEY_ENTER:_choose_slot(default_slot)
 		return
@@ -409,11 +485,14 @@ func _unhandled_key_input(ev):
 				"build":go("modes")
 				"prizes":go("results")
 				"modes":go("work")
-				"player","bonus","settings","catalog","challenges","medals","expeditions","team","ready":go("work")
+				"settings":go(settings_origin)
+				"team":go(team_origin)
+				"player","bonus","catalog","challenges","medals","expeditions","ready":go("work")
 				"relics":go("player")
 				"enchant":go("catalog",arg_now)
 				"tasks","contracts","bosses":go("expeditions")
-				"reset","help","work":go("settings")
+				"reset","help":go("settings",1)
+				"work":go("settings")
 		KEY_SPACE,KEY_ENTER:
 			match page:
 				"intro","ending":_story_next()

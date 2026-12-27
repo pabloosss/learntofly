@@ -33,7 +33,9 @@ static func prepare():
 	cells["parasol_folded"]=Vector2i(3,Catalog.KIT[3].size())
 
 static func region(index:int)->Rect2:
-	return Rect2(Vector2(index%4,floori(index/4.0))*CELL,CELL)
+	# Import SVG ma podwójną gęstość. Model zachowuje skalę świata i punkty mocowania.
+	var cell_px = CELL * (ATLASES[0].get_width() / (4.0 * CELL.x))
+	return Rect2(Vector2(index%4,floori(index/4.0))*cell_px,cell_px)
 
 # Kąt łopaty w płaszczyźnie wirnika. Obrót w rzucie eliptycznym
 # pozostaje połączony z osią bez względu na fazę i pochylenie dzioba.

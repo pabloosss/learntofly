@@ -8,23 +8,8 @@ const Enemies = preload("res://enemies/Enemies.gd")
 
 const SLOTS = ["Pojazd", "Skrzydła", "Dopalacz", "Gadżet"]
 const TITLES = ["Pojazdy", "Skrzydła", "Dopalacze", "Gadżety"]
-const UPGRADES = ["Długość rampy", "Wysokość rampy", "Paliwo"]
-const UP_HINTS = [
-	"Dłuższy rozbieg daje większą prędkość na końcu rampy.",
-	"Wyższa rampa daje więcej czasu na rozłożenie skrzydeł.",
-	"Więcej paliwa pozwala dłużej korzystać z dopalacza."
-]
-const TIPS = [
-	"Bociany mówiły, że nie dam rady. Jeszcze im pomacham z góry!",
-	"Najpierw rozbieg. Jeśli koła zostaną w stodole, wrócić po koła.",
-	"Jeśli widzę własny ogon, chyba za mocno zadarłem dziób.",
-	"Skrzydła rozłożyć przed lotem. Wczoraj zapomniałem."
-]
-const FIRST_FLIGHTS = [
-	"Stuknij A lub D, by skręcić. Przytrzymaj, by wykonać obrót o 360°.",
-	"Wznosząc się, tracisz prędkość. Zanurkuj, żeby ją odzyskać.",
-	"Żeby łagodnie szybować, leć prawie poziomo. Przed lądowaniem wciśnij S."
-]
+const Barn = preload("res://ui/Barn.gd")
+const FarmUI = preload("res://ui/FarmUI.gd")
 const FLIGHT_TIPS = [
 	"Tracisz prędkość? Opuść dziób i nabierz rozpędu.",
 	"Przed lądowaniem wciśnij S. Wyrównasz lot i potoczysz się dalej.",
@@ -117,23 +102,21 @@ func _name(u, item) -> String:
 
 func saves(u) -> void:
 	var title=u.paper(Rect2(303,31,674,107),-1.6,"grid","tape")
-	_row(u,title,"Wybierz zapis",Rect2(27,8,453,90),70,"hand",BLUE,"center")
+	_row(u,title,"Nowa gra" if u.new_only else "Wybierz zapis",Rect2(27,8,453,90),70,"hand",BLUE,"center")
 	u.pic(title,"path",Rect2(471,20,169,72))
 	var first_free=-1
-	u.default_slot=u.save_slot
+	u.default_slot=-1 if u.new_only else u._last_slot()
 	for i in u.SaveSlots.NAMES.size():
 		var info=u._slot_info(i)
-		var data=info.get("data",{})
 		if info.is_empty() and first_free<0:first_free=i
-		if not data.is_empty() and u.default_slot<0:u.default_slot=i
 		_save_card(u,i,info)
 	if u.default_slot<0:u.default_slot=first_free
 	var hint=u.paper(Rect2(236,692,808,73),.6,"yellow","")
-	_row(u,hint,"Gra zapisuje postęp po każdym locie i zakupie.",Rect2(21,3,766,65),33,"hand",INK,"center")
-	if u.save_slot>=0:
-		u.btn(u,"Wróć",Rect2(1072,697,170,64),u.go.bind("work"),37,"back")
-	elif not OS.has_feature("web"):
-		u.btn(u,"Wyjdź",Rect2(1072,697,170,64),u._quit_game,36,"box")
+	var msg="Gra zapisuje postęp po każdym locie i zakupie."
+	if u.new_only:
+		msg="Wybierz wolne miejsce." if first_free>=0 else "Brak wolnych miejsc. Wczytaj grę i wyzeruj wybrany zapis w ustawieniach."
+	_row(u,hint,msg,Rect2(21,3,766,65),33,"hand",INK,"center")
+	u.btn(u,"Wróć",Rect2(1072,697,170,64),u.go.bind(u.slots_origin),37,"back")
 
 func _save_card(u,i,info) -> void:
 	var active=i==u.save_slot
@@ -159,121 +142,16 @@ func _save_card(u,i,info) -> void:
 		if info.get("backup",false):caption+="   ·   Kopia"
 		_row(u,card,caption,Rect2(15,312,340,43),32,"hand",TEAL,"center")
 		_row(u,card,"Rekord  %s m    •    %s"%[u.num(dist),u.money(data.cash)],Rect2(16,355,338,38),24,"body",INK,"center")
+	if u.new_only and not data.is_empty():
+		_row(u,card,"Zajęte",Rect2(37,402,296,65),34,"hand",GREY,"center")
+		return
 	var action="Wróć do gry" if active else ("Nowa gra" if data.is_empty() else "Wczytaj")
 	u.btn(card,action,Rect2(37,402,296,65),u._choose_slot.bind(i),41,"back" if active else "go")
 
 func _work(u) -> void:
-	u.paper(Rect2(-80, -25, 1000, 900), 2, "grid")
-	var page = u.paper(Rect2(-87, -102, 978, 968), -1.3)
-	# Pozycje zawartości są niezależne od marginesu i obrotu papieru.
-	var work = Control.new()
-	work.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	work.position = Vector2(158, 118)
-	work.size = Vector2(738, 656)
-	work.rotation_degrees = 0.65
-	page.add_child(work)
-	var heading = _row(u, work, "Warsztat", Rect2(4, -13, 330, 119), 91, "hand", "#234859")
-	heading.rotation_degrees = -2.0
-	_ink(work, [Vector2(12,104), Vector2(125,99), Vector2(309,98), Vector2(61,104)], 2.4, "#40494eca")
-	_ink(work, [Vector2(18,107), Vector2(85,104), Vector2(293,102)], 1.4, "#414952b0")
-	u.pic(work, "path", Rect2(323, 17, 187, 80)).rotation_degrees = -5
-	_row(u, work, "Dzień %d" % u.progress.day(u.s), Rect2(538, 0, 188, 35), 31, "hand", INK, "right")
-	_row(u, work, u.money(u.s.cash), Rect2(538, 31, 187, 61), 52, "marker", "#2a5547", "right")
-	var tip = u.paper(Rect2(10, 683, 825, 147), 1.1, "yellow", "tape")
-	u.pic(tip, "light", Rect2(22, 38, 48, 48)).rotation_degrees = -12
-	var intro = "Zapiski z rampy" if u.s.act == 2 else "Notatka na dziś"
-	var base_text = TIPS[int(u.s.day - 1) % TIPS.size()]
-	if u.s.act == 2:
-		base_text = "Startuję z farmy. Tym razem palmom tylko pomacham z góry!"
-	elif u.s.day <= FIRST_FLIGHTS.size():
-		base_text = FIRST_FLIGHTS[int(u.s.day) - 1]
-	var note_text = u.txt(tip, base_text, Rect2(92, 40, 702, 66), 29, "thin", INK)
-	_row(u, tip, intro, Rect2(90, 6, 480, 38), 32, "hand", RED)
-	for i in range(3):
-		_upgrade_row(u, work, i, [134, 190, 584][i], note_text, base_text)
-	for i in range(4):
-		var item = u.gear(i)
-		var x = 373 * (i % 2)
-		var y = 262 + (158 if i >= 2 else 0)
-		var button = u.btn(work, "", Rect2(x, y, 362, 148), _open_catalog.bind(u, i), 35, "box")
-		var tile=Node2D.new()
-		button.add_child(tile)
-		var tint=Color(["#f6dfad","#cde9ef","#f6d5bd","#d4e9d8"][i])
-		tile.draw.connect(func():
-			u.Draft.plate(tile,Rect2(10,12,138,122),tint)
-			tile.draw_line(Vector2(162,77),Vector2(342,76),Color("#31516938"),1.5,true)
-			tile.draw_polyline(PackedVector2Array([Vector2(329,39),Vector2(337,47),Vector2(329,55)]),Color("#355460aa"),2.8,true)
-		)
-		u.gear_pic(button, item, Rect2(11, 16, 135, 116))
-		_row(u, button, SLOTS[i], Rect2(161, 21, 166, 48), 36, "body", "#234859")
-		_row(u, button, _name(u, item), Rect2(161, 79, 190, 43), 30, "hand", TEAL)
-		u.hint(button, note_text, "%s  ·  %s" % [item.info, item.desc], base_text)
-	_navigation(u)
-
-func _upgrade_row(u, root, i: int, y: int, hint, fallback: String) -> void:
-	var amount: int = u.s.levels[i]
-	var limit = Equipment.max_level(i)
-	var full = amount >= limit
-	var cost = Equipment.next_price(u.s, i)
-	var color = TEAL if full or cost <= u.s.cash else RED
-	var action = u.btn(root, "", Rect2(0, y, 738, 56), u.upgrade.bind(i), 35)
-	_row(u, action, UPGRADES[i], Rect2(2, 0, 237, 56), 34)
-	u.bar(action, Rect2(248, 8, 301, 41), amount, limit)
-	_row(u, action, "Maks." if full else u.money(cost), Rect2(551, 0, 131, 56), 33, "hand", color, "right")
-	if full:
-		u.pic(action, "check", Rect2(699, 11, 31, 31))
-	else:
-		var mark = Node2D.new()
-		action.add_child(mark)
-		mark.position = Vector2(715, 29)
-		mark.draw.connect(func():
-			mark.draw_arc(Vector2.ZERO, 16, -2.44, 4.53, 26, Color(color), 2.3, true)
-			mark.draw_line(Vector2(-9, 0), Vector2(9, -1), Color(color), 2.3, true)
-			mark.draw_line(Vector2(-1, -9), Vector2(0, 9), Color(color), 2.3, true)
-		)
-	var copy = "Poziom %d/%d. %s" % [amount, limit, UP_HINTS[i]]
-	if not full and cost > u.s.cash:
-		copy = "Poziom %d/%d. Do zakupu brakuje %s." % [amount, limit, u.money(cost - u.s.cash)]
-	u.hint(action, hint, copy, fallback)
-
-func _navigation(u) -> void:
-	var nav = u.paper(Rect2(869, 28, 378, 488), -4, "plain", "pin")
-	_fly(u, nav, Rect2(22, 35, 332, 105), "Lecimy!", u.start, 79)
-	var entries = [
-		["plane", "Tryby lotu", "modes"],
-		["team", "Multiplayer", "team"],
-		["player", "Postać", "player"],
-		["cup", "Wyzwania", "challenges"],
-		["star", "Medale", "medals"],
-		["shop", "Sklep bonusowy", "bonus"],
-		["check", "Zapisy", "saves"],
-		["cog", "Ustawienia", "settings"]
-	]
-	if u.s.act == 2:
-		entries.append(["flag", "Ekspedycje", "expeditions"])
-	var step = 36 if u.s.act == 2 else 40
-	for j in range(entries.size()):
-		var entry = entries[j]
-		var b = u.btn(nav, "", Rect2(25, 147 + j * step, 327, step), u.go.bind(entry[2]))
-		var patch=Node2D.new()
-		b.add_child(patch)
-		var tint=Color(["#aadbe6","#bcdacc","#ffcd79","#ffd591","#ffe79d","#efba98","#ffe7aa","#c5d6de","#a8d7e3"][j])
-		patch.draw.connect(func():
-			patch.draw_circle(Vector2(24,step*.5),17,tint,true,-1,true)
-			if j>0:patch.draw_line(Vector2(51,0),Vector2(321,0),Color("#63695837"),1,true)
-		)
-		u.pic(b, entry[0], Rect2(11, (step - 26) * 0.5, 26, 26))
-		_row(u, b, entry[1], Rect2(57, -1, 268, step), 32 if step == 40 else 30, "hand")
-		if entry[2]=="medals" or entry[2]=="challenges":
-			var count="%d / 50"%u.s.badges.size() if entry[2]=="medals" else "%d / 35"%u.s.get("trials",[]).size()
-			_row(u,b,count,Rect2(208,1,100,step-2),24,"body",TEAL,"right")
-		if entry[2] == "saves":
-			_row(u,b,"nr %d"%(u.save_slot+1),Rect2(206,3,104,step-4),26,"body",BLUE,"right")
-		if entry[2] == "player":
-			_row(u, b, "poz. %d" % u.level(), Rect2(206, 3, 104, step-4), 26, "body", BLUE, "right")
-	var snap = u.paper(Rect2(904, 518, 322, 281), 6, "photo", "tape")
-	u.pic(snap, "photo" if u.s.act == 1 else "running", Rect2(13, 14, 296, 211))
-	_row(u, snap, "Rekord   %s m" % u.num(u.record()), Rect2(14, 223, 293, 51), 36, "hand", "#344156", "center")
+	var scene=Barn.new()
+	FarmUI.mount(u,scene)
+	scene.setup(u)
 
 func _open_catalog(u, slot: int) -> void:
 	u.last_page = floori(float(u.s.gear[slot]) / PER_PAGE)
