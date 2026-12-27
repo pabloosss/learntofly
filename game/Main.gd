@@ -31,6 +31,8 @@ var profile = preload("res://ui/Profile.gd").new()
 var rewards = preload("res://ui/Rewards.gd").new()
 var mode_pages = preload("res://ui/ModePages.gd").new()
 var workshop=preload("res://ui/Workshop.gd").new()
+var barn_scene
+var pending_pose = ""
 var meta=preload("res://progression/Expeditions.gd").new()
 var team=preload("res://net/Team.gd").new()
 var result={}
@@ -180,18 +182,24 @@ func gear(i):
 	return kit[i][s.gear[i]]
 
 func upgrade(index: int) -> void:
+	var before = s.cash
 	match Equipment.upgrade(s, index):
 		Equipment.Purchase.MAX_LEVEL:
 			note("To już najwyższy poziom.")
 		Equipment.Purchase.INSUFFICIENT:
+			if is_instance_valid(barn_scene):barn_scene.react("poor")
 			var missing = Equipment.next_price(s, index) - s.cash
 			note("Brakuje " + money(missing) + ". Następny lot to kolejna wypłata.")
 		Equipment.Purchase.BOUGHT:
 			save_game()
 			sound("buy")
-			go("work")
+			if is_instance_valid(barn_scene):
+				barn_scene.purchase(self,index,before)
+			else:
+				go("work")
 
 func equip(slot: int, index: int) -> void:
+	var old = s.gear[slot]
 	match Equipment.equip(s, slot, index, progress.omega(s)):
 		Equipment.Purchase.LOCKED:
 			note("Najpierw odblokuj katalog Omega w sklepie bonusowym.")
@@ -202,6 +210,7 @@ func equip(slot: int, index: int) -> void:
 		Equipment.Purchase.BOUGHT:
 			sound("buy")
 	save_game()
+	if old!=s.gear[slot]:pending_pose="equip%d"%slot
 	go("catalog", slot)
 
 func start():
@@ -221,6 +230,8 @@ func after_results():
 	if modes.mode!="":
 		go("modes" if modes.mode=="series" else "build")
 		return
+	if not duo:
+		pending_pose=workshop.finish_pose(result)
 	go("ending" if s.epilogue else "work")
 
 func _clear():
@@ -230,6 +241,7 @@ func _clear():
 		remove_child(c)
 		c.queue_free()
 	toast=null
+	barn_scene=null
 	pause_layer=null
 	view=null
 	sim=null
@@ -240,6 +252,8 @@ func go(screen,arg=0):
 	if screen=="team":team_origin="title" if page=="title" else "work"
 	if screen=="work" and team_origin=="title":
 		screen="title"
+	if screen not in ["catalog","enchant","bonus","archive","challenges","medals","work","ending"]:
+		pending_pose=""
 	_clear()
 	page=screen
 	# Wygładzamy brzegi kartek i przycisków bez obciążania każdej klatki lotu.
@@ -324,6 +338,7 @@ func _launch():
 	sim=modes.launch(self,mods) if modes.mode else Sim.new(s,mods,meta.boss(self),duo!=0)
 	sim.f.lan=team.online()
 	view=FlightView.new()
+	view.motion=s.get("motion",true)
 	view.record_step(sim.f)
 	view.size=Vector2(1280,800)
 	add_child(view)

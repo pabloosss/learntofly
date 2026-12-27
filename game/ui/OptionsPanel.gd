@@ -89,7 +89,7 @@ func _process(dt):
 		_monitor(get_parent())
 
 func _game(u):
-	var rows=[["audio","Efekty dźwiękowe"],["motion","Animacje menu i kartek"]]
+	var rows=[["audio","Efekty dźwiękowe"],["motion","Dodatkowe animacje kurczaka i menu"]]
 	if u.settings_origin=="work":rows.append_array([["skip","Pomijaj plan w grze solo"],["assist","Pomoc w obniżaniu lotu przed celem"]])
 	for i in rows.size():
 		var key=rows[i][0]

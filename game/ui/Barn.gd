@@ -11,14 +11,24 @@ const HINTS = ["Dłuższy rozbieg zwiększa prędkość startu.","Wyższa rampa 
 var tip:Panel
 var caption:Label
 var owner_button:Button
+var barn:BarnArt
+var rig:PilotRig
+var _motion:bool
+var _money:Label
+var _prices:Array[Label]=[]
+var _plus:Array[Panel]=[]
+var _wallet_tween:Tween
+var _hints={}
+var _button_tweens={}
 
 func setup(u):
-	var barn=BarnArt.new()
+	_motion=u.s.get("motion",true)
+	barn=BarnArt.new()
 	barn.size=size
 	barn.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(barn)
 	barn.setup(u)
-	var rig=PilotRig.new()
+	rig=PilotRig.new()
 	rig.size=Vector2(720,500)
 	rig.position=Vector2(389,225)
 	rig.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -34,14 +44,48 @@ func setup(u):
 	for i in 4:_part(u,i)
 	for i in 3:_upgrade(u,i)
 	_launch(u)
+	react(u.pending_pose)
+	u.pending_pose=""
+
+func react(action:String):
+	if not _motion or action.is_empty():return
+	rig.react(action)
+	if action.begins_with("equip"):
+		var icon=get_node("Part"+action.right(1)).get_child(0)
+		_pop(icon)
+
+func _pop(item:Control):
+	if not _motion:return
+	if _button_tweens.has(item):_button_tweens[item].kill()
+	var tween=item.create_tween().set_trans(Tween.TRANS_SINE)
+	_button_tweens[item]=tween
+	tween.tween_property(item,"scale",Vector2.ONE*1.14,.11)
+	tween.tween_property(item,"scale",Vector2.ONE,.27).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func purchase(u,index:int,before:int):
+	# Zakup jest już zapisany. Animacje można przerwać kolejnym kliknięciem.
+	if _wallet_tween:_wallet_tween.kill()
+	_money.text=u.num(u.s.cash)
+	if _motion:
+		_wallet_tween=_money.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_wallet_tween.tween_method(func(n):_money.text=u.num(roundi(n)),float(before),float(u.s.cash),.29)
+	if index<2:barn.upgrade_ramp(u)
+	for i in 3:_refresh_upgrade(u,i)
+	_pop(_plus[index])
+	react("upgrade%d"%index)
 
 func _hint(b:Button, text:String):
+	_hints[b]=text
 	b.mouse_entered.connect(func():
 		if not is_inside_tree():return
 		owner_button=b
+		if _motion:
+			rig.look_at_part(b.get_rect().get_center()-rig.position)
+			if b.name=="Launch":react("launch")
+		var hint=_hints[b]
 		var font=caption.get_theme_font("font")
-		var w=clampf(font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,31).x+42,145,1160)
-		caption.text=text
+		var w=clampf(font.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,31).x+42,145,1160)
+		caption.text=hint
 		caption.size.x=w-18
 		tip.size.x=w
 		var x=clampf(b.position.x+(b.size.x-w)*.5,14,1586-w)
@@ -51,7 +95,10 @@ func _hint(b:Button, text:String):
 		tip.show()
 	)
 	b.mouse_exited.connect(func():
-		if owner_button==b:tip.hide()
+		if owner_button==b:
+			tip.hide()
+			owner_button=null
+			if _motion:rig.look_at_part(Vector2.INF)
 	)
 
 func _header(u):
@@ -63,7 +110,8 @@ func _header(u):
 	UI.label(u,strip,"Akt II  •  Antarktyda" if u.s.act==2 else "Akt I  •  Na południe",Rect2(11,-1,300,59),35,UI.LIGHT)
 	var mode=UI.button(u,self,Rect2(410,13,224,61),u.go.bind("modes"),"Tryby lotu",35,UI.HONEY)
 	_hint(mode,"Seria, Klasyczny i Arcade")
-	UI.button(u,self,Rect2(657,13,220,61),u.go.bind("team"),"Multiplayer",34)
+	var multiplayer=UI.button(u,self,Rect2(657,13,220,61),u.go.bind("team"),"Multiplayer",34)
+	_hint(multiplayer,"Pojedynek lub gra w sieci lokalnej")
 	var status=UI.panel(self,Rect2(1100,15,392,73))
 	UI.label(u,status,"Dzień "+str(u.progress.day(u.s)),Rect2(11,0,145,71),40)
 	status.draw.connect(func():
@@ -73,7 +121,7 @@ func _header(u):
 			status.draw_circle(p,a[0],a[1],true,-1,true)
 		status.draw_arc(p,16,3.54,5.25,18,UI.LIGHT,3,true)
 	)
-	UI.label(u,status,u.num(u.s.cash),Rect2(226,0,154,70),41)
+	_money=UI.label(u,status,u.num(u.s.cash),Rect2(226,0,154,70),41)
 	var settings=UI.button(u,self,Rect2(1506,9,83,83),u.go.bind("settings"),"",30,Color.TRANSPARENT)
 	settings.draw.connect(_cog.bind(settings))
 	settings.mouse_entered.connect(settings.queue_redraw)
@@ -103,6 +151,7 @@ func _spots(u):
 	for key in BarnArt.SPOTS:
 		var b=UI.button(u,self,BarnArt.SPOTS[key],u.go.bind(links[key][1]),"",32,Color.TRANSPARENT)
 		b.name=key
+		b.mouse_entered.connect(barn.nudge.bind(key))
 		b.add_theme_stylebox_override("hover",UI.plate(Color("#fff2a123"),20,3,0,UI.HONEY))
 		_hint(b,links[key][0])
 
@@ -117,24 +166,39 @@ func _part(u,i):
 	_hint(b,u.workshop._name(u,item)+"  ·  "+item.info)
 
 func _upgrade(u,i):
-	var amount=u.s.levels[i]
 	var limit=Equipment.max_level(i)
-	var full=amount>=limit
-	var cost=Equipment.next_price(u.s,i)
 	var b=UI.button(u,self,Rect2(370+272*i,766,259,109),u.upgrade.bind(i))
 	b.name="Upgrade%d"%i
 	UI.label(u,b,TUNING[i],Rect2(15,4,119,51),31,UI.INK,"body","left")
-	var price="Maks." if full else u.money(cost)
-	UI.label(u,b,price,Rect2(134,5,110,49),27,Color("#166149") if full or cost<=u.s.cash else Color("#a4342c"),"body","right")
-	var plus=UI.panel(b,Rect2(198,53,45,41),UI.HONEY if not full else Color("#82d580"),10,3,1)
-	UI.label(u,plus,"+" if not full else "OK",Rect2(0,-4,45,44),38 if not full else 23)
+	_prices.append(UI.label(u,b,"",Rect2(134,5,110,49),27))
+	var plus=UI.panel(b,Rect2(198,53,45,41),UI.HONEY,10,3,1)
+	UI.label(u,plus,"+",Rect2(0,-4,45,44),38)
+	_plus.append(plus)
 	b.draw.connect(func():
 		for k in limit:
 			var r=Rect2(17+k*17,60,17.1,28)
-			b.draw_rect(r,Color("#62cf55") if k<amount else Color("#dfc59e"))
+			b.draw_rect(r,Color("#62cf55") if k<u.s.levels[i] else Color("#dfc59e"))
 			b.draw_rect(r,UI.INK,false,2.4,true)
 	)
-	_hint(b,"%s  ·  %d/%d"%[HINTS[i],amount,limit])
+	_hint(b,"")
+	_refresh_upgrade(u,i)
+
+func _refresh_upgrade(u,i):
+	var b=_prices[i].get_parent()
+	var amount=u.s.levels[i]
+	var limit=Equipment.max_level(i)
+	var cost=Equipment.next_price(u.s,i)
+	var full=amount>=limit
+	_prices[i].text="Maks." if full else u.money(cost)
+	_prices[i].add_theme_color_override("font_color",Color("#166149") if full or cost<=u.s.cash else Color("#a4342c"))
+	if full:
+		_plus[i].add_theme_stylebox_override("panel",UI.plate(Color("#82d580"),10,3,1))
+		var check=_plus[i].get_child(0)
+		check.add_theme_font_size_override("font_size",23)
+		check.text="OK"
+	_hints[b]="%s  ·  %d/%d"%[HINTS[i],amount,limit]
+	if owner_button==b:caption.text=_hints[b]
+	b.queue_redraw()
 
 func _launch(u):
 	var b=UI.button(u,self,Rect2(1210,708,376,173),u.start,"",60,Color.TRANSPARENT)

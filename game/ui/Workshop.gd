@@ -8,6 +8,7 @@ const Enemies = preload("res://enemies/Enemies.gd")
 
 const SLOTS = ["Pojazd", "Skrzydła", "Dopalacz", "Gadżet"]
 const TITLES = ["Pojazdy", "Skrzydła", "Dopalacze", "Gadżety"]
+const ResultPilot = preload("res://ui/ResultPilot.gd")
 const Barn = preload("res://ui/Barn.gd")
 const FarmUI = preload("res://ui/FarmUI.gd")
 const FLIGHT_TIPS = [
@@ -150,6 +151,7 @@ func _save_card(u,i,info) -> void:
 
 func _work(u) -> void:
 	var scene=Barn.new()
+	u.barn_scene=scene
 	FarmUI.mount(u,scene)
 	scene.setup(u)
 
@@ -176,6 +178,9 @@ func _catalog(u, slot: int) -> void:
 	)
 	var photo = u.gear_pic(book, worn, Rect2(52, 116, 401, 211))
 	photo.rotation_degrees = -3
+	if u.s.get("motion",true) and u.pending_pose=="equip%d"%slot:
+		photo.scale=Vector2.ONE*.78
+		photo.create_tween().tween_property(photo,"scale",Vector2.ONE,.33).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var stamp = _stamp(u, book, Rect2(169, 329, 163, 57))
 	var title = _row(u, book, _name(u, worn), Rect2(31, 384, 449, 60), 43, "body", INK, "center")
 	var info = _row(u, book, worn.info, Rect2(32, 443, 447, 42), 30, "body", TEAL, "center")
@@ -489,6 +494,10 @@ func _route_stamp(draft, c, i: int) -> void:
 			draft.polygon(c, [-7,-11, -8,10, 15,10, 10,-5, 2,4], Color("#65b5ee"))
 			c.draw_line(Vector2(-13,16), Vector2(12,16), Color("#3988b3"), 3, true)
 
+func finish_pose(result:Dictionary) -> String:
+	if result.get("won",false) or result.get("new_record",false) or result.get("boss",false):return "win"
+	return "land" if result.get("soft",false) else "crash"
+
 func _results(u) -> void:
 	var r = u.result
 	var duel = bool(u.duo)
@@ -510,7 +519,15 @@ func _results(u) -> void:
 	_row(u, page, title, Rect2(48, 34, 329, 112), 80, "marker", BLUE)
 	var award = _row(u, page, verdict, Rect2(390, 73, 260, 53), 39, "hand", RED, "center")
 	award.rotation_degrees = -5
-	u.pic(page, "bird0" if r.won else ("bird5" if r.new_record else "bird11"), Rect2(654, 32, 247, 118))
+	if u.s.get("motion",true):
+		var mood=finish_pose(r)
+		if duel:mood="win" if r.distance>u.first.distance else "land"
+		ResultPilot.new().play(page,r,mood)
+		award.pivot_offset=award.size*.5
+		award.scale=Vector2.ONE*.72
+		award.create_tween().tween_property(award,"scale",Vector2.ONE,.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		u.pic(page, "bird0" if r.won else ("bird5" if r.new_record else "bird11"), Rect2(654, 32, 247, 118))
 	_row(u, page, "Próba lotu", Rect2(69, 150, 282, 44), 33, "hand")
 	_row(u, page, "Gracz 2" if duel else "Wynik", Rect2(354, 150, 237, 44), 33, "hand", INK, "right")
 	_row(u, page, "Gracz 1" if duel else ("Punkty" if arcade else ("Seria" if series else "Zarobek")), Rect2(602, 150, 281, 44), 33, "hand", INK, "right")

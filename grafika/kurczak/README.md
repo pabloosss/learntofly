@@ -26,23 +26,27 @@ Numery na planszy odpowiadają nazwom plików. Przykładowo **07** to `Kurczak_0
 | [02](../../game/bird/2.png) | Rozbieg II | Wyciągnięta noga podczas długiego kroku. |
 | [03](../../game/bird/3.png) | Rozbieg III | Nogi uginają się przed kolejnym wybiciem. |
 | [04](../../game/bird/4.png) | Rozbieg IV | Drugi długi krok zamyka cykl biegu. |
-| [05](../../game/bird/5.png) | Wybicie | Na ekranie nowego rekordu, jeśli lot nie zakończył się zwycięstwem. |
+| [05](../../game/bird/5.png) | Wybicie | Dwa radosne podskoki na ekranie wyników po zwycięstwie, rekordzie lub pokonaniu bossa. |
 | [06](../../game/bird/6.png) | Mrugnięcie | Zapasowy rysunek. Od v11 powieki poruszają się na pozie 07. |
-| [07](../../game/bird/7.png) | Szybowanie | Stała sylwetka od oderwania od rampy do lądowania, także przy przeciągnięciu. Tej samej pozy używa partner w LAN. |
+| [07](../../game/bird/7.png) | Szybowanie | Podstawa animacji lotu od oderwania od rampy do lądowania. Tej samej pozy używa partner w LAN. |
 | [08](../../game/bird/8.png) | Machnięcie I | Zapasowa poza ze schowanymi skrzydłami i nogami w rozkroku. |
 | [09](../../game/bird/9.png) | Machnięcie II | Zapasowa poza ze skrzydłem w dół. Do v10 gra przełączała pozy 08 i 09 przy przeciągnięciu. |
 | [10](../../game/bird/10.png) | Dziób w dół | Zapasowa poza do pikowania. |
-| [11](../../game/bird/11.png) | Kraksa | Po twardym lądowaniu oraz na ekranie wyników bez zwycięstwa i nowego rekordu. |
+| [11](../../game/bird/11.png) | Kraksa | Po twardym lądowaniu i na początku animacji z gwiazdkami na karcie wyników. |
 | [12](../../game/bird/12.png) | Łapanie równowagi | Ostatnia faza miękkiego lądowania przed powrotem do pozycji stojącej. |
 | [13](../../game/bird/13.png) | Nosem w górę | Zapasowa poza z wyciągniętą szyją i uniesionym dziobem. |
 | [14](../../game/bird/14.png) | Przysiad | Kurczak ugina nogi, gdy kończy ślizg. |
 | [15](../../game/bird/15.png) | Uderzenie | Zapasowa poza z dziobem przy ziemi i podniesionymi łapami. |
 | [16](../../game/bird/16.png) | Ślizg | Pierwszy kontakt z podłożem przy łagodnym lądowaniu. |
-| [17](../../game/bird/17.png) | Podnoszenie się | Zapasowa poza do wstawania po upadku. |
+| [17](../../game/bird/17.png) | Podnoszenie się | Kurczak wstaje po kraksie na [karcie wyników](../../game/ui/ResultPilot.gd). |
 
-**Rozbieg bez pojazdu** wykorzystuje sekwencję 01 → 02 → 03 → 04 w tempie 12 klatek na sekundę. Obecnie każdy pojazd, łącznie z deską startową, ma własną grafikę. Dlatego w zwykłej rozgrywce na rampie widzisz pozę 00. Pozy 10, 13, 15 i 17 czekają na wykorzystanie.
+**Rozbieg bez pojazdu** wykorzystuje sekwencję 01 → 02 → 03 → 04 w tempie 12 klatek na sekundę. Obecnie każdy pojazd, łącznie z deską startową, ma własną grafikę. Dlatego w zwykłej rozgrywce na rampie widzisz pozę 00. Pozy 10, 13 i 15 czekają na wykorzystanie.
+
+W [warsztacie](../../game/ui/PilotRig.gd) kurczak jest złożony z osobnych części. Przy zmianie sprzętu ugina nogi i porusza głową, trzymając łapy na pojeździe. Te gesty powstają w grze i nie mają osobnych numerów na planszy.
 
 ## Stabilność w locie
+
+Od v25 [PilotMotion.gd](../../game/render/PilotMotion.gd) nakłada rysunek 07 na siatkę 12 × 8 punktów. Głowa porusza się razem z oczami, a grzebień, końcówki skrzydeł i nogi reagują osobno na ruch powietrza, dopalacz i przeciągnięcie. Środek tułowia pozostaje w miejscu. Siatka służy wyłącznie do rysowania postaci.
 
 Pozy 05, 06, 08 i 09 mają inny obrys oraz inne położenie głowy względem tułowia. Od v11 podczas lotu gra zachowuje jedną sylwetkę, więc zmiana wyrazu oczu nie przesuwa nóg, grzebienia ani dzioba. Współrzędne powiek są dopasowane do rysunku 07 o szerokości 243 jednostek przed skalowaniem. Przy wymianie grafiki sprawdź pozycję źrenic i mrugnięcie. Ustawienia importu dla 00 i 07 zawierają mipmapy, żeby drobne linie mniej migotały w małym oknie.
 

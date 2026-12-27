@@ -13,6 +13,8 @@ const SIGNS = [
 	["Multiplayer","team",.55],["Ustawienia","settings",-.5],["Wyjście","quit",.85]
 ]
 const AXLE = Vector2(850,544)
+const HINGE = Vector2(830,316)
+const PASS_TIME = 1426.0/53.0
 static var tower_image: ImageTexture
 static var rotor_image: ImageTexture
 
@@ -27,6 +29,14 @@ var eyes: Array[Node2D] = []
 var flock: Array[Node2D] = []
 var wings: Array[Node2D] = []
 var arm: Array[Line2D] = []
+var neck: Array[Line2D] = []
+var pupils: Array[Node2D] = []
+var leaves: Array[Node2D] = []
+var nut: Node2D
+var surprise: Node2D
+var pointed: Button
+var attention := 0.0
+var gaze := Vector2(.64,-.77)
 var elapsed := 0.0
 
 func setup(u, has_save:bool):
@@ -39,10 +49,11 @@ func setup(u, has_save:bool):
 	sock=_piece(scene, Rect2(420,215,132,76), Vector2(433,267), Vector2(1056,208))
 	_stork(.82)
 	_stork(1.0)
+	if u.s.motion:_autumn()
 	_mechanic()
 	_image(scene,TITLE,Rect2(0,0,460,230))
 	_signs(u,has_save)
-	_pose()
+	_pose(0.0)
 	set_process(u.s.get("motion",true))
 
 func _image(parent, texture:Texture2D, box:Rect2):
@@ -110,14 +121,26 @@ func _eye(pos:Vector2, radius:float):
 	eye.draw.connect(func():
 		eye.draw_circle(Vector2.ZERO,radius,UI.INK,true,-1,true)
 		eye.draw_circle(Vector2.ZERO,radius-4,UI.LIGHT,true,-1,true)
-		eye.draw_circle(Vector2(.47,-.5)*radius,4,UI.INK,true,-1,true)
 	)
+	var pupil=Node2D.new()
+	eye.add_child(pupil)
+	pupils.append(pupil)
+	pupil.draw.connect(func():pupil.draw_circle(Vector2.ZERO,4.6,UI.INK,true,-1,true))
 
-func _mechanic():
-	_image(scene, MECHANIC, Rect2(495,305,600,340))
-	head=_piece(scene,Rect2(0,0,370,208),Vector2(230,146),Vector2(830,316))
-	_eye(Vector2(57,-59),25)
-	_eye(Vector2(22,-46),29)
+func _autumn():
+	for i in 3:
+		var leaf=Node2D.new()
+		scene.add_child(leaf)
+		leaves.append(leaf)
+		var fill=Color("#ef792c") if i==1 else Color("#ffb82e")
+		leaf.draw.connect(func():
+			var hull=PackedVector2Array([Vector2(-13,0),Vector2(-6,-6),Vector2(1,-6),Vector2(13,0),Vector2(3,6),Vector2(-6,5),Vector2(-13,0)])
+			leaf.draw_colored_polygon(hull,fill)
+			leaf.draw_polyline(hull,Color("#76332c"),1.7,true)
+			leaf.draw_line(Vector2(-17,2),Vector2(5,-1),Color("#8c3822"),1.6,true)
+		)
+
+func _joint(points:PackedVector2Array, lines:Array[Line2D]):
 	for i in 2:
 		var line=Line2D.new()
 		line.width=17 if i==0 else 9
@@ -126,11 +149,31 @@ func _mechanic():
 		line.joint_mode=Line2D.LINE_JOINT_ROUND
 		line.begin_cap_mode=Line2D.LINE_CAP_ROUND
 		line.end_cap_mode=Line2D.LINE_CAP_ROUND
-		line.points=PackedVector2Array([Vector2(736,442),Vector2(704,487),Vector2(732,535)])
+		line.points=points
 		scene.add_child(line)
-		arm.append(line)
+		lines.append(line)
+
+func _mechanic():
+	_image(scene, MECHANIC, Rect2(495,305,600,340))
+	_joint(PackedVector2Array([Vector2(730,420),Vector2(768,360),HINGE]),neck)
+	head=_piece(scene,Rect2(0,0,370,208),Vector2(230,146),HINGE)
+	_eye(Vector2(57,-59),25)
+	_eye(Vector2(22,-46),29)
+	_joint(PackedVector2Array([Vector2(736,442),Vector2(704,487),Vector2(732,535)]),arm)
 	tool=_piece(scene,Rect2(0,214,178,101),Vector2(140,267),AXLE)
 	sparks=_piece(scene,Rect2(0,317,77,50),Vector2(30,339),Vector2(870,598))
+	surprise=_piece(head,Rect2(0,317,77,50),Vector2(30,339),Vector2(103,-100))
+	surprise.rotation=.32
+	nut=Node2D.new()
+	scene.add_child(nut)
+	nut.draw.connect(func():
+		var rim=PackedVector2Array()
+		for i in 7:rim.append(Vector2.from_angle(PI*i/3.0)*17.0)
+		nut.draw_colored_polygon(rim,Color("#ffb21f"))
+		nut.draw_polyline(rim,UI.INK,3.8,true)
+		nut.draw_line(rim[4]+Vector2(0,4),rim[5]+Vector2(0,4),UI.LIGHT,2.8,true)
+		nut.draw_circle(Vector2.ZERO,7,UI.INK,true,-1,true)
+	)
 
 func _signs(u,has_save:bool):
 	var top=230
@@ -152,6 +195,11 @@ func _signs(u,has_save:bool):
 		sign.draw.connect(_paint.bind(sign,button,featured))
 		button.mouse_entered.connect(sign.queue_redraw)
 		button.mouse_exited.connect(sign.queue_redraw)
+		if not vacant:
+			button.mouse_entered.connect(func():pointed=button)
+			button.mouse_exited.connect(func():
+				if pointed==button:pointed=null
+			)
 		button.button_down.connect(sign.queue_redraw)
 		button.button_up.connect(sign.queue_redraw)
 		var ink=UI.LIGHT if featured else (Color("#785445") if vacant else UI.INK)
@@ -182,9 +230,9 @@ func _paint(c,b,featured:bool):
 
 func _process(delta):
 	elapsed+=delta
-	_pose()
+	_pose(delta)
 
-func _pose():
+func _pose(dt:float):
 	var t=elapsed
 	rotor.rotation=deg_to_rad(44)+t*.75
 	sock.rotation=.067*sin(t*4.6)+.015*sin(t*9.3)
@@ -194,16 +242,74 @@ func _pose():
 		flock[i].position=Vector2(wrapf(1048-187*i+t*53,-122,1304),125-i*24+sin(phase)*5)
 		wings[2*i].rotation=.49+.47*sin(phase+.29)
 		wings[2*i+1].rotation=-.14+.52*sin(phase)
-	# Po dokręceniu koła kurczak zerka na bociany i dwa razy mruga.
-	var cycle=fmod(t,5.4)
-	var look=smoothstep(.22,1.05,cycle)*(1.0-smoothstep(4.6,5.25,cycle))
-	head.rotation=.025*sin(t*3.1)+.59*look
-	var blink=clampf(minf(absf(cycle-3.85),absf(cycle-4.1))*16,.11,1.0)
-	for eye in eyes:eye.scale.y=blink
-	var turn=sin(t*5.2)
-	tool.rotation=turn*.163*look
-	var wrist=AXLE+Vector2(-117,-7).rotated(tool.rotation)
+	for i in leaves.size():
+		var leaf=leaves[i]
+		var phase=fposmod(t*.091+i*.313,1.0)
+		leaf.position=Vector2(296+940*phase+24*sin(phase*27),121+421*phase+73*i+28*cos(phase*33+i))
+		leaf.rotation=.4+.75*sin(phase*30+i)
+		leaf.scale.y=.25+.75*absf(sin(phase*23+i))
+		leaf.modulate.a=smoothstep(.12,.22,phase)*(1.0-smoothstep(.81,.98,phase))
+	_look_and_repair(t,dt)
+
+static func _beat(t:float, a:float, b:float, c:float, d:float) -> float:
+	return smoothstep(a,b,t)*(1.0-smoothstep(c,d,t))
+
+# Klucz puszcza, nakrętka przelatuje nad deską, odbija się od ziemi i wypada z kadru.
+func _loose_nut(t:float):
+	nut.visible=t>=0.0 and t<1.86
+	if not nut.visible:return
+	var fall=minf(t,1.216)
+	var bounce=clampf(t-1.216,0.0,.43)
+	var y=544.0-718*fall+648*fall*fall-258*bounce+600*bounce*bounce
+	nut.position=Vector2(AXLE.x+211*fall+160*maxf(0.0,t-1.216),y)
+	nut.rotation=t*13.0
+
+func _look_and_repair(t:float,dt:float):
+	# Rytm spojrzeń wynika z rzeczywistego przelotu stada nad warsztatem.
+	var fly=fposmod(t+4.0,PASS_TIME)-4.0
+	var sky=_beat(fly,-2.6,-2.39,-2.19,-1.96)+_beat(fly,-1.9,-1.71,.65,1.28)
+	var slip=fposmod(t-3.65,PASS_TIME*.5)-1.25
+	_loose_nut(slip)
+	var pull=_beat(slip,-.74,-.08,-.03,.095)
+	var recoil=_beat(slip,0,.12,.19,.53)
+	var tracking=_beat(slip,.055,.23,1.62,2.2)
+	var aside=_beat(slip,2.05,2.28,2.79,3.13)
+	var startled=_beat(slip,.06,.12,.35,.52)
+	var paused=_beat(slip,-.98,-.7,2.91,3.28)
+	attention=lerpf(attention,1.0 if pointed!=null else 0.0,1.0-exp(-dt*10.0))
+	var turn=sin(t*5.2)*(1.0-paused)*(1.0-sky)*(1.0-attention*.75)
+	var away=maxf(aside,attention)*(1.0-maxf(recoil,tracking))
+	var tilt=.56+.065*turn
+	tilt=lerpf(tilt,-.08,sky)
+	tilt=lerpf(tilt,.72,pull)
+	tilt=lerpf(tilt,.33+.38*smoothstep(.65,1.27,slip),tracking)
+	head.rotation=lerpf(tilt,.13,away)-.60*recoil
+	head.position=HINGE+Vector2(3,2)*turn+Vector2(9,21)*pull+Vector2(-36,-27)*recoil+Vector2(-8,-10)*sky+Vector2(-18,1)*away
+	for line in neck:
+		line.set_point_position(1,Vector2(768,360)+(head.position-HINGE)*.48)
+		line.set_point_position(2,head.position)
+	surprise.visible=slip>=.04 and slip<.52
+	surprise.scale=Vector2.ONE*(.45+.65*startled)
+	surprise.modulate.a=startled
+	var target=AXLE
+	if sky>.25:target=flock[1].position
+	if aside>.3:target=Vector2(350,350)
+	if pointed!=null:target=scene.get_local_mouse_position()
+	if nut.visible:target=nut.position
+	var aim=(target-head.position).rotated(-head.rotation)-Vector2(38,-52)
+	gaze=gaze.lerp(aim.normalized(),1.0-exp(-dt*19.0))
+	var cycle=fposmod(t,6.6)
+	var blink=minf(1.0-.65*pull,clampf(minf(absf(cycle-2.28),absf(cycle-2.58))*16,.10,1.0))
+	for i in 2:
+		eyes[i].scale=Vector2(1.0,blink)*(1.0+.12*startled)
+		pupils[i].position=gaze*(14+i*3)
+		# Bliższe oko zachodzi na dalsze. Źrenica zostaje w odsłoniętej części.
+		if i==0:pupils[i].position.x=maxf(-1.5,pupils[i].position.x)
+		pupils[i].scale=Vector2.ONE*(1.0-.32*startled)
+	tool.rotation=turn*.17-.36*pull+.24*recoil
+	tool.position=AXLE+Vector2(-42,-19)*recoil+Vector2(-24,12)*tracking
+	var wrist=tool.position+Vector2(-117,-7).rotated(tool.rotation)
 	for line in arm:
-		line.set_point_position(1,Vector2(704+turn*4*look,(wrist.y+440)*.5))
+		line.set_point_position(1,Vector2(704+turn*4-recoil*15,(wrist.y+440)*.5))
 		line.set_point_position(2,wrist)
-	sparks.modulate.a=1.0-smoothstep(.07,.25,absf(turn))
+	sparks.modulate.a=maxf(smoothstep(.92,1.0,turn),_beat(slip,-.015,.035,.075,.22))

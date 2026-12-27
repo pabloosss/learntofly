@@ -25,6 +25,8 @@ var sky_ink:Color
 var enemy={}
 var equip=[]
 var attached=false
+var motion=true
+var pilot_motion=preload("res://render/PilotMotion.gd").new()
 
 # Wygładzamy kadr, a każdy plan tła rzutujemy z faktycznej pozycji.
 # Ten sam odcinek trasy pozostaje na miejscu również po zawróceniu.
@@ -211,6 +213,7 @@ func _draw():
 	camera_speed=absf(f.vx)
 	camera.rig(f.angle,f.t,dt,cut or running)
 	throttle=lerpf(throttle,1.0 if f.boost else 0.0,1.0 if cut else 1.0-exp(-dt*8.0))
+	if motion:pilot_motion.advance(f,dt,cut)
 	var roll = camera.frame(self, dt, cut)
 	if cut or running:
 		hud.card_id=-1
@@ -457,9 +460,12 @@ func _bird(n,x,y,w,cx,cy,mod=Color.WHITE):
 		draw_texture_rect(im,Rect2(x-w*cx,y-h*cy,w,h),false,mod)
 
 func _pilot(shade):
-	# Ta sama sylwetka i punkty mocowania przez cały lot. Dawne pozy
-	# 05/06/08/09 miały różne proporcje głowy, szyi, skrzydeł i nóg.
-	_bird(7,0,0,243,.46,.58,shade)
+	# Zostajemy przy jednej sylwetce i tych samych punktach mocowania.
+	var head=Vector2.ZERO
+	if motion:
+		head=pilot_motion.paint(self,shade,f.t-World.RAMP_TIME)
+	else:
+		_bird(7,0,0,243,.46,.58,shade)
 	var blink_time=fmod(clock,3.8)
 	if blink_time<=.35 or blink_time>=.54 or f.get("stall",false):return
 	# Powieki są w lokalnym układzie pozy 07. Obracają się razem z głową.
@@ -468,10 +474,15 @@ func _pilot(shade):
 	var lid=Color("#110e0b")
 	white.a*=a
 	lid.a=a
-	_oval(91.8,-8,2.1,2.65,white)
-	_oval(106.6,-13.5,1.9,2.5,white)
-	draw_polyline(PackedVector2Array([Vector2(74,-6),Vector2(82,-3),Vector2(92,-7)]),lid,2.0,true)
-	draw_polyline(PackedVector2Array([Vector2(96,-13),Vector2(101,-11),Vector2(107,-13)]),lid,2.0,true)
+	_oval(91.8+head.x,-8+head.y,2.1,2.65,white)
+	_oval(106.6+head.x,-13.5+head.y,1.9,2.5,white)
+	draw_polyline(PackedVector2Array([head+Vector2(74,-6),head+Vector2(82,-3),head+Vector2(92,-7)]),lid,2.0,true)
+	draw_polyline(PackedVector2Array([head+Vector2(96,-13),head+Vector2(101,-11),head+Vector2(107,-13)]),lid,2.0,true)
+
+# Zmiana wysokości odbywa się względem punktu oparcia, a nie środka obrazka.
+func _stance(p:Vector2, angle:float, bend:float):
+	if not motion:bend=0.0
+	draw_set_transform(p,angle,Vector2(1.0+.38*bend,1.0-bend)*zoom)
 
 func _others():
 	for guest in f.companions:
@@ -503,7 +514,8 @@ func _hero(u):
 		_reset()
 		return
 	if f.over and (f.x>=f.goal and f.next>=f.foes.size() or (f.act==2 and f.foes.size()>0 and f.next>=f.foes.size())):
-		_move_canvas(x,y-26*absf(sin(f.crash*5)),0,zoom)
+		var leap=absf(sin(f.crash*5))
+		_stance(Vector2(x,y-26*leap),0,.14*(1.0-smoothstep(0,.37,leap))-.04*leap)
 		_bird(0,0,0,166,.4,1.0,shade)
 		_reset()
 		for j in 17:
@@ -519,7 +531,8 @@ func _hero(u):
 	if f.over:
 		var a=smoothstep(0,.75,f.crash)
 		var h=absf(sin(f.crash*13))*maxf(0,1-f.crash*2)*19
-		_move_canvas(x,y-h,-.015,zoom)
+		var squash=.27*cos(f.crash*26)*exp(-f.crash*6.0)
+		_stance(Vector2(x,y-h),-.015,squash)
 		_bird(11,0,0,257,.44,.89,shade)
 		_reset()
 		for i in range(12):
@@ -540,7 +553,8 @@ func _hero(u):
 		var deck=Vector2(-7,Model.FOOT_Y.get(id,165)-228)*Camera.CAR_SCALE
 		var p=actor+deck.rotated(angle)*zoom
 		var stance=lerp_angle(angle+.04*sin(clock*16),-f.angle,smoothstep(.83,1.0,u))
-		_move_canvas(p.x,p.y,stance,zoom)
+		var crouch=.22*smoothstep(.56,.82,u)-.29*smoothstep(.86,1.0,u)
+		_stance(p,stance,crouch+.035*sin(clock*7.0)*(1.0-u))
 		_bird(0,0,0,150,.4,.974,shade)
 		_reset()
 		return
@@ -599,7 +613,9 @@ func _touchdown(x,t,shade):
 	var settle=smoothstep(.03,.54,t)
 	var lift=sin(PI*smoothstep(.19,.62,t))
 	_oval(x,ground+1,49,6,Color(.22,.16,.12,.19))
-	_move_canvas(x,ground-lift*13,-.04*(1-settle),zoom)
+	var bend=.16*smoothstep(.02,.17,t)-.21*smoothstep(.17,.38,t)+.05*settle
+	bend+=.13*sin(PI*smoothstep(.52,.81,t))
+	_stance(Vector2(x,ground-lift*13),-.04*(1-settle),bend)
 	if t<.24:
 		_bird(16,0,0,242,.46,.91,shade)
 	elif t<.38:

@@ -8,6 +8,14 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 25 • Kurczak w ruchu
+
+Na [farmie](game/ui/FarmTitle.gd) kurczak zerka na drogowskazy, śledzi bociany i próbuje dokręcić koło. Czasem ucieka mu nakrętka. W [warsztacie](game/ui/PilotRig.gd) wskaż część, zmień wyposażenie albo poczekaj około 10 sekund, aż zacznie ziewać. Po zakupie ulepszenia rampa za drzwiami i stan portfela zmieniają się bez przeładowywania ekranu.
+
+Podczas [lotu](game/render/PilotMotion.gd) pęd powietrza odgina grzebień, przy pikowaniu kurczak podciąga nogi, a przy przeciągnięciu macha skrzydłami. Na [karcie wyników](game/ui/ResultPilot.gd) cieszy się z rekordu, kończy ślizg albo wstaje po kraksie. Animacje pozostawiają fizykę, kolizje i sterowanie bez zmian.
+
+Dodatkowe ruchy można wyłączyć w **Ustawienia → Gra → Dodatkowe animacje kurczaka i menu**.
+
 ## Wersja 24 • Menu na farmie i warsztat
 
 **Kontynuuj** wczytuje ostatnio używany zapis. Przy pierwszym uruchomieniu po aktualizacji gra wybiera najnowszy działający zapis. **Nowa gra** pokazuje, gdzie można rozpocząć kampanię bez nadpisywania postępów. Spacja lub Enter wybiera główną akcję. **Zapisy** pozwalają wybrać dowolny z trzech profili.

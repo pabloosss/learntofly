@@ -35,8 +35,7 @@
     <path d="M649 433Q669 406 701 411Q697 401 712 405Q722 400 744 418Q769 438 739 457Q700 481 659 461Q642 453 649 433Z" fill="#fff9eb"/>
     <path d="M701 412L714 414" stroke-width="3"/>
     <path d="M661 453Q651 445 671 439Q660 429 695 430Q689 422 705 422Q728 426 732 435Q674 449 693 456Z" fill="#25132c" stroke="none"/>
-    <path d="M730 420L768 360L830 316" stroke-width="17"/>
-    <path d="M730 420L768 360L830 316" stroke="#fff9eb" stroke-width="9"/>
+    <!-- Szyja jest osobnym przegubem w FarmTitle, osadzonym w (730,420). -->
     <path d="M696 458Q675 458 684 450Q674 447 684 441Q671 431 699 433Q695 423 709 427Q729 429 738 437L734 453Q723 461 696 458" fill="#fff9eb" stroke-width="3.6"/>
   </g>
 </svg>

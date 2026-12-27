@@ -1,7 +1,7 @@
 extends Control
 
-## Nieruchome warstwy warsztatu Godot rysuje z pamięci. Na wietrze porusza się
-## wyłącznie mały rękaw. Atlas ma 2,5 piksela na jednostkę, czyli zapas na UHD.
+## Tło rysujemy raz. Ruchome części to osobne warstwy wycięte z atlasu 2,5×.
+## Prostokąty SPOTS opisują stałe pola klikania, niezależne od pozy rekwizytu.
 const ATLAS = preload("res://ui/barn/Workshop.svg")
 const Draft = preload("res://ui/Drafting.gd")
 const Equipment = preload("res://progression/Equipment.gd")
@@ -16,28 +16,61 @@ const SPOTS = {
 const INK = Color("#291324")
 const FRAME = Color("#391627")
 var _polar := false
-var _width := 0.0
-var _height := 0.0
+var _ramp: Sprite2D
+var _mast: Node2D
+var _construction: Tween
+var _props = {}
+var _swings = {}
+var _motion := true
 
 func setup(u):
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_polar = u.s.act == 2
-	_width = float(u.s.levels[0]) / Equipment.max_level(0)
-	_height = float(u.s.levels[1]) / Equipment.max_level(1)
+	_motion = u.s.motion
+	# Osobna warstwa za prawym słupem, razem z masztem.
+	var opening = Control.new()
+	opening.position = Vector2(1243,161)
+	opening.size = Vector2(331,430)
+	opening.clip_contents = true
+	opening.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(opening)
+	_mast = Node2D.new()
+	opening.add_child(_mast)
+	_mast.draw.connect(func():
+		_mast.draw_line(Vector2.ZERO,Vector2(0,70),INK,9.0,true)
+		_mast.draw_line(Vector2.ZERO,Vector2(0,70),Color("#ffbc21"),3.8,true)
+	)
+	_ramp = _cut(opening,Rect2(552,185,356,356))
+	_ramp.offset = -_ramp.region_rect.size
+	_ramp.position = Vector2(1582,572) - opening.position
+	_set_ramp(_levels(u))
 	var sock := Node2D.new()
-	sock.position = _mast_top()
 	sock.rotation = -0.07
 	sock.draw.connect(_draw_sock.bind(sock))
-	add_child(sock)
+	_mast.add_child(sock)
+	_arrange_props()
 	if u.s.motion:
 		var flutter := sock.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		for a in [0.07,-0.10,0.12,-0.05,0.03,-0.07]:
 			flutter.tween_property(sock, "rotation", a, 0.52)
 	queue_redraw()
 
-func _mast_top() -> Vector2:
-	return Vector2(1468 - 37 * _width, 358 - 151 * _height)
+func _levels(u) -> Vector2:
+	return Vector2(u.s.levels[0],u.s.levels[1]) / Vector2(Equipment.max_level(0),Equipment.max_level(1))
+
+func _set_ramp(amount:Vector2):
+	_ramp.scale=Vector2(220+126*amount.x,174+151*amount.y)/_ramp.region_rect.size
+	_mast.position=Vector2(225-37*amount.x,197-151*amount.y)
+
+func upgrade_ramp(u):
+	if _construction: _construction.kill()
+	var before = (_ramp.scale*_ramp.region_rect.size-Vector2(220,174))/Vector2(126,151)
+	if not _motion:
+		_set_ramp(_levels(u))
+		return
+	_construction=create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_construction.tween_method(_set_ramp,before,_levels(u),.42)
 
 func _draw_sock(sock):
 	sock.draw_texture_rect_region(ATLAS,Rect2(-5,-25,90,38),Rect2(1155,587.5,225,95))
@@ -54,7 +87,6 @@ func _draw():
 	_wall()
 	_outside()
 	_table()
-	_props()
 
 func _wall():
 	Draft.quad(self,Rect2(0,0,1600,900),Color("#69343b"),Color("#864641"))
@@ -87,12 +119,6 @@ func _wall():
 
 func _outside():
 	_stamp(Rect2(1230,133,355,571),Rect2(986,3,337,549))
-	var anchor := _mast_top()
-	var height := anchor.y+40.0
-	var width := 220.0+126.0*_width
-	draw_line(anchor,anchor+Vector2(0,70),INK,9.0,true)
-	draw_line(anchor,anchor+Vector2(0,70),Color("#ffbc21"),3.8,true)
-	_stamp(Rect2(1582-width,height,width,572-height),Rect2(552,185,356,356))
 	# Kratownica zostaje za słupami wrót również przy najdłuższej rampie.
 	_poly([1205,98,1593,98,1593,136,1205,150],"#cf6735",6)
 	_poly([1234,237,1318,141,1350,141,1234,274],"#df7736",5)
@@ -126,15 +152,55 @@ func _table():
 	draw_circle(Vector2.ZERO,306,Color("#66262ac4"))
 	draw_set_transform(Vector2.ZERO)
 
-func _props():
-	_stamp(SPOTS.map,Rect2(260 if _polar else 0,0,260,180))
-	_stamp(SPOTS.cup,Rect2(520,0,220,140))
-	_stamp(Rect2(701 if _polar else 747,94,98,81),Rect2(0,368,105,91))
+func _cut(parent,source:Rect2) -> Sprite2D:
+	var sprite=Sprite2D.new()
+	sprite.centered=false
+	sprite.texture=ATLAS
+	sprite.region_enabled=true
+	sprite.region_filter_clip_enabled=true
+	sprite.region_rect=Rect2(source.position*2.5,source.size*2.5)
+	parent.add_child(sprite)
+	return sprite
+
+func _piece(key:String,target:Rect2,source:Rect2,pivot:Vector2):
+	var sprite=_cut(self,source)
+	sprite.scale=target.size/sprite.region_rect.size
+	sprite.position=target.position+target.size*pivot
+	sprite.offset=-sprite.region_rect.size*pivot
+	_props[key]=sprite
+
+func _arrange_props():
+	_piece("map",SPOTS.map,Rect2(260 if _polar else 0,0,260,180),Vector2(.86,.08))
+	_piece("shelf",SPOTS.cup,Rect2(520,0,220,140),Vector2.ZERO)
+	_piece("cup",Rect2(701 if _polar else 747,94,98,81),Rect2(0,368,105,91),Vector2(.5,1))
 	if _polar:
-		_stamp(Rect2(795,91,95,84),Rect2(105,368,105,91))
-	_stamp(SPOTS.tasks,Rect2(740,0,240,140))
-	_stamp(SPOTS.mirror,Rect2(364,180,100,170))
-	_stamp(SPOTS.chest,Rect2(0,180,230,188))
-	_stamp(SPOTS.book,Rect2(230,180,134,142))
+		_piece("mask",Rect2(795,91,95,84),Rect2(105,368,105,91),Vector2(.5,1))
+	_piece("tasks",SPOTS.tasks,Rect2(740,0,240,140),Vector2(.5,.04))
+	_piece("mirror",SPOTS.mirror,Rect2(364,180,100,170),Vector2(.5,.06))
+	_piece("chest",SPOTS.chest,Rect2(0,180,230,188),Vector2(.35,.95))
+	_piece("book",SPOTS.book,Rect2(230,180,134,142),Vector2(.1,.9))
+	var n=0
 	for p in [Vector2(424,131),Vector2(794,97),Vector2(1140,126),Vector2(1192,409),Vector2(111,718),Vector2(299,759)]:
-		_stamp(Rect2(p-Vector2(22,22),Vector2(44,44)),Rect2(464,181,50,50))
+		var glint=_cut(self,Rect2(464,181,50,50))
+		glint.position=p
+		glint.centered=true
+		glint.scale=Vector2.ONE*.352
+		if _motion:
+			var pulse=glint.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+			pulse.tween_interval(.65+.83*n)
+			pulse.tween_property(glint,"scale",Vector2.ONE*.43,.18)
+			pulse.tween_property(glint,"scale",Vector2.ONE*.352,.32)
+			pulse.tween_interval(4.7-.83*n)
+		n+=1
+
+func nudge(key:String):
+	if not _motion:return
+	if _swings.has(key):_swings[key].kill()
+	var sprite=_props[key]
+	var swing=sprite.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_swings[key]=swing
+	var angle:float={"map":-3.1,"cup":9.0,"tasks":2.4,"mirror":-11.0,"chest":-3.8,"book":-7.5}[key]
+	swing.tween_property(sprite,"rotation_degrees",angle,.13)
+	swing.tween_property(sprite,"rotation_degrees",-.55*angle,.23)
+	swing.tween_property(sprite,"rotation_degrees",.20*angle,.19)
+	swing.tween_property(sprite,"rotation_degrees",0.0,.16)
