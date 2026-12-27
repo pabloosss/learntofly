@@ -71,13 +71,16 @@ func run():
 	u.go("work")
 	s.cleared=7
 	s.cash=25000
+	s.day=9
 	for i in range(150):
 		r=_receipt()
 		r.merge({"distance":10000,"altitude":World.SPACE_HEIGHT,"airborne":90,"speed":360,"spins":2,"kicked":true,
 			"inverted":2.1,"skips":2,"depth":11,"backwards":160,"combo":5 if i<25 else 0,
 			"boosted":false,"won":i==0 or i==3,"boss":i==2},true)
 		if i==1:
-			s.act=2
+			s.oasis_done=true
+			u.Acts.travel(s,2)
+			s.cash=25000
 			s.polar=10000
 		u._award(r)
 		s.bp+=r.bp
@@ -99,6 +102,16 @@ func run():
 	var secret=s.bp
 	u.rewards._medal_info(u,null,49,true)
 	check(s.badges.size()==50 and s.bp==secret+10,"Ukryty medal")
+	# Od v33 PB zostają wspólne, lecz zakupy i ich efekty obowiązują na farmie.
+	var balance = s.bp
+	var perks = s.perks.duplicate()
+	p.buy(u,0)
+	var empty = {}
+	p.effects(s,empty)
+	check(s.bp==balance and s.perks==perks and empty.is_empty(), "Bonusy w przystani")
+	check(not p.omega(s) and p.day(s)==s.day, "Kalendarz lub Omega w Akcie II")
+	u.Acts.travel(s,1)
+	check(s.day==9 and s.cash==25000, "Powrót do warsztatu na farmie")
 	for i in range(p.ITEMS.size()):
 		for price in p.ITEMS[i][2]:
 			p.buy(u,i)

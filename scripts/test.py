@@ -15,6 +15,7 @@ def main():
     parser.add_argument("--godot", default=os.environ.get("GODOT", "godot"))
     parser.add_argument("--profile", action="store_true", help="Pomiar kosztu rysowania na CPU")
     parser.add_argument("--loopback", action="store_true", help="Próba dwóch graczy przez 127.0.0.1")
+    parser.add_argument("--timeout", type=int, default=60, help="Limit sekund na jedną próbę")
     parser.add_argument("--skip-import", action="store_true")
     args = parser.parse_args()
     failures = []
@@ -25,12 +26,16 @@ def main():
         common = [args.godot, "--headless", "--path", str(GAME)]
 
         def run(name, *flags):
+            limit = max(args.timeout, 180) if name == "import" else args.timeout
             try:
                 result = subprocess.run(common + list(flags), capture_output=True,
                                         text=True, encoding="utf-8", errors="replace",
-                                        env=env, timeout=180)
-            except subprocess.TimeoutExpired:
-                print(f"FAIL {name} (limit 180 s)", flush=True)
+                                        env=env, timeout=limit)
+            except subprocess.TimeoutExpired as exc:
+                # Godot może dalej czekać na klatki po błędzie w skrypcie SceneTree.
+                log = (exc.stdout or b"") + (exc.stderr or b"")
+                print(f"FAIL {name} (limit {limit} s)", flush=True)
+                print(log[-4000:].decode("utf-8", "replace"), flush=True)
                 failures.append(name)
                 return ""
             log = result.stdout + result.stderr
