@@ -8,6 +8,12 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 26 • Lot na wirniku
+
+W warsztacie wybierz **Skrzydła → Wirniki**. Śmigłowiec jest na czwartej stronie. Na piątej, pod przyciskiem **Specjalne**, są Ważka, Omega • Orzeł i Helikopter ratunkowy. Katalog otwiera się na stronie założonej części. Nowa kolejność dotyczy tylko widoku książki. Dotychczasowe zapisy zachowują numery części i ulepszenia.
+
+Wirnik włącza się sam po wybiciu. Z poziomym dziobem kurczak nabiera wysokości. Stuknij **D / →**, żeby pochylić się do przodu i przyspieszyć. **A / ←** odchyla dziób do tyłu, co pozwala wyhamować i zawrócić. **S** poziomuje maszynę, zachowując rozpęd. **Spacja** obsługuje osobny dopalacz. [Parametry wirników i różnice względem Learn to Fly 2](SPRZET.md#wirniki-w-wersji-26).
+
 ## Wersja 25 • Kurczak w ruchu
 
 Na [farmie](game/ui/FarmTitle.gd) kurczak zerka na drogowskazy, śledzi bociany i próbuje dokręcić koło. Czasem ucieka mu nakrętka. W [warsztacie](game/ui/PilotRig.gd) wskaż część, zmień wyposażenie albo poczekaj około 10 sekund, aż zacznie ziewać. Po zakupie ulepszenia rampa za drzwiami i stan portfela zmieniają się bez przeładowywania ekranu.

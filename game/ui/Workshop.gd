@@ -23,6 +23,16 @@ const UNITS = [" m", " m", " s", " km/h"]
 const STATS = ["distance", "altitude", "duration", "speed"]
 const PAINTS = ["#9adbe9b3", "#9fdcadbb", "#bcbbe3ac", "#fac37dae"]
 const PER_PAGE = 3
+const WINGS_PER_PAGE = 4
+const WING_SECTIONS = [["Szybowce", 0], ["Wirniki", 3], ["Specjalne", 4]]
+# Układ książki jest niezależny od indeksów w zapisie i atlasie grafik.
+const WING_ORDER = [
+	"napkin", "bag", "kite", "cloth",
+	"duck", "dune", "sail", "alba",
+	"ray", "stork", "condor", "bat",
+	"mill", "rotor", "gyro", "mixer",
+	"dragon", "omega_wing", "heli"
+]
 
 func show_page(u, page: String, arg: int) -> void:
 	match page:
@@ -155,21 +165,41 @@ func _work(u) -> void:
 	FarmUI.mount(u,scene)
 	scene.setup(u)
 
+func _catalog_order(items: Array, slot: int) -> Array:
+	var order = range(items.size())
+	if slot == 1:
+		order.sort_custom(func(a, b): return WING_ORDER.find(items[a].id) < WING_ORDER.find(items[b].id))
+	return order
+
 func _open_catalog(u, slot: int) -> void:
-	u.last_page = floori(float(u.s.gear[slot]) / PER_PAGE)
-	u.go("catalog", slot)
+	var order = _catalog_order(u.kit[slot], slot)
+	var per_page = WINGS_PER_PAGE if slot == 1 else PER_PAGE
+	_turn_page(u, slot, floori(float(order.find(u.s.gear[slot])) / per_page))
 
 func _turn_page(u, slot: int, page: int) -> void:
 	u.last_page = page
 	u.go("catalog", slot)
 
 func _catalog(u, slot: int) -> void:
+	var items: Array = u.kit[slot]
+	var order = _catalog_order(items, slot)
+	var per_page = WINGS_PER_PAGE if slot == 1 else PER_PAGE
+	var pages = ceili(float(items.size()) / per_page)
+	var current = clampi(int(u.last_page), 0, pages - 1)
+	u.last_page = current
 	var book = u.paper(Rect2(126, 91, 1028, 644), -1.7, "book")
 	for i in range(4):
 		var style = "active" if slot == i else "tab"
 		u.btn(book, SLOTS[i], Rect2(11 + 156 * i, -47, 150, 55), _open_catalog.bind(u, i), 33, style)
 	u.btn(book, "Wróć", Rect2(940, -22, 151, 59), u.go.bind("work"), 34, "back")
-	_row(u, book, TITLES[slot], Rect2(22, 28, 464, 83), 66, "hand", BLUE, "center")
+	if slot == 1:
+		for i in WING_SECTIONS.size():
+			var section = WING_SECTIONS[i]
+			var until = WING_SECTIONS[i + 1][1] if i + 1 < WING_SECTIONS.size() else pages
+			var selected = current >= section[1] and current < until
+			u.btn(book, section[0], Rect2(27 + 154 * i, 30, 144, 56), _turn_page.bind(u, slot, section[1]), 32, "active" if selected else "tab")
+	else:
+		_row(u, book, TITLES[slot], Rect2(22, 28, 464, 83), 66, "hand", BLUE, "center")
 	var worn = u.gear(slot)
 	var drawing=Node2D.new()
 	book.add_child(drawing)
@@ -199,16 +229,12 @@ func _catalog(u, slot: int) -> void:
 		_fit(title, _name(u, part), 43, 449)
 		_fit(info, part.info, 30, 447)
 		_description(desc,part.desc,29,75)
-	var items: Array = u.kit[slot]
-	var pages = ceili(float(items.size()) / PER_PAGE)
-	var current = clampi(int(u.last_page), 0, pages - 1)
-	u.last_page = current
 	_row(u, book, "Masz   " + u.money(u.s.cash), Rect2(556, 16, 363, 53), 39, "hand", TEAL, "right")
-	for i in range(PER_PAGE):
-		var index = i + current * PER_PAGE
-		if index >= items.size():
-			break
-		var entry = _catalog_item(u, book, slot, index, 74 + i * 160)
+	var stride = 120 if slot == 1 else 160
+	var first = current * per_page
+	for i in range(mini(per_page, items.size() - first)):
+		var index = order[first + i]
+		var entry = _catalog_item(u, book, slot, index, 74 + i * stride, stride - 3)
 		if items[index].id != worn.id:
 			entry.mouse_entered.connect(preview.bind(items[index]))
 			entry.mouse_exited.connect(preview.bind(worn))
@@ -219,7 +245,7 @@ func _catalog(u, slot: int) -> void:
 		if current + 1 < pages:
 			u.btn(book, "Dalej", Rect2(845, 565, 143, 53), _turn_page.bind(u, slot, current + 1), 32, "buy")
 
-func _catalog_item(u, book, slot: int, index: int, y: int) -> Button:
+func _catalog_item(u, book, slot: int, index: int, y: int, height: int) -> Button:
 	var item = u.kit[slot][index]
 	var worn = u.s.gear[slot] == index
 	var owned = item.id in u.s.owned or item.price == 0
@@ -239,28 +265,29 @@ func _catalog_item(u, book, slot: int, index: int, y: int) -> Button:
 		status="Odblokuj w sklepie bonusowym"
 		color=RED
 	var action=u.go.bind("bonus",9) if locked else u.equip.bind(slot,index)
-	var b = u.btn(book, "", Rect2(529, y, 476, 157), action)
+	var b = u.btn(book, "", Rect2(529, y, 476, height), action)
 	if worn:
 		var tick=Node2D.new()
 		tick.show_behind_parent=true
 		b.add_child(tick)
 		tick.draw.connect(func():
-			u.Draft.polygon(tick,[3,5,471,1,475,149,0,152],Color("#55ae8725"))
-			tick.draw_line(Vector2(4,12),Vector2(4,140),Color("#4f9781"),3,true)
+			u.Draft.polygon(tick,[3,5,471,1,475,height-8,0,height-5],Color("#55ae8725"))
+			tick.draw_line(Vector2(4,12),Vector2(4,height-17),Color("#4f9781"),3,true)
 		)
-	var icon = u.gear_pic(b, item, Rect2(4, 17, 119, 115))
+	var icon = u.gear_pic(b, item, Rect2(4, 1, 119, 115) if slot == 1 else Rect2(4, 17, 119, 115))
 	if locked or (not owned and missing > 0):
 		icon.modulate.a = 0.82
 	_row(u, b, _name(u, item), Rect2(128, -1, 347, 40), 30)
 	_row(u, b, item.info, Rect2(129, 40, 346, 26), 22, "body", BLUE)
-	var detail=u.txt(b, item.desc, Rect2(129, 66, 339, 50), 20, "body", GREY)
-	detail.add_theme_constant_override("line_spacing", -4)
-	_description(detail,item.desc,20,50)
+	if slot != 1:
+		var detail=u.txt(b, item.desc, Rect2(129, 66, 339, 50), 20, "body", GREY)
+		detail.add_theme_constant_override("line_spacing", -4)
+		_description(detail,item.desc,20,50)
 	if worn:
-		u.pic(b, "check", Rect2(127, 123, 24, 23))
+		u.pic(b, "check", Rect2(127, height - 34, 24, 23))
 	var start_x = 158 if worn else 128
-	_row(u, b, status, Rect2(start_x, 115, 474 - start_x, 40), 30, "hand", color)
-	_dash(book, y+158, 536, 1002)
+	_row(u, b, status, Rect2(start_x, height - 42, 474 - start_x, 40), 30, "hand", color)
+	_dash(book, y + height + 1, 536, 1002)
 	return b
 
 func _stamp(u, parent, box: Rect2) -> Label:
@@ -330,7 +357,13 @@ func _plan(u) -> void:
 	var note = u.paper(Rect2(42, 609, 548, 157), 2, "yellow", "tape")
 	_row(u, note, "Rada od bociana", Rect2(30, 11, 468, 46), 36, "hand", RED)
 	var lesson = []
-	if u.duo or (u.s.act == 1 and u.s.cleared == 0 and not _known(u, 0)):
+	if u.gear(1).type == "wirnik":
+		lesson = [
+			"Śmigło rusza samo po starcie.",
+			"D pochyla w przód, A hamuje.",
+			"S wyrównuje, spacja włącza dopalacz."
+		]
+	elif u.duo or (u.s.act == 1 and u.s.cleared == 0 and not _known(u, 0)):
 		lesson = [
 			"Stuknij A lub D, żeby zmienić kąt lotu.",
 			"Przytrzymaj klawisz, żeby zrobić obrót o 360°.",

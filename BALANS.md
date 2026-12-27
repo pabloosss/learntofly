@@ -120,29 +120,32 @@ Bazowy czas szybowania służy do obliczenia tempa opadania. Faktyczna długoś�
 - Tabela pokazuje dodatek `1,24 × glide` zaokrąglony do 0,1 s. W obliczeniach gra używa pełnej wartości, a `glide` oznacza parametr skrzydeł z `Catalog.gd`.
 - Przy standardowym kącie rampy początkowa prędkość pionowa w m/s wynosi `3,18 + 0,052 × glide + 0,06 × poziom wysokości rampy`. Wznoszenie po wybiciu stopniowo wygasa.
 - **Czerwone pole prędkościomierza** zaczyna się przy limicie założonych skrzydeł. Możesz go przekroczyć, ale opór szybko rośnie. Nurkowanie pozwala odzyskać prędkość. Po wytraceniu rozpędu słabnie siła nośna i pojawia się ostrzeżenie o przeciągnięciu.
-- **Wirnik** ma własny zapas energii. Wystarcza na 72% bazowego czasu szybowania pomnożone przez współczynnik paliwa postaci. Po wyczerpaniu zapasu siła wirnika maleje jeszcze przez 1,4 s. Pasek „Wirnik” pokazuje zapas niezależnie od baku dopalacza.
+- **Wirnik** startuje automatycznie. Czas pełnej mocy z [tabeli wirników](SPRZET.md#wirniki-w-wersji-26) mnożymy przez premie paliwa i siły nośnej oraz korektę ładunku. Parasolka wydłuża ten czas o 15%. Wysokość rampy wpływa na wybicie, a bak zasila osobny dopalacz. Wygaszanie trwa od 0,76 do 1,82 s zależnie od modelu.
 
 | Skrzydła | Cena ($) | Rodzaj | Dodatek do czasu (s) | Limit km/h |
 | --- | --- | --- | --- | --- |
 | Papier po maśle | 0 | szybowiec | 0,0 | 78 |
 | Torba na chleb | 45 | szybowiec | 2,2 | 94 |
 | Latawiec | 130 | szybowiec | 5,0 | 112 |
-| Wiatraczek | 245 | wirnik | 7,4 | 102 |
 | Parasol ogrodowy | 350 | szybowiec | 8,7 | 138 |
-| Wiatrak z kuchni | 570 | wirnik | 12,4 | 128 |
 | Obrus w kratę | 880 | szybowiec | 13,6 | 166 |
 | Kacze lotki | 1 350 | szybowiec | 18,6 | 186 |
-| Żyrokopter | 2 100 | wirnik | 24,8 | 167 |
 | Skrzydło wydmowe | 3 000 | szybowiec | 26,0 | 209 |
 | Żagiel z kutra | 4 100 | szybowiec | 31,0 | 217 |
-| Śmigłowiec | 5 100 | wirnik | 38,4 | 195 |
 | Albatros | 6 800 | szybowiec | 39,7 | 240 |
-| Ważka | 8 700 | wirnik | 48,4 | 219 |
 | Płaszczka | 10 600 | szybowiec | 49,6 | 265 |
-| Helikopter ratunkowy | 13 400 | wirnik | 62,0 | 232 |
 | Skrzydła bociana | 16 900 | szybowiec | 59,5 | 289 |
 | Kondor polarny | 23 000 | szybowiec | 70,7 | 315 |
 | Omega • Orzeł | 28 500 | szybowiec | 83,1 | 365 |
+
+| Wirnik | Cena ($) | Czas pełnej mocy (s) | Limit km/h |
+| --- | ---: | ---: | ---: |
+| Wiatraczek | 245 | 8,3 | 102 |
+| Wiatrak z kuchni | 570 | 16,7 | 128 |
+| Żyrokopter | 2 100 | 25,8 | 167 |
+| Śmigłowiec | 5 100 | 34,8 | 195 |
+| Ważka | 8 700 | 41,7 | 219 |
+| Helikopter ratunkowy | 13 400 | 48,5 | 232 |
 
 ### Dopalacze
 

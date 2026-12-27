@@ -208,7 +208,7 @@ func _draw():
 		var target=1.0 if f.vy<0 else 0.0
 		umbrella=target if cut else move_toward(umbrella,target,maxf(0,dt)*5.0)
 	if f.gear[1]=="fan":
-		var rate=smoothstep(0,.035,f.get("rotor_fuel",1.0))
+		var rate=f.get("rotor_power",1.0)
 		rotor_phase=fmod(rotor_phase+maxf(0,dt)*rate,TAU)
 	camera_speed=absf(f.vx)
 	camera.rig(f.angle,f.t,dt,cut or running)

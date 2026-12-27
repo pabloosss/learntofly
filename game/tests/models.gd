@@ -3,6 +3,7 @@ extends SceneTree
 const Catalog = preload("res://progression/Catalog.gd")
 
 const Models=preload("res://render/GearModel.gd")
+const Workshop=preload("res://ui/Workshop.gd")
 
 class Pilot extends "res://Main.gd":
 	func _ready():
@@ -58,22 +59,42 @@ func run():
 	var hovered=0
 	for slot in 4:
 		var items=Catalog.KIT[slot]
-		for page in ceili(items.size()/3.0):
+		var per_page=4 if slot==1 else 3
+		for page in ceili(float(items.size())/per_page):
 			u.last_page=page
 			u.go("catalog",slot)
 			var cards=get_models(u)
-			check(cards.size()==1+mini(3,items.size()-page*3),"Liczba kart na stronie")
+			check(cards.size()==1+mini(per_page,items.size()-page*per_page),"Liczba kart na stronie")
 			var chosen=cards[0]
 			for i in range(1,cards.size()):
 				var card=cards[i]
-				var item=items[3*page+i-1]
-				check(card.model_id==item.id,"Identyfikator miniatury")
+				var pos=per_page*page+i-1
+				var id=Workshop.WING_ORDER[pos] if slot==1 else items[pos].id
+				check(card.model_id==id,"Identyfikator miniatury "+id)
 				card.get_parent().mouse_entered.emit()
-				check(chosen.model_id==item.id,"Podgląd "+item.id)
+				check(chosen.model_id==id,"Podgląd "+id)
 				card.get_parent().mouse_exited.emit()
 				check(chosen.model_id==u.gear(slot).id,"Powrót do założonej części")
 				hovered+=1
 	check(hovered==64 and before==u.s,"Podgląd zmienił ekwipunek lub stan konta")
+	u.workshop._open_catalog(u,1)
+	for button in u.find_children("*","Button",true,false):
+		if button.text=="Wirniki":
+			button.pressed.emit()
+			break
+	var rotors=get_models(u)
+	check(u.last_page==3 and rotors.size()==5 and rotors[1].model_id=="mill","Skrót do wirników")
+	u.s.cash=5100
+	if rotors.size()==5:rotors[4].get_parent().pressed.emit()
+	check(u.gear(1).id=="mixer" and u.s.cash==0 and u.last_page==3,"Zakup śmigłowca z czwartej strony")
+	u.go("work")
+	u.workshop._open_catalog(u,1)
+	check(u.last_page==3 and get_models(u)[0].model_id=="mixer","Powrót do założonego wirnika")
+	for button in u.find_children("*","Button",true,false):
+		if button.text=="Szybowce":
+			button.pressed.emit()
+			break
+	check(u.last_page==0 and get_models(u)[1].model_id=="napkin","Skrót do szybowców")
 	for kind in ["ready","work"]:
 		u.go(kind)
 		var icons=get_models(u)

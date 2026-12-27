@@ -20,10 +20,27 @@ Liczby obejmują wszystkie wpisy w tabelach sprzętu, także puste miejsca i prz
 | Wybicie z aktywnego pojazdu | Liczy się trafienie we właściwe miejsce na mierniku. Siła skoku zależy od wyniku, a impuls zmienia obie składowe prędkości. | E od 68% rozbiegu do krawędzi daje stałą premię poziomą. Na Hulajnodze to 14 km/h. |
 | Latawiec | Kite kosztuje 15 $. Przy 33 krokach na sekundę kierunek szybowania nadrabia w każdym kroku 10% różnicy względem dzioba. | Latawiec kosztuje 130 $. Zachowuje tę samą zasadę skrętu po przeliczeniu czasu kroku. Prędkość startowa, opór i wysokość są inne. |
 | Powolny lot | Balon, parasol, spadochron i sterowiec mają dodatnią nośność minimalną. | Skrzydła dzielą się na szybowce i wirniki. Parasol ogrodowy jest szybowcem, a Parasolka na haku dodaje 15% bazowego czasu szybowania. |
-| Wirnik | Cztery modele mają osobne wartości ciągu, oporu w dwóch osiach, zapasu energii i czasu wygaszania. | Sześć modeli ma osobny zapas zależny od czasu szybowania. Po wyczerpaniu energii działanie słabnie przez 1,4 s. |
+| Wirnik | Cztery modele mają osobne wartości ciągu, oporu w dwóch osiach, zapasu energii i czasu wygaszania. | Każdy z sześciu modeli ma własny ciąg, opór w obu osiach, tempo obrotu i czas działania. Po wyczerpaniu zapasu łopaty zwalniają wraz ze spadkiem ciągu. |
 | Puszczenie dopalacza | Pięć modeli odcina ciąg po puszczeniu. Pięć spala zapas po jednym zapłonie. Cztery mają po cztery stopnie z własnym czasem spalania. | Jedenaście modeli odcina ciąg. Tylko Fajerwerki z młyna wypalają się do końca. Sześć modeli daje po jednym impulsie na naciśnięcie. |
 | Rozruch napędu | Rocket Firework ma zwłokę przed pojawieniem się ciągu. Cruise Missile zaczyna od 30% mocy. THOR Ramjet i Omega Drive zmieniają ciąg oraz spalanie zależnie od prędkości. | Fajerwerki startują od razu. Napędy dozowane mają stały nominalny ciąg. Faktyczne przyspieszenie zależy też od kąta i oporu. |
 | Trafienie ładunkiem wybuchowym | Jeśli przeszkoda wytrzyma pierwsze uderzenie, po 30 krokach następuje dodatkowy wybuch. | Petarda i Beczka prochu od razu dodają 75 lub 165 punktów siły. Po rozbiciu celu można lecieć dalej, już bez premii. |
+
+## Wirniki w wersji 26
+
+W [modelu lotu](game/physics/FlightPhysics.gd) obrót kadłuba zmienia kierunek ciągu. Kurczak zachowuje rozpęd. Gdy dziób jest poziomo, wirnik działa pionowo w górę. Przechylenie przenosi część ciągu na przyspieszenie w poziomie. Po wyczerpaniu energii ciąg maleje liniowo do zera. Okresy w tabeli dotyczą lotu bez premii, z pustym hakiem.
+
+| Model w grze | Odpowiednik w SWF | Pełna moc | Wygaszanie |
+| --- | --- | ---: | ---: |
+| Wiatraczek | Old Fan | 8,3 s | 0,76 s |
+| Wiatrak z kuchni | Propeller | 16,7 s | 1,06 s |
+| Żyrokopter | Pomiędzy Propeller i Whirlybird 512 | 25,8 s | 1,29 s |
+| Śmigłowiec | Whirlybird 512 | 34,8 s | 1,52 s |
+| Ważka | Pomiędzy Whirlybird 512 i The Chopper | 41,7 s | 1,67 s |
+| Helikopter ratunkowy | The Chopper | 48,5 s | 1,82 s |
+
+Dla czterech odpowiedników [katalog](game/progression/Catalog.gd) przechowuje współczynniki ciągu, tłumienia, obrotu i grawitacji oraz czasy z SWF. Gra przelicza je z 33 kroków na sekundę na czas symulacji Godota. Pozostają nasze prędkości startowe, progi czerwonego pola, bonusy, asysta celowania i działanie dopalaczy. Dlatego tory lotu mogą różnić się od oryginału.
+
+W książce są maksymalnie cztery karty na stronie. Pierwsze trzy strony zawierają szybowce, czwarta skupia podstawowe wirniki, a piąta mieści trzy modele specjalne. W trybach z budżetem przyciski plus i minus nadal przechodzą przez części według ceny.
 
 ## Ceny w pliku Learn to Fly 2
 

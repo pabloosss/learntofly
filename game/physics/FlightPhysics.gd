@@ -6,6 +6,10 @@ const Catalog = preload("res://progression/Catalog.gd")
 ## Pole f zawiera stan udostępniany widokowi po każdym kroku.
 const World = preload("res://world/World.gd")
 const LEVEL_RATE = deg_to_rad(300.0)
+# Parametry wirnika są podane na jeden krok oryginału (33 Hz).
+# W naszej skali .4 jednostki na krok odpowiadają grawitacji 7,26 m/s².
+const PROP_HZ = 33.0
+const PROP_SPEED_UNIT = PROP_HZ / 60.0
 
 var f: Dictionary
 var submerged: bool:
@@ -48,6 +52,9 @@ var skid_time = 0.0
 var water_time = 0.0
 var drag = 0.0
 var rotor_duration = 0.0
+var rotor_decay = 0.0
+var rotor_drag_x = 1.0
+var rotor_air = 1.0
 var launch = 0.0
 var length = 0.0
 var vertical = 0.0
@@ -75,14 +82,14 @@ func _configure_physics(state: Dictionary, effects: Dictionary) -> void:
 	buffs = effects
 	auto_aim = state.get("assist", true)
 	var height = 9.0 + 5.5 * state.levels[1]
-	var mass_time = 1.0 - loadout.loss / 100.0
-	launch = (56.0 + state.levels[0] * 7 + car.launch) * buffs.speed / 3.6
-	length = (7.8 + 1.24 * wing.glide + 0.95 * state.levels[1]) * buffs.lift * mass_time
+	var time_factor = buffs.lift * (1.0 - loadout.loss / 100.0)
 	if loadout.id == "parasol":
-		length *= 1.15
+		time_factor *= 1.15
+	launch = (56.0 + state.levels[0] * 7 + car.launch) * buffs.speed / 3.6
+	length = (7.8 + 1.24 * wing.glide + 0.95 * state.levels[1]) * time_factor
 	# Szybsze skrzydła sprawniej utrzymują nośność. Opór narasta płynnie
 	# w czerwonym zakresie. Parametry dla świata w metrach, krok w sekundach.
-	rotor = wing.art == "fan"
+	rotor = wing.has("prop")
 	var wing_grade = clampf(wing.glide / 55.0, 0.0, 1.0)
 	var incline = deg_to_rad(buffs.get("ramp", 0.0))
 	var base_rise = 3.18 + 0.052 * wing.glide + 0.06 * state.levels[1]
@@ -102,8 +109,14 @@ func _configure_physics(state: Dictionary, effects: Dictionary) -> void:
 	# Liczba stopni obrotu na sekundę przy prędkości znamionowej.
 	spin_speed = 66.0 * (0.7 if paper else (1.2 if wing.art == "kite" else 1.65))
 	if rotor:
-		control = 2.65 + wing_grade * 1.3
-	rotor_duration = length * 0.72 * buffs.fuel
+		var prop: Dictionary = wing.prop
+		control = 0.0
+		spin_speed = 2.0 * PROP_HZ * prop.spin
+		rotor_duration = prop.fuel / PROP_HZ * buffs.fuel * time_factor
+		rotor_decay = prop.decay / PROP_HZ
+		var drag_factor: float = buffs.get("drag", 1.0)
+		rotor_air = 1.0 - 0.0035 * drag_factor
+		rotor_drag_x = 1.0 - (1.0 - prop.keep_x) * drag_factor
 	var decay = 0.58
 	var integral = (1.0 - exp(-length * decay)) / decay
 	sink = (height + base_rise * integral) / maxf(0.1, length - integral) * (1.0 - 0.26 * pow(wing_grade, 1.3))
@@ -119,6 +132,7 @@ func _configure_physics(state: Dictionary, effects: Dictionary) -> void:
 		"run_speed": launch, "takeoff_slope": vertical / maxf(0.1, launch), "start_h": height,
 		"active_car": car.kick > 0, "kicked": false, "boost": false, "mode": engine.mode,
 		"fuel": 1.0 if volume > 0 else 0.0, "rotor_fuel": 1.0 if rotor else 0.0,
+		"rotor_power": 1.0 if rotor else 0.0,
 		"max_charges": int(volume), "charges": int(volume) if engine.mode == 3 else 0,
 		"gear": [car.art, wing.art, engine.art, loadout.art], "ids": [car.id, wing.id, engine.id, loadout.id],
 		"trim": 0.0, "stall": false, "soft": false, "guided": false, "submerged": false,
@@ -237,7 +251,9 @@ func _turn_rate() -> float:
 	# 2° na krok przy 33 Hz. Ruch od pierwszego kroku, bez licznika
 	# przytrzymania. Szybciej kręcimy się po utracie prędkości.
 	var ratio = f.speed / max_speed
-	if paper:
+	if rotor:
+		ratio /= wing.prop.spin_ratio
+	elif paper:
 		# Przy złożonym papierze zmiany prędkości mają mniejszy wpływ.
 		ratio = lerpf(0.73, ratio, 0.28)
 	elif wing.art == "kite":
@@ -316,11 +332,65 @@ func _glide(dt: float, enemy: Dictionary, held, tapped, attitude: float) -> void
 	# Dopalacz dodaje pęd w osi maszyny, nawet przy locie do tyłu.
 	impulse *= buffs.get("thrust", 1.0) * (1.0 - 0.04 * maxf(0.0, nose.y))
 	velocity += nose * impulse
+	if rotor:
+		_fly_rotor(dt, velocity, nose)
+	else:
+		_fly_wing(dt, velocity, nose, attitude)
+	_guide(dt, enemy)
+	f.vy = air_y - fall + guidance
+	f.y += f.vy * dt
+	if f.vy < 0.0:
+		dive += -f.vy * dt
+		max_dive = maxf(max_dive, dive)
+	else:
+		dive = 0.0
+	if cos(f.angle) < 0:
+		inverted_time += dt
+		max_inverted = maxf(max_inverted, inverted_time)
+	else:
+		inverted_time = 0.0
+
+
+# W jednym kroku referencyjnym v' = keep * v + delta. Przeliczenie
+# sumy geometrycznej zachowuje opór i przyrost pędu przy innym dt.
+static func _prop_step(v: float, keep: float, delta: float, ticks: float) -> float:
+	if absf(1.0 - keep) < 0.000001:
+		return v + delta * ticks
+	var factor = pow(keep, ticks)
+	return v * factor + delta * (1.0 - factor) / (1.0 - keep)
+
+
+func _fly_rotor(dt: float, velocity: Vector2, nose: Vector2) -> void:
+	var prop: Dictionary = wing.prop
+	var ticks = dt * PROP_HZ
+	f.rotor_fuel = maxf(0.0, 1.0 - time_air / rotor_duration)
+	f.rotor_power = clampf(1.0 - (time_air - rotor_duration) / rotor_decay, 0.0, 1.0)
+	var power = clampf(1.0 - (time_air - 0.5 * dt - rotor_duration) / rotor_decay, 0.0, 1.0)
+	# Poziomy dziób daje ciąg pionowo w górę. Pochylenie obraca
+	# tylko oś ciągu. Wektor prędkości pozostaje w układzie świata.
+	var thrust = Vector2(-nose.y, nose.x) * (prop.lift * PROP_SPEED_UNIT * power)
+	var red = clampf(Vector2(velocity.x, velocity.y - fall).length() / max_speed - 1.0, 0.0, 5.0)
+	# Przy podnoszeniu dzioba kadłub mocniej wytraca pęd niż przy pochyleniu.
+	var tilt = rad_to_deg(asin(clampf(nose.y, -1.0, 1.0))) / 85.0
+	var body = 1.0 - tilt * (0.01 if tilt > 0 else 0.001)
+	var air = rotor_air * body * (1.0 - 0.05 * red * buffs.get("redzone", 1.0))
+	var active = power > 0.0
+	var keep_y: float = prop.keep_y if active else 1.0
+	var keep_fall = 0.99 if active else 1.0
+	var gravity: float = prop.gravity * PROP_SPEED_UNIT * buffs.get("gravity", 1.0)
+	f.vx = _prop_step(velocity.x, air * rotor_drag_x, thrust.x * rotor_drag_x, ticks)
+	air_y = _prop_step(velocity.y, air * keep_y, thrust.y * keep_y, ticks)
+	fall = _prop_step(fall, rotor_air * keep_fall, gravity * keep_fall, ticks)
+	f.drag_pct = 100.0 * (1.0 - pow(air * rotor_drag_x, PROP_HZ))
+	f.stall = false
+
+
+func _fly_wing(dt: float, velocity: Vector2, nose: Vector2, attitude: float) -> void:
 	# Po przeciągnięciu poziomo ustawione skrzydło musi znów złapać
 	# strugę. Część opadania trafia do wektora odchylanego przez
 	# skrzydło. Suma air_y - fall zostaje w tym miejscu bez zmian.
 	var excess = fall - maxf(3.0, sink * 1.2)
-	if excess > 0.0 and not rotor:
+	if excess > 0.0:
 		var low = 1.0 - smoothstep(stall_speed, full_lift * 0.82, velocity.length())
 		var recovery = 1.0 - smoothstep(0.04, 0.4, nose.y)
 		var transfer_rate = low * recovery * (2.15 + 1.6 * maxf(0.0, -nose.y))
@@ -350,8 +420,6 @@ func _glide(dt: float, enemy: Dictionary, held, tapped, attitude: float) -> void
 	var climb_drag = climb * (0.17 + 0.56 * climb)
 	if wing.art == "kite" and not paper:
 		climb_drag += 1.30 * climb * smoothstep(0.35, 0.65, climb)
-	if rotor:
-		climb_drag *= 0.72
 	if impulse > 0:
 		climb_drag *= 0.12
 	var resistance = loss + turn_loss + climb_drag
@@ -361,7 +429,7 @@ func _glide(dt: float, enemy: Dictionary, held, tapped, attitude: float) -> void
 	# Szybki szybowiec zakreśla szerszy łuk. Przy 44 m/s osiąga
 	# 63% zmiany kierunku w ok. 0,15 s zamiast gwałtownie odbijać.
 	var rate = control
-	if not rotor and wing.art != "kite":
+	if wing.art != "kite":
 		rate = lerpf(rate, 6.6, smoothstep(12.0, 44.0, speed))
 	# Wyrównanie także śledzi aktualny dziób. Prędkość kątowa
 	# skrętu jest ograniczona do tempa wyprowadzania dzioba przez S.
@@ -377,14 +445,6 @@ func _glide(dt: float, enemy: Dictionary, held, tapped, attitude: float) -> void
 	var lift = clampf(t * (1.845 - t * (0.697 + 0.148 * t)), 0.0, 1.0)
 	var gravity = buffs.get("gravity", 1.0)
 	var gravity_pull = lerpf(7.26, sink * 0.58, lift) * gravity
-	if rotor:
-		# Wirnik unosi maszynę prostopadle do skrzydła. Po wyczerpaniu
-		# własnego zasilania wyhamowuje jeszcze przez 1,4 sekundy.
-		f.rotor_fuel = maxf(0.0, 1.0 - time_air / rotor_duration)
-		var prop = 1.0 - smoothstep(rotor_duration, rotor_duration + 1.4, time_air)
-		velocity.x -= nose.y * 1.9 * prop * dt
-		gravity_pull = lerpf(gravity_pull, 0.58 * sink * gravity + 1.9 * (1.0 - nose.x), prop)
-		lift = maxf(lift, prop)
 	fall *= exp(-dt * (0.085 + 0.495 * lift))
 	fall += dt * gravity_pull
 	if impulse > 0.0:
@@ -392,19 +452,6 @@ func _glide(dt: float, enemy: Dictionary, held, tapped, attitude: float) -> void
 	f.vx = velocity.x
 	air_y = velocity.y
 	f.stall = lift < 0.44 and fall > 1.0 and not f.boost
-	_guide(dt, enemy)
-	f.vy = air_y - fall + guidance
-	f.y += f.vy * dt
-	if f.vy < 0.0:
-		dive += -f.vy * dt
-		max_dive = maxf(max_dive, dive)
-	else:
-		dive = 0.0
-	if cos(f.angle) < 0:
-		inverted_time += dt
-		max_inverted = maxf(max_inverted, inverted_time)
-	else:
-		inverted_time = 0.0
 
 
 func _bounce(jump: float, retained: float) -> void:

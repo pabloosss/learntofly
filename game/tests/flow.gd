@@ -95,11 +95,16 @@ func run():
 	u._story_next()
 	check(u.page=="work" and not u.s.epilogue and u.gear(0).id=="express","Sprzęt między aktami")
 	await process_frame
+	var catalog_pages=0
 	for i in range(4):
-		for j in range(ceili(u.kit[i].size()/3.0)):
+		var per_page=4.0 if i==1 else 3.0
+		for j in range(ceili(u.kit[i].size()/per_page)):
 			u.last_page=j
 			u.go("catalog",i)
+			check(u.last_page==j,"Niewłaściwa strona katalogu")
+			catalog_pages+=1
 			await process_frame
+	check(catalog_pages==22,"Liczba stron katalogu")
 	for screen in ["expeditions","tasks","contracts","bosses","enchant","ready","work"]:
 		u.go(screen)
 		await process_frame
@@ -124,5 +129,5 @@ func run():
 	check(u.SaveSlots.valid(data) and data==u.s and not u.SaveSlots.valid({"version":1}),"Format zapisu")
 	u.queue_free()
 	await process_frame
-	if errors==0:print("PASS  •  pierwsza gra, zakupy, 24 strony katalogu, pojedynek, oba finały i zapis")
+	if errors==0:print("PASS  •  pierwsza gra, zakupy, 22 strony katalogu, pojedynek, oba finały i zapis")
 	quit(1 if errors>0 else 0)
