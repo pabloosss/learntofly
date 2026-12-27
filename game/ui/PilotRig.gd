@@ -29,17 +29,45 @@ var _aim=Vector2.ZERO
 var _turns: bool
 var _hull: Rect2
 var _height: float
+var _handle: Node2D
+var _worn: Array
 
 func setup(u) -> void:
 	size = Vector2(720, 500)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_car = u.gear(0).id
-	_canopy = u.gear(1).id
-	_engine = u.gear(2).id
-	_cargo = u.gear(3).id
+	_worn = range(4).map(func(i):return u.gear(i).id)
 	if u.s.act==2:
-		for id in [_car,_canopy,_engine,_cargo]:_mounts[id]=Model.Gear.mask(u.s,id)
+		for id in _worn:_mounts[id]=Model.Gear.mask(u.s,id)
+	_wing.draw.connect(_paint_wing)
+	add_child(_wing)
+	var shade=Color(Meta.SKINS[u.s.get("skin",0)].shade)
+	# Drążek zostaje na podwoziu, gdy gracz unosi ptaka.
+	_handle=Node2D.new()
+	add_child(_handle)
+	Ink.layer(_handle,"bar",Ink.BAR,Rect2i(184,198,181,54))
+	_body=Costumes.actor(self,u.platform.visual(u.s),u.s.motion,false,u.s.act==2,shade)
+	_assemble(_worn)
+	_body.tracking=true
+	set_process_input(u.s.motion)
+	set_process(u.s.motion)
+
+# Przymiarka części z katalogu. Pusty identyfikator zdejmuje przymiarkę.
+func try_part(slot:int,id:String="") -> void:
+	var parts=_worn.duplicate()
+	if id!="":parts[slot]=id
+	_assemble(parts)
+	_wing.queue_redraw()
+	queue_redraw()
+
+func _parts() -> Array:
+	return [_car,_canopy,_engine,_cargo]
+
+func _assemble(parts:Array) -> void:
+	_car=parts[0]
+	_canopy=parts[1]
+	_engine=parts[2]
+	_cargo=parts[3]
 	_turns = Model.ENDS.has(_canopy)
 	# Pozycja toru to y=228 w lokalnym układzie modelu podwozia.
 	var chassis_scale = Vector2(1.32, 1.32)
@@ -51,24 +79,12 @@ func setup(u) -> void:
 		top = 48.0
 	_wing.position = Vector2(0, 7.0 - top * _height)
 	_wing.scale.y = _height / (720.0 / Model.CELL.x)
-	_wing.draw.connect(_paint_wing)
-	add_child(_wing)
-
-	var shade=Color(Meta.SKINS[u.s.get("skin",0)].shade)
 	var stretch=Vector2(1.03,clampf((_deck-96.)/285.,.84,1.10))
 	_home=Vector2(207,_deck+3.-285.*stretch.y)
-	# Drążek zostaje na podwoziu, gdy gracz unosi ptaka.
-	var handle=Node2D.new()
-	add_child(handle)
-	handle.position=_home
-	handle.scale=stretch
-	Ink.layer(handle,"bar",Ink.BAR,Rect2i(184,198,181,54))
-	_body=Costumes.actor(self,u.platform.visual(u.s),u.s.motion,false,u.s.act==2,shade)
+	_handle.position=_home
+	_handle.scale=stretch
 	_body.position=_home
 	_body.scale=stretch
-	_body.tracking=true
-	set_process_input(u.s.motion)
-	set_process(u.s.motion)
 
 func look_at_part(target:Vector2):
 	if is_processing() and _body.held.is_empty():_body.watch(target)

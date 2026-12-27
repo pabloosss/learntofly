@@ -35,18 +35,18 @@ func _run() -> void:
 	pilot.Loot.grant(pilot.s, "wood")
 	pilot.go("locker")
 	var expected = pilot.s.duplicate(true)
-	var panel = pilot.get_child(0)
+	var panel = pilot.screen
 	check(panel is Locker, "Panel wyposażenia")
-	panel._choose("r04")
+	panel.pick("r04")
 	check(pilot.s == expected, "Nieudany zapis usuwa oznaczenie nowości")
-	pilot.get_child(0)._toggle("r04")
+	pilot.screen._toggle("r04")
 	check(pilot.s == expected, "Nieudany zapis zmienia wyposażenie")
 	pilot.can_save = true
-	pilot.get_child(0)._toggle("r04")
+	pilot.screen._toggle("r04")
 	check(pilot.Loot.equipped(pilot.s, "r04"), "Założenie reliktu po przywróceniu zapisu")
 	await process_frame
 	pilot.go("shop")
-	pilot.offer("wood", false)
+	pilot.offer("wood")
 	pilot.can_save = false
 	expected = pilot.s.duplicate(true)
 	pilot.unseal("wood")
@@ -55,7 +55,7 @@ func _run() -> void:
 	pilot.s.motion = true
 	pilot.unseal("wood")
 	expected = pilot.s.duplicate(true)
-	var display = pilot.get_child(0)
+	var display = pilot.screen
 	check(display is Reveal and pilot.s.opened == 1, "Uruchomienie taśmy")
 	var prize = pilot.Loot.info(pilot.outcome.prizes[0])
 	var labels = display.cards[Reveal.STOP].find_children("*", "Label", true, false)

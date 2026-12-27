@@ -8,9 +8,28 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 39 • Nowe menu
+
+**Jeden pasek na każdym ekranie.** Zakładki **Warsztat, Wyprawa, Ekwipunek, Sklep i Pilot** mają stałe miejsca i klawisze **1–5**. Obok widać pieniądze, w Akcie II także wolne PN, przycisk **Ekipa** i ustawienia. Czerwona strzałka **LECIMY!** stoi zawsze w prawym dolnym rogu i od razu rozpoczyna lot. Osobny plan lotu i Kurnik zniknęły, a ich zawartość trafiła do zakładek.
+
+| Zakładka | Co w niej jest |
+| --- | --- |
+| [Warsztat](game/ui/Barn.gd) | Cztery miejsca na części i ulepszenia. Kliknięcie części otwiera [listę modeli](game/ui/PartPanel.gd) obok maszyny. Wskazany model od razu widać na maszynie. W Akcie II otwiera się [drzewko](game/ui/ResearchTree.gd) |
+| [Wyprawa](game/ui/Trip.gd) | Trasa z celami, zadania, kontrakty, polowania i tryby lotu. Po dotarciu do oazy tutaj zmieniasz akt |
+| [Ekwipunek](game/ui/Locker.gd) | Relikty z piecem, [skrzynki](game/ui/Cargo.gd), garderoba i album |
+| [Sklep](game/ui/Shop.gd) | Bonusy za PB i zawartość skrzynek |
+| [Pilot](game/ui/PilotPage.gd) | Punkty rozwoju, medale, statystyki i baza wypraw |
+| [Ekipa](game/ui/Crew.gd) | Rankingi, pojedynek na jednym komputerze i LAN. Lobby i znajomi pojawią się po połączeniu ze Steam |
+
+**Bez myszy.** Każdy ekran obsłużysz [klawiaturą lub padem](game/ui/MenuNav.gd). Pasek na dole pokazuje klawisze działające w danym miejscu, a po naciśnięciu przycisku na padzie zmienia ich nazwy. Pełna lista jest pod **F1**.
+
+**Mniej kliknięć.** Część kupujesz i zakładasz jednym przyciskiem. **Otwórz wszystkie** otwiera cały stos skrzynek i pokazuje wyniki na jednej liście. **Przetop 10** sam wybiera duplikaty i pyta o zgodę. Po locie **Spacja** startuje jeszcze raz, a **Enter** wraca do warsztatu.
+
+Symulacja zakupów w złotych jest ukryta do czasu wprowadzenia płatności. Zasady lotu, ceny części, nagrody i format zapisów pozostały takie jak w wersji 38.
+
 ## Wersja 38 • Drzewko rozwoju i ekwipunek
 
-**Akt II** ma jeden widok rozwoju sprzętu. W [przystani](game/ui/Port.gd) kliknij wiersz pojazdu, skrzydeł, dopalacza lub gadżetu. [Drzewko](game/ui/ResearchTree.gd) pokaże założony model i kolejne konstrukcje. Kliknij model, żeby sprawdzić wymagania, zbadać i kupić moduły lub zmienić wyposażenie. **Ulepsz sprzęt** przy założonym modelu pokazuje koszt i efekt kolejnego poziomu. Książka z częściami została na farmie w Akcie I.
+**Akt II** ma jeden widok rozwoju sprzętu. W przystani kliknij wiersz pojazdu, skrzydeł, dopalacza lub gadżetu. [Drzewko](game/ui/ResearchTree.gd) pokaże założony model i kolejne konstrukcje. Kliknij model, żeby sprawdzić wymagania, zbadać i kupić moduły lub zmienić wyposażenie. **Ulepsz sprzęt** przy założonym modelu pokazuje koszt i efekt kolejnego poziomu. Książka z częściami została na farmie w Akcie I.
 
 **Skrzynki** otworzysz bezpośrednio w [ekwipunku](game/ui/Cargo.gd). Wybierz typ po lewej. Po prawej sprawdzisz szanse według rzadkości. Kliknij **Wszystkie nagrody i szanse**, żeby sprawdzić konkretne przedmioty. **Otwórz 1 skrzynkę** zużywa jedną sztukę. Po losowaniu możesz założyć nagrodę, znaleźć ją w kolekcji albo otworzyć kolejną skrzynkę tego samego typu. Z historii otwarć też przejdziesz do wybranej nagrody.
 
@@ -36,7 +55,7 @@ Gra korzysta z dotychczasowych trzech zapisów. Po nieudanym zapisie zakupów, w
 
 ## Wersja 35 • Przystań i ładownia
 
-W [przystani](game/ui/Port.gd) kliknij wiersz części, żeby przejść do jej drzewka. Każdy wiersz pokazuje tier, własne PN i trzy gałęzie po trzy moduły. Zielona ramka oznacza, że możesz coś zbadać lub kupić. Przed startem [plan wyprawy](game/ui/PolarReport.gd) pokazuje trasę, rekord i następny cel. Po locie zobaczysz zarobki, zdobyte PN i skrzynki.
+W przystani kliknij wiersz części, żeby przejść do jej drzewka. Każdy wiersz pokazuje tier, własne PN i trzy gałęzie po trzy moduły. Zielona ramka oznacza, że możesz coś zbadać lub kupić. Przed startem plan wyprawy pokazuje trasę, rekord i następny cel. Po locie zobaczysz zarobki, zdobyte PN i skrzynki.
 
 Na farmie i w przystani wybierz **Skrzynki**. [Ładownia](game/ui/Cargo.gd) pokazuje zapasy, szanse i czas do następnej nagrody za aktywną grę. Jeśli zdobędziesz skrzynkę w locie, możesz ją otworzyć z raportu, a potem wrócić do wyników.
 
@@ -288,7 +307,7 @@ Zobacz [porównanie sterowania v9 i v10](PROBA.md#sterowanie-w-v9-i-v10), [pomia
 
 ## Pierwszy lot
 
-Wybierz **Lecimy!** i **Start!**. Po wybiciu krótko naciśnij **←** albo **A**. Na pierwszych skrzydłach 0,1 s wystarczy na około 6° korekty. Aby zrobić **pełny obrót**, trzymaj **←** albo **→** przez około 3,2 s. Kiedy zobaczysz „360°”, puść klawisz i naciśnij **S**, żeby wyrównać. Na papierowym skrzydle da się też zrobić dwa obroty pod rząd.
+Kliknij **LECIMY!** albo naciśnij spację. Po wybiciu krótko naciśnij **←** albo **A**. Na pierwszych skrzydłach 0,1 s wystarczy na około 6° korekty. Aby zrobić **pełny obrót**, trzymaj **←** albo **→** przez około 3,2 s. Kiedy zobaczysz „360°”, puść klawisz i naciśnij **S**, żeby wyrównać. Na papierowym skrzydle da się też zrobić dwa obroty pod rząd.
 
 **Czerwona strzałka i liczba** pokazują kąt dzioba. **Niebieski trójkąt** wskazuje rzeczywisty kierunek lotu. Jeśli po wznoszeniu trójkąt opada, wyrównaj dziób lub skieruj go lekko w dół, żeby odzyskać prędkość.
 
@@ -296,8 +315,11 @@ Dziób reaguje szybciej niż tor lotu. W czasie szybkiego obrotu kurczak zachowu
 
 | Sterowanie | Działanie |
 | --- | --- |
-| Mysz | Zakupy, wyposażanie, ulepszanie i wybór trybu |
-| Spacja lub Enter | Dalej, plan lotu, start, powrót z wyników |
+| 1–5, Q i E | Zakładki i podzakładki menu. Na padzie LB, RB, LT i RT |
+| Strzałki, Enter | Wybierz i zatwierdź. Na padzie krzyżak lub gałka i A |
+| R | Druga czynność na ekranie, na przykład otwórz wszystkie skrzynki. Na padzie X |
+| Tab, F1, F10 | Ekipa, pomoc, ustawienia |
+| Spacja w menu | Start. Po locie jeszcze raz ten sam lot. Na padzie Y |
 | A / strzałka w lewo | Unieś dziób kosztem prędkości |
 | D / strzałka w prawo | Zanurkuj, żeby nabrać prędkości lub trafić w cel |
 | S lub prawy przycisk myszy | Naciśnij raz, żeby płynnie wyrównać lot |

@@ -6,7 +6,7 @@ const MINUTES=[30,60,90,120,180]
 const LIMIT_MS = MINUTES[-1] * 60000
 const RETRY_MS = 15000
 const DROP=[60,30,10]
-const PREP=["work","catalog","enchant","tree","research","build","base","ready"]
+const PREP=["work","catalog","tree","research","build","base","ready"]
 const IDLE_MS=12000
 var last_input=-1
 var next_sample=-1
@@ -52,14 +52,20 @@ func input(u,e):
 	if u.page=="flight":
 		if u.sim.f.over:return
 		if e is InputEventKey and not e.echo and (e.keycode in u.controls.keys or e.keycode in [KEY_LEFT,KEY_UP,KEY_RIGHT,KEY_DOWN,KEY_W,KEY_F]):active()
+		elif e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value)>.4):active()
 		elif e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:active()
 		elif e is InputEventMouseMotion and u.controls.pointer_flight and e.relative.length_squared()>1:active()
-	elif u.page in PREP and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
+	elif u.page in PREP and _touch(e):
 		# W warsztacie dopiero następne kliknięcie potwierdza aktywny odcinek.
 		var now=Time.get_ticks_msec()
 		if last_input>=0 and now-last_input<=IDLE_MS and u.get_window().has_focus():
 			_add(u,now-last_input)
 		last_input=now
+
+static func _touch(e) -> bool:
+	if e is InputEventMouseButton:return e.pressed and e.button_index==MOUSE_BUTTON_LEFT
+	if e is InputEventKey:return e.pressed and not e.echo
+	return e is InputEventJoypadButton and e.pressed
 
 func flight(u):
 	if next_sample<0 or u.save_slot<0 or u.duo:return

@@ -5,7 +5,7 @@ const Catalog = preload("res://progression/Catalog.gd")
 const Models=preload("res://render/GearModel.gd")
 const Workshop=preload("res://ui/Workshop.gd")
 
-# Układ książki na farmie, niezależny od indeksów zapisu i sortowania w UI.
+# Kolejność listy na farmie, niezależna od indeksów zapisu.
 const LOAD_PAGES = [
 	["none_load", "parasol", "spring"],
 	["can"],
@@ -74,53 +74,39 @@ func run():
 	var before=u.s.duplicate(true)
 	var hovered=0
 	for slot in 4:
-		var items=Catalog.KIT[slot].duplicate()
-		if slot==0:
-			items.sort_custom(func(a,b):return a.price<b.price)
-		var order=Workshop.WING_ORDER if slot==1 else items.map(func(item):return item.id)
-		var per_page=4 if slot==1 else 3
-		var pages=LOAD_PAGES.size() if slot==3 else ceili(float(items.size())/per_page)
-		for page in pages:
-			var expected=LOAD_PAGES[page] if slot==3 else order.slice(page*per_page,(page+1)*per_page)
-			u.last_page=page
-			u.go("catalog",slot)
-			var cards=get_models(u)
-			check(cards.size()==1+expected.size(),"Liczba kart na stronie %d, sekcja %d"%[page,slot])
-			if cards.size()!=1+expected.size():continue
-			var chosen=cards[0]
-			for i in range(1,cards.size()):
-				var card=cards[i]
-				var id=expected[i-1]
-				check(card.model_id==id,"Identyfikator miniatury "+id)
-				card.get_parent().mouse_entered.emit()
-				check(chosen.model_id==id,"Podgląd "+id)
-				card.get_parent().mouse_exited.emit()
-				check(chosen.model_id==u.gear(slot).id,"Powrót do założonej części")
-				hovered+=1
+		u.go("catalog",slot)
+		var rows=u.find_children("Model*","Button",true,false)
+		check(rows.size()==Catalog.KIT[slot].size(),"Liczba pozycji na liście, sekcja %d"%slot)
+		var order=[]
+		for row in rows:order.append(Catalog.KIT[slot][int(row.name.trim_prefix("Model"))].id)
+		if slot==1:
+			var ranks=order.map(func(id):
+				var item=Catalog.KIT[1].filter(func(row):return row.id==id)[0]
+				return [Workshop.group(1,item),item.price]
+			)
+			var sorted=ranks.duplicate()
+			sorted.sort()
+			check(ranks==sorted and order[0]=="napkin","Skrzydła według grup i ceny")
+		if slot==3:check(order==LOAD_PAGES.reduce(func(all,page):return all+page,[]),"Kolejność gadżetów")
+		for i in rows.size():
+			var card=get_models(rows[i])
+			check(card.size()==1 and card[0].model_id==order[i],"Miniatura "+order[i])
+			rows[i].mouse_entered.emit()
+			check(u.barn_scene.rig._parts()[slot]==order[i],"Przymiarka "+order[i])
+			hovered+=1
 	check(hovered==ids.size() and before==u.s,"Podgląd zmienił ekwipunek lub stan konta")
-	u.workshop._open_catalog(u,1)
-	for button in u.find_children("*","Button",true,false):
-		if button.text=="Wirniki":
-			button.pressed.emit()
-			break
-	var rotors=get_models(u)
-	check(u.last_page==3 and rotors.size()==5 and rotors[1].model_id=="mill","Skrót do wirników")
-	u.s.cash=5100
-	if rotors.size()==5:rotors[4].get_parent().pressed.emit()
-	check(u.gear(1).id=="mixer" and u.s.cash==0 and u.last_page==3,"Zakup śmigłowca z czwartej strony")
 	u.go("work")
-	u.workshop._open_catalog(u,1)
-	check(u.last_page==3 and get_models(u)[0].model_id=="mixer","Powrót do założonego wirnika")
-	for button in u.find_children("*","Button",true,false):
-		if button.text=="Szybowce":
-			button.pressed.emit()
-			break
-	check(u.last_page==0 and get_models(u)[1].model_id=="napkin","Skrót do szybowców")
-	for kind in ["ready","work"]:
-		u.go(kind)
-		var icons=get_models(u)
-		check(icons.size()==4,kind+" – cztery miejsca")
-		for i in mini(4,icons.size()):check(icons[i].model_id==u.gear(i).id,kind+" – część na swoim miejscu")
+	check(u.barn_scene.rig._parts()==range(4).map(func(i):return u.gear(i).id),"Przymiarka została po wyjściu z listy")
+	u.go("catalog",1)
+	u.s.cash=5100
+	var mixer=Catalog.KIT[1].find_custom(func(item):return item.id=="mixer")
+	u.go("catalog",1)
+	for row in u.find_children("Model%d"%mixer,"Button",true,false):row.get_meta("accept").call()
+	check(u.gear(1).id=="mixer" and u.s.cash==0 and u.page=="catalog","Zakup śmigłowca wprost z listy")
+	u.go("work")
+	var icons=get_models(u)
+	check(icons.size()==4,"Warsztat – cztery miejsca")
+	for i in mini(4,icons.size()):check(icons[i].model_id==u.gear(i).id,"Warsztat – część na swoim miejscu")
 	u.free()
 	await process_frame
 	print("Modele • %d podglądów • %d kontroli • %d błędów" % [hovered,checks,errors])

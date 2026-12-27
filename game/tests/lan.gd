@@ -58,7 +58,7 @@ func loopback():
 		await process_frame
 		OS.delay_msec(2)
 		if host._mode == Team.LOBBY and guest._mode == Team.LOBBY:
-			host._host_start()
+			host.host_start()
 		if host.online() and guest.online():
 			host.tick(null, first, DT)
 			guest.tick(null, second, DT)

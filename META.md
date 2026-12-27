@@ -22,7 +22,7 @@ W ramach jednego zapisu oba akty dzielą szafkę i dzienny licznik. Progi to **3
 | Srebrna | 30% | 3,99 zł | 19,95 zł | 39,90 zł |
 | Złota | 10% | 7,99 zł | 39,95 zł | 79,90 zł |
 
-Zakupy są symulowane. Do zapłaty jest zawsze **0,00 zł**. Zakupy oraz poniższe nagrody dodatkowe nie zużywają pięciu dziennych miejsc.
+Ceny są przykładowe, a od wersji 39 ekran zakupów jest ukryty do czasu wprowadzenia płatności. Zakupy oraz poniższe nagrody dodatkowe nie zużywają pięciu dziennych miejsc.
 
 - **Drewniana** za nowe wyzwanie lub rozliczenie zadania dziennego.
 - **Srebrna** za medal, trafienie w cel na trasie, kontrakt lub pierwszy lot na co najmniej 1 km w tygodniu.
@@ -60,7 +60,7 @@ Startujesz w oazie. Ocean Południowy zaczyna się na **900 m**, kry lodowe na *
 
 ### Dwa warsztaty w jednym zapisie
 
-W menu **Akty i baza** przełączysz się między farmą i przystanią. Każda ma własne pieniądze, dzień, zakupione części, wybrany zestaw, poziomy ulepszeń, kąt rampy i wyniki. Poziom pilota, cechy, medale, wyzwania, kolekcja, punkty bonusowe i baza należą do profilu. Zmiana aktu zachowuje badania i postęp ekspedycji.
+W zakładce **Wyprawa** przełączysz się między farmą i przystanią, a w **Pilot → Baza** rozbudujesz bazę. Każda ma własne pieniądze, dzień, zakupione części, wybrany zestaw, poziomy ulepszeń, kąt rampy i wyniki. Poziom pilota, cechy, medale, wyzwania, kolekcja, punkty bonusowe i baza należą do profilu. Zmiana aktu zachowuje badania i postęp ekspedycji.
 
 Przy pierwszym wczytaniu dawnego Aktu II wspólny warsztat trafia na farmę. Rekord z mnożnikiem zostaje w archiwum, a nowa wyprawa zaczyna się od zera. Gra zachowuje też poziomy ulepszeń sprzętu z dawnych wypraw. Działają w przystani po nabyciu odpowiedniej konstrukcji.
 

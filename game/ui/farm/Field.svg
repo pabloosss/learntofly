@@ -51,7 +51,7 @@
     <path d="M1131 288H1154V455H1131Z" fill="#ad4834"/><path d="M1137 303V449" stroke="#ef8047" stroke-width="6"/>
     <path d="M1039 288Q1019 382 915 456L1057 455Q1122 390 1143 278Z" fill="#ff3432"/>
     <path d="M1053 291Q1039 383 939 452L976 451Q1061 381 1078 288ZM1108 288Q1096 384 1018 452H1055Q1129 371 1140 283Z" fill="#fff5dc" stroke="none"/>
-    <path d="M1040 302L1140 288L1134 310L1036 318Z" stroke="none" fill="#931d3455"/>
+    <path d="M1040 302L1140 288L1134 310L1036 318Z" stroke="none" fill="#931d34" fill-opacity=".33"/>
     <path d="M1033 288L1144 275L1196 289L1194 307L1144 294L1033 306Z" fill="#ffa724"/>
     <path d="M1033 288L1144 275V294L1033 306Z" fill="#ffd52b"/>
     <path d="M1039 291L1133 280" stroke="#ffed81" stroke-width="3"/>

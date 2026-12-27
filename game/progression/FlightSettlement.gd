@@ -52,7 +52,7 @@ func campaign(u, r: Dictionary) -> String:
 	_remember(u, r)
 	r.cash += s.cash - before
 	if u.level() > prev_level:
-		extra += "   Nowy poziom %d! Rozdaj punkty w profilu." % u.level()
+		extra += "   Nowy poziom %d! Rozdaj punkty w zakładce Pilot." % u.level()
 	if r.won:
 		if s.act == 1:s.oasis_done = true
 		else:s.finished = true
@@ -102,7 +102,7 @@ func _tip(u, r: Dictionary, had_boss: bool) -> String:
 	if s.act == 2:
 		if had_boss:return "Obniż lot przed morsem. Zwiększ siłę, zakładając ładunek."
 		if s.finished:return "Wolny lot  •  Rekord %s m  •  Prestiż %d/3" % [u.num(s.polar), Acts.prestige(s)]
-		return "W Badaniach wybierz moduł, zbadaj go za PN i kup za pieniądze."
+		return "W drzewku wybierz moduł, zbadaj go za PN i kup za pieniądze."
 	if s.day == 2 and s.cash >= 25:
 		return "Kup dłuższą rampę. Krótko stuknij A, żeby unieść dziób. Przytrzymaj, żeby zrobić obrót."
 	return "Ustaw niewielki kąt, puść klawisz i szybuj. Dopalacz przedłuży lot."

@@ -100,7 +100,7 @@ func run():
 	check(s.badges.size()==49 and 49 not in s.badges,"Nieprawidłowa liczba automatycznych medali")
 	u.go("medals")
 	var secret=s.bp
-	u.rewards._medal_info(u,null,49,true)
+	u.progress.claim_secret(u)
 	check(s.badges.size()==50 and s.bp==secret+10,"Ukryty medal")
 	# Od v33 PB zostają wspólne, lecz zakupy i ich efekty obowiązują na farmie.
 	var balance = s.bp
@@ -122,8 +122,8 @@ func run():
 	mods=u.sim.buffs
 	check(mods.ramp==18 and mods.hud==1 and mods.redzone==0.7 and mods.thrust==1.15 and mods.gravity==0.9,"Parametry bonusów")
 	u.go("archive",1)
-	u.go("bonus",10)
-	u.go("challenges")
+	u.go("shop",10)
+	u.go("tasks",1)
 	check(u.SaveSlots.valid(bytes_to_var(var_to_bytes(s))),"Nieprawidłowy format zapisu")
 	u.queue_free()
 	await process_frame

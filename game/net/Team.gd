@@ -13,6 +13,7 @@ const HELLO = 1
 const WELCOME = 2
 const GO = 3
 const FlightPacket = preload("res://net/FlightPacket.gd")
+const UI = preload("res://ui/FarmUI.gd")
 const RESUPPLY = 5
 const LAND = 6
 const RELIABLE = 1
@@ -78,42 +79,21 @@ func _local_ips() -> void:
 		_addresses.append("127.0.0.1")
 	_index = clampi(_index, 0, _addresses.size()-1)
 
-func show_page(u, _page: String, _arg: int) -> void:
-	leave()
+# Zakładka LAN w panelu Ekipa. Otwarty pokój przeżywa przejście między zakładkami.
+func show_room(u, root: Control) -> void:
+	if _mode == IN_FLIGHT:
+		leave()
 	_view = u
-	u.duo = 0
 	if _available():
 		_local_ips()
-	var paper = u.paper(Rect2(119, 87, 1040, 632), -1.6, "plain", "tape")
-	u.btn(paper, "Wróć", Rect2(938, -13, 160, 61), u.go.bind(u.team_origin), 35, "back")
-	u.txt(paper, "Multiplayer", Rect2(73, 24, 879, 90), 68, "hand", "#304658", "center")
-	var divider = Line2D.new()
-	divider.points = PackedVector2Array([Vector2(490,130),Vector2(488,421),Vector2(490,588)])
-	divider.default_color = Color("#40576e7a")
-	divider.width = 2.0
-	divider.antialiased = true
-	paper.add_child(divider)
-	u.txt(paper, "Pojedynek", Rect2(33, 125, 424, 63), 45, "hand", "#903c2f", "center")
-	u.txt(paper, "Na jednym komputerze", Rect2(31, 188, 426, 40), 30, "body", "#323f42", "center")
-	u.pic(paper, "photo", Rect2(43, 251, 157, 118)).rotation_degrees = -4
-	u.pic(paper, "running", Rect2(296, 238, 157, 118)).rotation_degrees = 4
-	u.txt(paper, "VS", Rect2(211, 263, 71, 76), 54, "marker", "#993827", "center")
-	u.txt(paper, "Dwa loty na zmianę, ten sam sprzęt. Wygrywa lepszy dystans. Wyniki nie zmieniają kampanii.", Rect2(43, 375, 406, 121), 26, "body", "#3b474c", "center")
-	u.btn(paper, "Gramy!", Rect2(99, 508, 285, 86), _duel, 51, "go")
-	u.txt(paper, "Wspólny lot", Rect2(512, 125, 509, 63), 45, "hand", "#285c52", "center")
-	u.txt(paper, "Dwa komputery w jednej sieci LAN", Rect2(512, 188, 509, 41), 29, "body", "#323f42", "center")
+	UI.label(u, root, "Wspólny lot", Rect2(30, 92, 890, 62), 46, UI.INK, "marker")
+	UI.label(u, root, "Dwa komputery w jednej sieci LAN", Rect2(30, 150, 890, 40), 26, UI.TEAL)
 	_section = Control.new()
-	_section.position = Vector2(510,236)
-	_section.size = Vector2(510,374)
+	_section.position = Vector2(22, 200)
+	_section.size = Vector2(906, 412)
 	_section.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	paper.add_child(_section)
+	root.add_child(_section)
 	_refresh()
-
-func _duel() -> void:
-	var main = _view
-	leave()
-	main.duo = 1
-	main.go("ready")
 
 func _refresh(message: String = "") -> void:
 	if not is_instance_valid(_view) or not is_instance_valid(_section):
@@ -126,59 +106,60 @@ func _refresh(message: String = "") -> void:
 	_field = null
 	_status = null
 	if not _available():
-		u.pic(root, "team", Rect2(194, 34, 112, 93))
-		u.txt(root, "Wspólny lot przez LAN jest dostępny w wersji na komputer. W przeglądarce zagracie na zmianę.", Rect2(37, 143, 431, 162), 29, "body", "#42566a", "center")
+		u.pic(root, "team", Rect2(343, 20, 220, 170))
+		UI.text_block(u, root, "Wspólny lot przez LAN jest dostępny w wersji na komputer. W przeglądarce zagracie na zmianę.", Rect2(150, 210, 606, 120), 28, UI.TEAL, "center")
 		return
 	if _mode == IDLE:
+		for i in 2:
+			UI.panel(root, Rect2(i * 460, 0, 446, 270), UI.SAND, 14, 0, 0)
+			UI.label(u, root, ["Zapraszasz", "Dołączasz"][i], Rect2(i * 460 + 16, 10, 414, 50), 33, UI.INK, "marker")
+		var alone = _addresses[0] == "127.0.0.1"
+		var title = "Brak sieci LAN. Test na tym komputerze." if alone else "Podaj partnerowi ten adres"
+		UI.label(u, root, title, Rect2(16, 62, 414, 38), 23, UI.TEAL)
 		if _addresses.size() > 1:
-			u.btn(root, "Twój adres    %s    ›" % _addresses[_index], Rect2(44, 0, 409, 51), _change_address, 30, "buy")
+			UI.button(u, root, Rect2(56, 104, 334, 60), _change_address, "%s    ›" % _addresses[_index], 29).name = "Address"
 		else:
-			var title = "Twój adres    %s" % _addresses[0]
-			if _addresses[0] == "127.0.0.1":
-				title = "Brak sieci LAN. Test na tym komputerze."
-			u.txt(root, title, Rect2(10, 0, 485, 51), 26, "body", "#42566a", "center")
-		u.btn(root, "Utwórz pokój", Rect2(77, 60, 346, 67), _create_room, 36, "box")
-		u.txt(root, "albo wpisz adres gospodarza", Rect2(19, 127, 463, 53), 28, "hand", "#515664", "center")
+			UI.label(u, root, _addresses[0], Rect2(16, 104, 414, 60), 33, UI.INK)
+		var create = UI.button(u, root, Rect2(56, 184, 334, 68), _create_room, "Utwórz pokój", 32, UI.BUY)
+		create.name = "Create"
+		create.set_meta("nav_start", true)
+		UI.label(u, root, "Wpisz adres od gospodarza", Rect2(476, 62, 414, 38), 23, UI.TEAL)
 		_field = LineEdit.new()
-		_field.position = Vector2(34, 184)
-		_field.size = Vector2(245, 60)
+		_field.position = Vector2(516, 104)
+		_field.size = Vector2(334, 60)
 		_field.max_length = 15
 		_field.placeholder_text = "192.168.1.25"
 		_field.text = _ip
 		_field.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_field.add_theme_color_override("font_color", Color("#203749"))
-		_field.add_theme_color_override("caret_color", Color("#26364f"))
-		_field.add_theme_color_override("font_placeholder_color", Color("#70858f"))
-		_field.add_theme_font_size_override("font_size", 25)
-		var style = StyleBoxFlat.new()
-		style.bg_color = Color("#e6f3f5")
-		style.border_color = Color("#4b6a79")
-		style.set_border_width_all(2)
-		style.set_corner_radius_all(3)
-		_field.add_theme_stylebox_override("normal", style)
+		_field.add_theme_font_override("font", u.fonts.body)
+		_field.add_theme_font_size_override("font_size", 29)
+		_field.add_theme_color_override("font_color", UI.INK)
+		_field.add_theme_color_override("caret_color", UI.TEAL)
+		_field.add_theme_color_override("font_placeholder_color", Color("#8b7a6a"))
+		_field.add_theme_stylebox_override("normal", UI.plate(UI.LIGHT, 12, 4, 0))
+		_field.add_theme_stylebox_override("focus", UI.plate(Color.TRANSPARENT, 12, 4, 0, UI.HONEY))
 		root.add_child(_field)
 		_field.text_changed.connect(_input_ip)
 		_field.text_submitted.connect(_join)
-		u.btn(root, "Dołącz", Rect2(292, 181, 176, 65), _join_click, 36, "buy")
-		var info = "Wciśnij F, by wysłać paliwo raz na 12 s.\nKażdy rozwija własną postać."
-		if not message.is_empty():
-			info = message
-		_status = u.txt(root, info, Rect2(25, 251, 453, 102), 25, "body", "#394960" if message.is_empty() else "#9d3e2e", "center")
-	else:
-		var tip = "Twój adres    %s" % _server_ip if _host else "Adres pokoju    %s" % _server_ip
-		u.txt(root, tip, Rect2(8, 7, 485, 55), 30, "body", "#27586b", "center")
-		if _mode == LOBBY:
-			var who = "Gość    %s" % _joined_ip if _host else "Połączenie z gospodarzem gotowe."
-			u.txt(root, who, Rect2(22, 62, 457, 51), 28, "body", "#2d6948", "center")
-			if _host:
-				u.btn(root, "Lecimy!", Rect2(94, 139, 306, 89), _host_start, 49, "go")
-			else:
-				u.txt(root, "Czekaj na start gospodarza.", Rect2(19, 116, 461, 101), 34, "hand", "#2d6948", "center")
+		UI.button(u, root, Rect2(516, 184, 334, 68), _join_click, "Dołącz", 32, UI.HONEY).name = "Join"
+		var info = "Lecicie obok siebie, a F wysyła partnerowi paliwo raz na 12 s. Każdy rozwija własną postać."
+		_status = UI.text_block(u, root, info if message.is_empty() else message, Rect2(60, 296, 786, 96), 26, UI.TEAL if message.is_empty() else UI.WARN, "center")
+		return
+	UI.panel(root, Rect2(130, 0, 646, 392), UI.SAND, 14, 0, 0)
+	UI.label(u, root, ("Twój adres:  %s" if _host else "Adres pokoju:  %s") % _server_ip, Rect2(146, 14, 614, 52), 31, UI.INK)
+	if _mode == LOBBY:
+		UI.label(u, root, "Gość:  %s" % _joined_ip if _host else "Połączono z gospodarzem", Rect2(146, 72, 614, 46), 28, UI.TEAL)
+		if _host:
+			var fly = UI.button(u, root, Rect2(276, 146, 354, 96), host_start, "Lecimy!", 48, UI.BUY)
+			fly.name = "Start"
+			fly.set_meta("nav_start", true)
 		else:
-			u.pic(root, "plane", Rect2(200, 66, 94, 73))
-			var status = "Przekaż adres drugiej osobie.\nCzekam na jej dołączenie…" if _mode == WAITING else "Łączenie z partnerem…"
-			u.txt(root, status, Rect2(18, 146, 462, 93), 28, "body", "#394960", "center")
-		u.btn(root, "Rozłącz", Rect2(116, 272, 264, 65), _cancel, 34, "warn")
+			UI.label(u, root, "Czekaj na start gospodarza", Rect2(146, 156, 614, 80), 36, UI.TEAL, "marker")
+	else:
+		u.pic(root, "plane", Rect2(378, 72, 150, 100))
+		var status = "Przekaż ten adres drugiej osobie. Czekam, aż dołączy…" if _mode == WAITING else "Łączenie z partnerem…"
+		UI.text_block(u, root, status, Rect2(160, 184, 586, 80), 28, UI.TEAL, "center")
+	UI.button(u, root, Rect2(326, 296, 254, 68), _cancel, "Rozłącz", 30, UI.PAPER).name = "Cancel"
 
 func _change_address() -> void:
 	_index = (_index + 1) % _addresses.size()
@@ -196,7 +177,7 @@ func _join(address: String) -> void:
 	if not _trusted_ip(_ip):
 		if is_instance_valid(_status):
 			_status.text = "Wpisz lokalny adres IPv4, np. 192.168.1.25."
-			_status.add_theme_color_override("font_color", Color("#983b2d"))
+			_status.add_theme_color_override("font_color", UI.WARN)
 		return
 	_open(false, _ip)
 
@@ -359,7 +340,7 @@ func _lobby() -> void:
 	_mode = LOBBY
 	_refresh()
 
-func _host_start() -> void:
+func host_start() -> void:
 	if _host and _mode == LOBBY and _emit(GO):
 		_begin()
 

@@ -15,6 +15,8 @@ const PilotMemory = preload("res://progression/PilotMemory.gd")
 const Loot = preload("res://progression/Loot.gd")
 const Markers = preload("res://ui/RecordMarkers.gd")
 const DropToast = preload("res://ui/DropToast.gd")
+const Report = preload("res://ui/Report.gd")
+const HAUL = 50
 
 # Profil i zapis
 var save_store = SaveSlots.new()
@@ -23,20 +25,19 @@ var default_slot = -1
 var saving = true
 var load_issue = false
 var new_only = false
-var slots_origin = "title"
+var slots_origin = ["title",0]
 
 # Ekrany i historia przejść
 var router = preload("res://ui/ScreenRouter.gd").new()
 var video = preload("res://ui/VideoOptions.gd").new()
 var menus = preload("res://ui/Menus.gd").new()
-var campaigns = preload("res://ui/CampaignPages.gd").new()
-var profile = preload("res://ui/Profile.gd").new()
-var rewards = preload("res://ui/Rewards.gd").new()
-var mode_pages = preload("res://ui/ModePages.gd").new()
 var workshop = preload("res://ui/Workshop.gd").new()
-var settings_origin = "title"
-var team_origin = "work"
-var last_page = 0
+var nav = preload("res://ui/MenuNav.gd").new(self)
+var shell # Pasek zakładek, gdy bieżąca strona go używa.
+var screen # Treść bieżącej strony.
+var settings_origin = ["title",0]
+var help_origin = ["title",0]
+var team_origin = ["work",0]
 var arg_now = 0
 var barn_scene
 var pending_pose = ""
@@ -67,19 +68,17 @@ var pause_layer
 var flight_button
 var arrival_note = ""
 
-# Kurnik i ekwipunek
+# Ekwipunek i skrzynki
 var drops = preload("res://progression/DailyDrops.gd").new()
 var platform = preload("res://platform/Services.gd").new()
-var hub_tab = 0
-var sub_from_hub = false
 var offered = ""
 var offer_set = 0
-var shopping = false
 var trade_id = ""
 var trade_instance = ""
 var remote_box = ""
 var outcome = {}
 var cargo_choice = ""
+var haul = [] # Wyniki ostatniego otwarcia kilku skrzynek naraz.
 var locker_focus = ""
 var locker_swap = false
 var locker_views = {}
@@ -139,8 +138,13 @@ func _last_slot() -> int:
 			best = i
 	return best
 
+func _free_slot() -> int:
+	for i in SaveSlots.NAMES.size():
+		if _slot_info(i).is_empty():return i
+	return -1
+
 func _show_slots(fresh=false):
-	slots_origin = settings_origin if page=="settings" else (page if page in ["title","hub"] else "work")
+	slots_origin = ["settings",0] if page=="settings" else ["title",0]
 	new_only = fresh
 	go("saves")
 
@@ -148,14 +152,10 @@ func _title_action(action):
 	if page!="title":return
 	match action:
 		"continue":
-			if default_slot>=0:_choose_slot(default_slot)
+			# Pierwsza gra zaczyna się od razu w wolnym miejscu.
+			var slot=default_slot if default_slot>=0 else _free_slot()
+			if slot>=0:_choose_slot(slot)
 			else:_show_slots(true)
-		"hub":
-			if default_slot<0:
-				_show_slots(true)
-				note("Najpierw wybierz wolny zapis. Kurnik należy do profilu gracza.")
-			elif _load_slot(default_slot):go("hub")
-		"new":_show_slots(true)
 		"saves":_show_slots()
 		"settings":go("settings")
 		"team":
@@ -198,9 +198,7 @@ func _load_slot(index:int) -> bool:
 	locker_swap=false
 	locker_views.clear()
 	pilot_day=""
-	hub_tab=0
 	result={}
-	last_page=0
 	modes.mode=""
 	modes.slot=0
 	video.previous=index
@@ -267,13 +265,12 @@ func upgrade(index: int) -> void:
 				go("work")
 
 func switch_act(next: int) -> void:
-	if page not in ["acts","ending"] or not s.oasis_done or next not in [1,2]:return
+	if page not in ["expeditions","ending"] or not s.oasis_done or next not in [1,2]:return
 	var before = s.duplicate(true)
 	s.epilogue=false
 	Acts.travel(s,next)
 	if not _commit_change(before):return
 	result={}
-	last_page=0
 	go("work")
 
 func open_tree(slot: int,index: int) -> void:
@@ -288,7 +285,7 @@ func open_research(slot: int,index: int,node: int=-2) -> void:
 	go("research",slot)
 
 func study_action(slot: int,index: int,n: int) -> void:
-	if page!="research" or s.act!=2 or arg_now!=slot or index!=study_index:return
+	if page not in ["tree","research"] or s.act!=2 or arg_now!=slot or index!=study_index:return
 	var before = s.duplicate(true)
 	var pose = pending_pose
 	var warning = research.act(self,slot,index,n)
@@ -300,8 +297,8 @@ func study_action(slot: int,index: int,n: int) -> void:
 		return
 	study_node=n
 	sound("buy")
-	go("research",slot)
-	if Acts.earned(s)>Acts.earned(before):note("Nowa gwiazdka! Rozbuduj bazę w menu Aktów.")
+	go(page,slot)
+	if Acts.earned(s)>Acts.earned(before):note("Nowa gwiazdka! Rozbuduj bazę w zakładce Pilot.")
 
 func equip(slot: int, index: int) -> void:
 	var before = s.duplicate(true)
@@ -311,10 +308,10 @@ func equip(slot: int, index: int) -> void:
 			open_research(slot,index)
 			return
 		Equipment.Purchase.LOCKED:
-			note("Najpierw odblokuj katalog Omega w sklepie bonusowym.")
+			note("Najpierw odblokuj Katalog Omega w Sklepie.")
 			return
 		Equipment.Purchase.INSUFFICIENT:
-			get_tree().call_group("catalog_pilot","react","poor")
+			if is_instance_valid(barn_scene):barn_scene.react("poor")
 			note("Brakuje " + money(kit[slot][index].price - s.cash) + ".")
 			return
 	if not _commit_change(before):return
@@ -324,7 +321,7 @@ func equip(slot: int, index: int) -> void:
 	else:go("catalog", slot)
 
 func start():
-	go("flight" if s.skip and not duo else "ready")
+	go("ready" if duo else "flight")
 
 func retry():
 	team.leave()
@@ -341,11 +338,11 @@ func after_results():
 		go("modes" if modes.mode=="series" else "build")
 		return
 	if not duo:
-		pending_pose=workshop.finish_pose(result)
+		pending_pose=Report.finish_pose(result)
 	go("ending" if s.epilogue else "work")
 
 func drop_notice(id:String,total:int):
-	if is_instance_valid(barn_scene):barn_scene.refresh_crate(self)
+	if is_instance_valid(shell):shell.refresh_boxes()
 	var message=DropToast.new()
 	add_child(message)
 	message.show_drop(self,id,total)
@@ -363,36 +360,37 @@ func _clear():
 		c.queue_free()
 	toast=null
 	barn_scene=null
+	shell=null
+	screen=null
 	pause_layer=null
 	view=null
 	sim=null
 
-func hub_back():
+func leave_offer():
 	router.back(self)
 
-func leave_sheet():
-	go("hub" if sub_from_hub else "work")
+func toggle_team():
+	if page=="team":go(team_origin[0],team_origin[1])
+	else:go("team")
 
 func trade_info(id:String):
 	trade_id=id
 	trade_instance=""
-	router.push(self, "market")
+	router.show(self,"market",0)
 
 func offer_remote(id:String,instance:String):
 	if not platform.can("open",instance):return
 	offered=id
 	remote_box=instance
 	offer_set=0
-	shopping=false
-	router.push(self, "offer")
+	router.go(self,"offer")
 
-func offer(id:String,buying:bool,theme:int=0):
+func offer(id:String,theme:int=0):
 	remote_box=""
 	offer_set=theme
 	if id not in Loot.items(2):return
 	offered=id
-	shopping=buying and id in Loot.STANDARD
-	router.push(self, "offer")
+	router.go(self,"offer")
 
 func _store_loot(previous:Dictionary) -> bool:
 	if _commit_change(previous):return true
@@ -400,28 +398,31 @@ func _store_loot(previous:Dictionary) -> bool:
 	note("Nie udało się zapisać ekwipunku. Cofnięto operację.")
 	return false
 
-func simulate_order(order:Dictionary):
-	if page!="offer" or not shopping or offered!=order.get("id"):return
-	var previous=s.duplicate(true)
-	if not platform.simulate(s,order):return
-	if not _store_loot(previous):return
-	sound("buy")
-	shopping=false
-	cargo_choice=offered
-	go("cargo")
-	note("Dodano do ekwipunku  •  %s ×%d  •  Zapłacono 0,00 zł"%[Loot.info(offered).name,order.count])
-
 func unseal(id:String):
-	if page!="offer" or shopping or id!=offered:return
+	if page!="offer" or id!=offered:return
 	if not remote_box.is_empty():
 		if platform.inventory().get(remote_box,{}).get("def")==id:platform.request("open",remote_box)
-		hub_back()
+		leave_offer()
 		return
 	_roll_local(id)
 
 func open_owned(id:String):
 	if page!="cargo" or id!=cargo_choice:return
 	_roll_local(id)
+
+# Kilka skrzynek jednym zapisem. Wyniki pokazuje zbiorcza lista w Skrzynkach.
+func open_many(id:String):
+	if page!="cargo" or id!=cargo_choice:return
+	var previous=s.duplicate(true)
+	var found=[]
+	for i in mini(HAUL,Loot.count(s,id)):
+		var prize=Loot.unseal(s,id)
+		if prize.is_empty():break
+		found.append(prize)
+	if found.is_empty() or not _store_loot(previous):return
+	haul=found
+	sound("win")
+	go("cargo")
 
 func _roll_local(id:String):
 	if id not in Loot.items(2) or Loot.count(s,id)<1:return
@@ -433,7 +434,7 @@ func _roll_local(id:String):
 	_navigate("prize",0)
 
 func melt(picks:Dictionary):
-	if page!="locker" or arg_now!=5:return
+	if page!="locker" or arg_now!=0:return
 	var previous=s.duplicate(true)
 	var prize=Loot.melt(s,picks)
 	if prize.is_empty():
@@ -471,7 +472,7 @@ func open_flight_boxes():
 	go("cargo")
 
 func finish_prize():
-	if outcome.source=="forge":go("locker",5)
+	if outcome.source=="forge":go("locker",0)
 	else:
 		cargo_choice=outcome.source if Loot.count(s,outcome.source)>0 else Loot.preferred_box(s)
 		go("cargo")
@@ -550,7 +551,7 @@ func _launch():
 	controls.reset()
 	if s.audio:
 		effects.start_loops(self, sim.f.mode != 0)
-	flight_button=btn(self,"Esc",Rect2(1176,15,85,49),_pause,29,"tab")
+	flight_button=btn(self,"Start" if nav.pad else "Esc",Rect2(1176,15,85,49),_pause,29,"tab")
 	team.flight_ui(self)
 	sound("start")
 
@@ -567,10 +568,14 @@ func _pause():
 	if not team.online():view.freeze_motion()
 	pause_layer = menus.pause(self)
 
+func _process(dt):
+	nav.poll(dt)
+
 func _input(ev):
 	drops.input(self,ev)
+	nav.device(ev)
 	if page=="flight" and sim.f.arrival:
-		if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode in [KEY_SPACE,KEY_ENTER,KEY_ESCAPE]:
+		if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode in [KEY_SPACE,KEY_ENTER,KEY_ESCAPE] or ev is InputEventJoypadButton and ev.pressed:
 			get_viewport().set_input_as_handled()
 			_finish_arrival()
 		return
@@ -655,14 +660,28 @@ func _land(show_arrival: bool = false) -> void:
 	if not extra.is_empty():note(extra)
 
 func _unhandled_key_input(ev):
-	if not ev is InputEventKey or not ev.pressed or ev.echo:return
-	if ev.keycode == KEY_F11:
-		_fullscreen()
+	if not ev is InputEventKey or not ev.pressed:return
+	if page!="flight":
+		if ev.keycode==KEY_F11 and not ev.echo:_fullscreen()
+		elif nav.key(ev):get_viewport().set_input_as_handled()
 		return
-	if page == "flight":
-		if ev.keycode == KEY_ESCAPE:_pause()
+	if ev.echo:return
+	if ev.keycode==KEY_F11:_fullscreen()
+	elif ev.keycode==KEY_ESCAPE:_pause()
+	elif is_instance_valid(pause_layer):nav.key(ev)
 	else:
-		router.shortcut(self, ev.keycode)
-	if page == "flight" and not is_instance_valid(pause_layer):
-		if ev.keycode == controls.keys[3] and sim.f.ramp >= 1:controls.queued_press = true
-		if ev.keycode == controls.keys[4]:controls.queued_kick = true
+		_flight_press(ev.keycode==controls.keys[3],ev.keycode==controls.keys[4])
+
+func _unhandled_input(ev):
+	if not ev is InputEventJoypadButton or not ev.pressed:return
+	if page!="flight":nav.button(ev)
+	elif ev.button_index==JOY_BUTTON_START:_pause()
+	elif is_instance_valid(pause_layer):
+		if ev.button_index==JOY_BUTTON_B:_pause()
+		else:nav.button(ev)
+	else:
+		_flight_press(ev.button_index==JOY_BUTTON_A,ev.button_index==JOY_BUTTON_X)
+
+func _flight_press(boost:bool,kick:bool):
+	if boost and sim.f.ramp>=1:controls.queued_press=true
+	if kick:controls.queued_kick=true

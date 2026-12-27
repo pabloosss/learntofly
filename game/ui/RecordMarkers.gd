@@ -1,7 +1,7 @@
 extends Control
 
 const UI=preload("res://ui/FarmUI.gd")
-const Club=preload("res://ui/Club.gd")
+const Crew=preload("res://ui/Crew.gd")
 var game
 var targets=[]
 var cursor=0
@@ -31,7 +31,7 @@ func _next():
 	if cursor==targets.size():return
 	var r=targets[cursor]
 	mark=UI.panel(self,Rect2(827,100,329,76),UI.PAPER,14,4,3)
-	Club.avatar(mark,r,Rect2(11,10,55,55))
+	Crew.avatar(mark,r,Rect2(11,10,55,55))
 	UI.label(game,mark,r.name+"   ·   "+game.num(r.distance)+" m",Rect2(75,4,240,33),23,UI.INK,"body","left")
 	remaining=UI.label(game,mark,"",Rect2(75,36,240,33),23,Color("#10665f"),"body","left")
 	last=-1

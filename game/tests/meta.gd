@@ -31,7 +31,7 @@ func _press(label: String) -> void:
 
 func _profile() -> void:
 	u.go("player")
-	_press("+1")
+	u.meta.allocate(u,0,1)
 	_check(u.s.stats[0] == 0, "Punkt przyznany przed pierwszym awansem.")
 	u.s.xp = 7500
 	u.Loot.grant(u.s,"b0",10)
@@ -40,9 +40,9 @@ func _profile() -> void:
 	_check(u.s.stats[0] == 5 and u.meta.effects(u).fuel > 1, "Nie działa premia punktów.")
 	_press("Rozdaj od nowa")
 	_check(u.s.stats[0] == 0 and u.meta.effects(u).fuel == 1, "Niepełny zwrot punktów.")
-	_press("Moje skrzynki")
+	u.go("cargo")
 	_check(u.page=="cargo" and u.s.opened==0,"Podgląd zużył skrzynkę lub otwarto złą zakładkę.")
-	u.offer("b0",false)
+	u.offer("b0")
 	u.unseal("b0")
 	_check(u.page=="prize" and u.s.opened==1 and u.s.chests==9,"Otwarcie pierwszej skrzynki.")
 	_check(u.Loot.info(u.outcome.prizes[0]).kind=="relic","Gwarantowany relikt.")
@@ -57,8 +57,12 @@ func _profile() -> void:
 	u.go("locker",0)
 	u.go("shop")
 	u.go("cargo")
-	u.hub_back()
-	_check(u.page=="player","Powrót do profilu po zmianach zakładki.")
+	u.cargo_choice="b0"
+	u.open_many("b0")
+	_check(u.page=="cargo" and u.s.opened==10 and u.s.chests==0,"Otwarcie wszystkich skrzynek naraz.")
+	u.router.act(u,"back")
+	u.router.act(u,"back")
+	_check(u.page=="work","Esc zamyka listę nagród, a potem wraca do warsztatu.")
 	u.meta.improve(u, 0)
 	_check(u.s.ench.is_empty(), "Ulepszenie w Akcie I.")
 
@@ -73,18 +77,16 @@ func _expedition() -> void:
 	for slot in range(4):
 		u.s.owned.append(u.gear(slot).id)
 	u.go("expeditions")
-	_press("Na dziś")
-	_press("Kontrakty")
+	_press("Zadania")
 	_press("Przyjmij")
 	_check(u.s.contract == 0, "Przyjęcie kontraktu.")
-	_press("Bossowie")
+	_press("Trasa")
 	_press("Wyzwij")
 	_check(u.s.boss_id == 0, "Wybór bossa.")
-	_press("Lecimy!")
-	if u.page != "ready":
-		_check(false, "Brak planu lotu.")
+	_press("LECIMY!")
+	if u.page != "flight":
+		_check(false, "Strzałka nie rozpoczyna lotu.")
 		return
-	u.go("flight")
 	for frame in range(60 * 190):
 		u.sim.step(1.0 / 60.0, 0.0, true)
 		if u.sim.f.over:
@@ -93,7 +95,7 @@ func _expedition() -> void:
 	u._land()
 	_check(u.s.hearts == 1 and u.s.kills[0] == 1 and u.page == "results", "Rozliczenie bossa.")
 	_check(u.s.cash == 1000000 + u.result.cash, "Saldo nie zgadza się z wynikiem.")
-	u.go("enchant", 0)
+	u.open_research(0, u.s.gear[0], -3)
 	var item: String = u.gear(0).id
 	var before: int = u.s.cash
 	for rank in range(1, 11):
@@ -104,8 +106,8 @@ func _expedition() -> void:
 	before = u.s.cash
 	_press("Brakuje serca")
 	_check(u.s.cash == before and u.s.ench.get(item) == 11, "Zakup +12 mimo braku serca.")
-	u.go("bosses")
-	_press("Zdejmij bossa")
+	u.go("expeditions")
+	_press("Zdejmij")
 	_check(u.meta.boss(u).is_empty(), "Nieprzywrócona swobodna wyprawa.")
 
 func _rewards() -> void:
