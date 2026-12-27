@@ -12,7 +12,7 @@ const RESUPPLY_MS = 12000
 const HELLO = 1
 const WELCOME = 2
 const GO = 3
-const POSITION = 4
+const FlightPacket = preload("res://net/FlightPacket.gd")
 const RESUPPLY = 5
 const LAND = 6
 const RELIABLE = 1
@@ -328,15 +328,10 @@ func _emit(code: int) -> bool:
 func _read(buffer: PackedByteArray, channel: int) -> void:
 	if buffer.size() < 4 or buffer[0] != 75 or buffer[1] != 67 or buffer[2] != 1:
 		return
-	if channel == 1 and buffer[3] == POSITION and buffer.size() == 17 and online() and not _remote_down:
-		var x = buffer.decode_float(4)
-		var y = buffer.decode_float(8)
-		var a = buffer.decode_float(12)
-		if not is_finite(x) or not is_finite(y) or not is_finite(a):
-			return
-		if x < -10000000 or x > 10000000 or y < -50 or y > 200000 or absf(a) > TAU or buffer[16] > 101:
-			return
-		_target = {"x": x, "y": maxf(0.0,y), "angle": a, "fuel": int(buffer[16])}
+	if channel == 1 and online() and not _remote_down:
+		var sample = FlightPacket.decode(buffer)
+		if not sample.is_empty():
+			_target = sample
 		return
 	if channel != 0 or buffer.size() != 4:
 		return
@@ -409,7 +404,7 @@ func _send_help() -> void:
 	var now = Time.get_ticks_msec()
 	if now < _next_tx:
 		return
-	if _target.fuel == 101:
+	if _target.fuel == FlightPacket.NO_ENGINE:
 		_flash("Partner leci bez dopalacza.")
 	elif _target.fuel >= 100:
 		_flash("Partner ma pełny bak.")
@@ -420,7 +415,7 @@ func _send_help() -> void:
 func tick(_u, f: Dictionary, dt: float) -> void:
 	if not online():
 		if not f.companions.is_empty():
-			f.companions.clear()
+			f.companions = []
 		return
 	if f.over:
 		_landed()
@@ -433,19 +428,14 @@ func tick(_u, f: Dictionary, dt: float) -> void:
 				f.charges = ceili(f.fuel * f.max_charges - 0.0001)
 			_flash("Paliwo od partnera!  +%d%%" % roundi((f.fuel - previous) * 100.0))
 	if _remote_down:
-		f.companions.clear()
+		f.companions = []
 	elif not _target.is_empty():
-		if _replica.is_empty():
-			_replica = {"x": _target.x, "y": _target.y, "angle": _target.angle, "name": "Partner"}
-		var factor = 1.0 - exp(-32.0 * dt)
-		_replica.x = lerpf(_replica.x, _target.x, factor)
-		_replica.y = lerpf(_replica.y, _target.y, factor)
-		_replica.angle = lerp_angle(_replica.angle, _target.angle, factor)
+		_replica = FlightPacket.follow(_replica, _target, f.scale_dist, dt)
 		f.companions = [_replica]
 	var now = Time.get_ticks_msec()
 	if is_instance_valid(_hud):
 		var message = "F     Prześlij 20% paliwa"
-		if not _target.is_empty() and _target.fuel < 101:
+		if not _target.is_empty() and _target.fuel < FlightPacket.NO_ENGINE:
 			message += "      Partner  %d%%" % _target.fuel
 		if _remote_down:
 			message = "Partner wylądował. Dokończ lot!"
@@ -453,17 +443,11 @@ func tick(_u, f: Dictionary, dt: float) -> void:
 			message = _message
 		elif now < _next_tx:
 			message = "Kolejny kanister za %d s" % ceili((_next_tx - now) / 1000.0)
-		elif not _target.is_empty() and _target.fuel == 101:
+		elif not _target.is_empty() and _target.fuel == FlightPacket.NO_ENGINE:
 			message = "Partner leci bez dopalacza."
 		_hud.text = message
 	_sent_time += dt
 	if _sent_time < INTERVAL or _local_down:
 		return
 	_sent_time = fmod(_sent_time, INTERVAL)
-	var packet = PackedByteArray([75, 67, 1, POSITION])
-	packet.resize(17)
-	packet.encode_float(4, float(f.x))
-	packet.encode_float(8, float(f.y))
-	packet.encode_float(12, float(f.angle))
-	packet[16] = clampi(roundi(f.fuel*100),0,100) if f.mode != 0 else 101
-	_peer.send(1, packet, 0)
+	_peer.send(1, FlightPacket.encode(f), 0)
