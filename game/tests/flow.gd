@@ -192,6 +192,13 @@ func run():
 			var key = u.Polar.module_key(id,j)
 			u.s.lab.plans.append(key)
 			u.s.lab.fitted.append(key)
+	# Bez kompletu przeciwników meta odsyła po pominięty cel.
+	u.s.south=5
+	var short=u.Sim.new(u.s,u.Sim.BASE,{})
+	short.f.x=World.POLAR_GOAL
+	short._check_finish()
+	check(short.f.over and not short.finish and "Generał Mróz" in short.report,"Biegun mimo pominiętego przeciwnika")
+	u.s.south=6
 	fly()
 	check(u.s.finished and u.s.epilogue and u.result.distance==World.POLAR_GOAL,"Finał polarny")
 	u.after_results()
@@ -204,6 +211,9 @@ func run():
 	check(12 not in u.s.badges,"Odznaka przed osiągnięciem kosmosu")
 	before_space.altitude=World.SPACE_HEIGHT
 	before_space.bp=0
+	# Medale za łączną liczbę PB liczymy osobno.
+	for id in [34,35]:
+		if id not in u.s.badges:u.s.badges.append(id)
 	u._award(before_space)
 	u._award(before_space)
 	check(12 in u.s.badges and before_space.bp==50,"Nagroda za kosmos musi być jednorazowa")

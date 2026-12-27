@@ -43,12 +43,12 @@ func _initialize():
 
 func _run_at(foe,side,weak):
 	var state={"act":1 if foe.index<7 else 2,"gear":[11,17,16,0 if weak else 11],
-		"levels":[10,10,10],"record":0,"cleared":foe.index,"voyages":50,"polar":0,"assist":false}
+		"levels":[10,10,10],"record":0,"cleared":mini(foe.index,7),"south":maxi(0,foe.index-10),"voyages":50,"polar":0,"assist":false}
 	var sim=SIM.new(state,SIM.BASE,foe if foe.index==7 else {})
 	var f=sim.f
 	f.t=15.0
 	f.ramp=1.0
-	f.vx=side*(15 if weak else 83)
+	f.vx=side*(15.0 if weak else 83.0*maxf(1.0,foe.power/700.0))
 	f.y=12.0
 	f.angle=PI if side<0 else 0
 	f.trim=f.angle
@@ -72,7 +72,7 @@ func _crossings(foe,side):
 		var separation=side*(foe.x-hit.x)*World.TRACK_PIXELS
 		var edge=SIM.Impact.surface(foe,hit.y,hit.angle,side,hit.at)
 		check(separation>0 and absf(separation-edge.x)<.4,foe.name+" niedokładny styk")
-		check(not weak or sim.chipped==(hit.power if foe.index<7 else 0),"Obrażenia na kolejny lot")
+		check(not weak or sim.chipped==(hit.power if foe.index!=7 else 0),"Obrażenia na kolejny lot")
 		for _step in 49:sim.step(DT)
 		check(sim.hits==int(not weak) and f.next==expected,"Podwójne trafienie")
 		check(f.over!=f.contact.is_empty(),"Nieprawidłowy czas zdarzenia")
@@ -234,7 +234,7 @@ func _scaled_contact():
 
 func run():
 	# Seria w tle i widok uruchomiony jako pierwszy mają identyczne obrysy.
-	for foe in Enemies.FOES + Enemies.BOSSES:
+	for foe in Enemies.FOES + Enemies.BOSSES + Enemies.POLAR:
 		SIM.Impact.surface(foe, 12.0, 0.0, 1.0, 10.0)
 	var standalone = SIM.Impact.profiles.duplicate()
 	SIM.Impact.profiles.clear()
@@ -242,7 +242,7 @@ func run():
 	root.add_child(v)
 	for idx in standalone:
 		check(standalone[idx] == SIM.Impact.profiles[idx], "Inny obrys poza widokiem dla celu %d" % idx)
-	for foe in Enemies.FOES+Enemies.BOSSES:
+	for foe in Enemies.FOES+Enemies.BOSSES+Enemies.POLAR:
 		_after_recoil(foe)
 		_fragments(v, foe)
 		for side in [1.0,-1.0]:
@@ -254,5 +254,5 @@ func run():
 	_spent_loadout()
 	v.queue_free()
 	await process_frame
-	print("Zderzenia i wyprawy • 10 celów, oba kierunki, nurkowanie, loty do trzech morsów • %d kontroli, błędy %d"%[checks,errors])
+	print("Zderzenia i wyprawy • 16 celów, oba kierunki, nurkowanie, loty do trzech morsów • %d kontroli, błędy %d"%[checks,errors])
 	quit(1 if errors else 0)

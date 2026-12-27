@@ -133,7 +133,7 @@ func _burst(v, t, side, broken, idx):
 	var k = (1 - smoothstep(0.09, 0.27, t)) * (0.48 + 0.52 * smoothstep(0, 0.068, t))
 	if k > 0.01:
 		v._move_canvas(touch.x, touch.y, -0.11, k * (1.16 if broken else 0.92))
-		var cold=idx>=7 or idx==4
+		var cold=idx>=7 and idx!=10 or idx==4
 		var outer=Color("#288cc9") if cold else ORANGE
 		var middle=Color("#8eeaff") if cold else GOLD
 		for scale in [1.0, 0.76, 0.48]:
@@ -247,13 +247,22 @@ func _chip(v, idx:int):
 		3:
 			v._poly([-16,3,-7,-7,10,-10,21,-4,10,5,4,3,1,8,-10,8],CREAM,INK,2.2)
 			v._line(-20,6,9,-4,Color("#688e99"),2)
-		4:
+		4,11,12: # krople z rozbitej fali
 			v._dot(0,0,10,Color("#42d3f0"),INK,2.2)
 			v._dot(-3,-4,3.8,CREAM)
 			v._dot(11,-12,4,Color("#bdfcff"),INK,1.3)
 		5,6:
 			v._poly([-14,1,-6,-10,13,-8,16,2,2,11],Color("#dd7e38"),INK,2.5)
 			v._poly([-11,0,-5,-8,11,-7,0,3],Color("#ffe397"))
+		10: # kawałki pancerza kraba
+			v._poly([-14,-5,2,-11,15,-2,9,9,-9,8],Color("#dc4b3c"),INK,2.4)
+			v._poly([-11,-4,1,-9,8,-4,-5,1],Color("#f9845a"))
+		13: # pióra pingwinów
+			v._poly([-19,3,-6,-7,13,-8,20,-2,6,6,-9,8],Color("#2f3b58"),INK,2.2)
+			v._line(-13,2,12,-4,CREAM,2)
+		14: # kępki futra
+			v._poly([-16,6,-10,-8,-3,-2,3,-12,8,-2,17,-6,11,9],Color("#dcecf1"),INK,2.2)
+			v._line(-8,3,7,2,Color("#a4c5da"),2.4)
 		_:
 			v._poly([-9,-7,14,-14,8,7,-5,14,-14,3],Color("#4ebada"),INK,2.1)
 			v._poly([-8,-6,12,-12,-2,4,-12,2],Color("#b9f5ff"))

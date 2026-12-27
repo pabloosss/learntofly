@@ -359,7 +359,7 @@ func _hero(u):
 		_pilot(shade)
 		_reset()
 		return
-	if f.over and (f.x>=f.goal and f.next>=f.foes.size() or (f.act==2 and f.foes.size()>0 and f.next>=f.foes.size())):
+	if f.over and (f.x>=f.goal and f.next>=f.foes.size() or (f.get("hunt",false) and f.next>=f.foes.size())):
 		var leap=absf(sin(f.crash*5))
 		_stance(Vector2(x,y-26*leap),0,.14*(1.0-smoothstep(0,.37,leap))-.04*leap)
 		_bird(0,0,0,166,.4,1.0,shade)

@@ -20,8 +20,24 @@ const BOSSES = [
 	{"name":"Król Lodowca", "art_id":9, "x":World.GLACIER + 600, "h": 560, "power":450, "index":7, "biome":"Lodowiec", "cash":2000, "xp":200, "bp":0}
 ]
 
+# Trasa Aktu II. Cele pokonuje się po kolei, tak jak na farmie. Polowanie na morsa
+# jest osobnym lotem bez nich. Numer celu wskazuje też plik ilustracji.
+# size to wysokość sylwetki w pikselach świata, radar to minimalny zasięg karty.
+const POLAR = [
+	{"index":10, "name":"Celnik Krab", "x":500, "h":120, "power":110, "cash":250, "xp":40, "bp":10, "size":900, "radar":420, "biome":"Plaża"},
+	{"index":11, "name":"Prezes Rekin", "x":1900, "h":180, "power":200, "cash":900, "xp":120, "bp":15, "size":900, "radar":900, "biome":"Ocean"},
+	{"index":12, "name":"Bosman Rozdym", "x":3200, "h":260, "power":320, "cash":2200, "xp":250, "bp":20, "size":900, "radar":1300, "biome":"Ocean"},
+	{"index":13, "name":"Agent Pingwin", "x":6800, "h":360, "power":480, "cash":5000, "xp":500, "bp":30, "size":940, "radar":2000, "biome":"Kry lodowe"},
+	{"index":14, "name":"Wujek Yeti", "x":12200, "h":520, "power":650, "cash":10000, "xp":1000, "bp":40, "size":960, "radar":2600, "biome":"Fiordy"},
+	{"index":15, "name":"Generał Mróz", "x":21000, "h":1400, "power":900, "cash":25000, "xp":2500, "bp":100, "size":1000, "radar":3200, "biome":"Lodowiec"}
+]
+
+static func route(act: int) -> Array:
+	return POLAR if act == 2 else FOES
+
 # Minimalny poziomy zasięg karty z siłą i pułapem. Rosnące odległości między celami
 # pozwalają przygotować nurkowanie także na późniejszych etapach.
 static func radar_distance(foe):
+	if foe.has("radar"):return foe.radar
 	if foe.index==7:return minf(3200,foe.x*.8+300)
 	return [400,620,890,1250,1800,2300,3000][foe.index]

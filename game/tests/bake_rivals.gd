@@ -5,13 +5,14 @@ extends SceneTree
 const LAND = preload("res://tests/ink/FarmRivals.gd")
 const SEA = preload("res://tests/ink/SouthRivals.gd")
 const ICE = preload("res://tests/ink/Walrus.gd")
+const POLAR = preload("res://tests/ink/PolarRivals.gd")
 const PAGE = '<svg xmlns="http://www.w3.org/2000/svg" width="260" height="320" viewBox="0 0 260 320"><g fill="none" stroke="#211935" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">%s</g></svg>'
 
 func _initialize():
 	var rebuild = "--write" in OS.get_cmdline_user_args()
 	var images = []
-	for i in 10:
-		var shape = LAND.draw(i) if i<4 else (SEA.draw(i) if i<7 else ICE.draw(i))
+	for i in 16:
+		var shape = LAND.draw(i) if i<4 else (SEA.draw(i) if i<7 else (ICE.draw(i) if i<10 else POLAR.draw(i)))
 		var image = Image.new()
 		if shape.is_empty() or image.load_svg_from_string(PAGE % shape,3.0)!=OK:
 			push_error("Brak rysunku %d"%i)
@@ -34,5 +35,5 @@ func _initialize():
 			push_error("Sprawdź obraz "+path)
 			quit(1)
 			return
-	print("PASS  •  10 rysunków, przezroczyste marginesy, pełne sylwetki 780 × 960")
+	print("PASS  •  16 rysunków, przezroczyste marginesy, pełne sylwetki 780 × 960")
 	quit()

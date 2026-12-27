@@ -135,7 +135,7 @@ func _own() -> Dictionary:
 	if scope==2:mine.distance = week.get("distance",0)
 	else:mine.merge({"distance":s.best[0],"altitude":s.best[1],"speed":s.best[3]},true)
 	mine.days = s.day
-	mine.bosses = s.cleared+int(s.kills[0]+s.kills[1]+s.kills[2])
+	mine.bosses = s.cleared+s.get("south",0)+int(s.kills[0]+s.kills[1]+s.kills[2])
 	mine.skin = s.closet.wear
 	return mine
 

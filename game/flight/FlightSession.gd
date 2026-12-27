@@ -57,7 +57,7 @@ func _hit(enemy: Dictionary, contact: Dictionary = {}) -> void:
 		hits += 1
 		repeat_hits += 1
 		f.impact = 0.5
-		roster.advance_returning(f, enemy.index + 1)
+		roster.advance_returning(f)
 		return
 	if not broken or hunt:
 		f.x = f.contact.x
@@ -65,7 +65,7 @@ func _hit(enemy: Dictionary, contact: Dictionary = {}) -> void:
 		f.angle = f.contact.angle
 	if not broken:
 		f.soft = false
-		if f.act == 1 and not f.series:
+		if not hunt and not f.series:
 			chipped = f.power
 			report = "%s traci %d pkt. Do rozbicia zostało %d. Uszkodzenia zostają na kolejny lot!" % [enemy.name, f.power, enemy.power - f.power]
 		else:
