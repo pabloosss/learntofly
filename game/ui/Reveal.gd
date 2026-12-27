@@ -45,6 +45,8 @@ var shown_hint=false
 
 func setup(game,_section:int):
 	u=game
+	preload("res://ui/Shell.gd").scenery(u,self)
+	for c in get_children():c.show_behind_parent=true
 	result=u.outcome
 	furnace=result.source=="forge"
 	loss=result.prizes.is_empty()
@@ -122,7 +124,7 @@ func _make_reel():
 	var hint=UI.label(u,reel,"1 relikt  •  1% szansy na dodatkowy strój",Rect2(921,623,561,66),32,UI.LIGHT)
 	hint.add_theme_constant_override("outline_size",7)
 	hint.add_theme_color_override("font_outline_color",INK)
-	UI.button(u,reel,Rect2(1002,710,400,92),_skip,"Pomiń   [Spacja]",38,UI.HONEY)
+	UI.button(u,reel,Rect2(1002,710,400,92),_skip,"Pomiń   ["+("A" if u.nav.pad else "Spacja")+"]",38,UI.HONEY)
 	_advance(0.)
 
 func _card(id:String,k:int):
@@ -231,6 +233,16 @@ func _input(e):
 		get_viewport().set_input_as_handled()
 		_skip()
 
+func accept():
+	if not fired:_skip()
+	else:u.nav.move(Vector2.ZERO)
+
+func fly():accept()
+
+func alt():
+	if not is_instance_valid(prizes) or not prizes.has_node("More"):return
+	if prizes.get_node("More").mouse_filter==Control.MOUSE_FILTER_STOP:u.repeat_box()
+
 func _skip():
 	if fired or furnace:return
 	t=1.12
@@ -286,6 +298,7 @@ func _prize(id:String,index:int):
 	var equip=UI.button(u,p,Rect2(51,443,458,67),u.locate_item.bind(id,true) if full else _wear.bind(id,p),word,32,MINT)
 	equip.tooltip_text=Loot.THEME[item.set_id]+("   •   Przypisany do profilu" if result.get("bound",false) else "")
 	equip.name="Equip"
+	if index==0:equip.set_meta("nav_start",true)
 	if Loot.equipped(u.s,id):_mark_worn(equip)
 	if u.s.motion:
 		var delay=.46 if index else 0.
@@ -316,15 +329,16 @@ func _mark_worn(b:Button):
 func _actions():
 	var again=not furnace and Loot.count(u.s,result.source)>0
 	var left=195 if again else 404
-	UI.button(u,prizes,Rect2(left,765,365,83),u.finish_prize,"Wróć do pieca" if furnace else "Moje skrzynki",35,UI.PAPER)
+	UI.button(u,prizes,Rect2(left,765,365,83),u.finish_prize,"Relikty" if furnace else "Moje skrzynki",35,UI.PAPER)
 	var action=u.go.bind("locker",0) if loss else u.locate_item.bind(result.prizes[0])
 	UI.button(u,prizes,Rect2(left+397,765,174 if bonus else 365,83),action,"Relikt" if bonus else "Relikty" if loss else "Pokaż relikt",34,UI.PAPER if again else UI.HONEY)
 	if bonus:
 		UI.button(u,prizes,Rect2(left+588,765,174,83),u.locate_item.bind(result.prizes[1]),"Strój",34,UI.PAPER if again else UI.HONEY)
 	if again:
-		var more=UI.button(u,prizes,Rect2(left+794,758,420,97),u.repeat_box,"Otwórz kolejną   (×%d)"%Loot.count(u.s,result.source),34,UI.HONEY)
+		var more=UI.button(u,prizes,Rect2(left+794,758,420,97),u.repeat_box,"Kolejna  ×%d   [%s]"%[Loot.count(u.s,result.source),"X" if u.nav.pad else "R"],34,UI.HONEY)
 		more.tooltip_text=Loot.info(result.source).name+"   •   Zużyjesz 1 sztukę"
 		# Przycisk leży pod „Pomiń”. Drugie kliknięcie nie może zużyć skrzynki.
+		more.name="More"
 		more.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		more.create_tween().tween_callback(func():more.mouse_filter=Control.MOUSE_FILTER_STOP).set_delay(.35)
 
@@ -359,7 +373,7 @@ func _oven(origin):
 	draw_set_transform(Vector2.ZERO)
 
 func _draw():
-	draw_rect(Rect2(0,0,1600,900),Color("#20162be6"))
+	draw_rect(Rect2(0,0,1600,900),Color("#20162bb0"))
 	var o=Vector2(772,483) if furnace else Vector2(800,443)
 	if fired:
 		var delta=clampf(t-reveal_time,0.,2.1) if u.s.motion else 2.1

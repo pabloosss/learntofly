@@ -183,7 +183,7 @@ func _fly(u) -> void:
 			if Time.get_ticks_msec()-_shown_at<LANDING_GUARD_MS:return
 			if u.result.get("won",false) or u.s.epilogue:u.after_results()
 			else:u.retry()
-		"team":
+		"team","prize":
 			if u.screen.has_method("fly"):u.screen.fly()
 		_:
 			if is_instance_valid(u.shell) and is_instance_valid(u.shell.launch):u.start()

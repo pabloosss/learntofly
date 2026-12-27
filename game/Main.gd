@@ -16,6 +16,7 @@ const Loot = preload("res://progression/Loot.gd")
 const Markers = preload("res://ui/RecordMarkers.gd")
 const DropToast = preload("res://ui/DropToast.gd")
 const Report = preload("res://ui/Report.gd")
+const HAUL = 50
 
 # Profil i zapis
 var save_store = SaveSlots.new()
@@ -72,12 +73,12 @@ var drops = preload("res://progression/DailyDrops.gd").new()
 var platform = preload("res://platform/Services.gd").new()
 var offered = ""
 var offer_set = 0
-var shopping = false
 var trade_id = ""
 var trade_instance = ""
 var remote_box = ""
 var outcome = {}
 var cargo_choice = ""
+var haul = [] # Wyniki ostatniego otwarcia kilku skrzynek naraz.
 var locker_focus = ""
 var locker_swap = false
 var locker_views = {}
@@ -375,15 +376,13 @@ func offer_remote(id:String,instance:String):
 	offered=id
 	remote_box=instance
 	offer_set=0
-	shopping=false
 	router.go(self,"offer")
 
-func offer(id:String,buying:bool,theme:int=0):
+func offer(id:String,theme:int=0):
 	remote_box=""
 	offer_set=theme
 	if id not in Loot.items(2):return
 	offered=id
-	shopping=buying and id in Loot.STANDARD
 	router.go(self,"offer")
 
 func _store_loot(previous:Dictionary) -> bool:
@@ -392,19 +391,8 @@ func _store_loot(previous:Dictionary) -> bool:
 	note("Nie udało się zapisać ekwipunku. Cofnięto operację.")
 	return false
 
-func simulate_order(order:Dictionary):
-	if page!="offer" or not shopping or offered!=order.get("id"):return
-	var previous=s.duplicate(true)
-	if not platform.simulate(s,order):return
-	if not _store_loot(previous):return
-	sound("buy")
-	shopping=false
-	cargo_choice=offered
-	go("cargo")
-	note("Dodano do ekwipunku  •  %s ×%d  •  Zapłacono 0,00 zł"%[Loot.info(offered).name,order.count])
-
 func unseal(id:String):
-	if page!="offer" or shopping or id!=offered:return
+	if page!="offer" or id!=offered:return
 	if not remote_box.is_empty():
 		if platform.inventory().get(remote_box,{}).get("def")==id:platform.request("open",remote_box)
 		leave_offer()
@@ -414,6 +402,20 @@ func unseal(id:String):
 func open_owned(id:String):
 	if page!="cargo" or id!=cargo_choice:return
 	_roll_local(id)
+
+# Kilka skrzynek jednym zapisem. Wyniki pokazuje zbiorcza lista w Skrzynkach.
+func open_many(id:String):
+	if page!="cargo" or id!=cargo_choice:return
+	var previous=s.duplicate(true)
+	var found=[]
+	for i in mini(HAUL,Loot.count(s,id)):
+		var prize=Loot.unseal(s,id)
+		if prize.is_empty():break
+		found.append(prize)
+	if found.is_empty() or not _store_loot(previous):return
+	haul=found
+	sound("win")
+	go("cargo")
 
 func _roll_local(id:String):
 	if id not in Loot.items(2) or Loot.count(s,id)<1:return
