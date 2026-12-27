@@ -2,6 +2,7 @@ extends Control
 
 ## Gra przyznała już przedmiot i zapisała ekwipunek. Taśma korzysta
 ## z własnego generatora wyłącznie do narysowania sąsiadujących kart.
+const Guide=preload("res://ui/RelicGuide.gd")
 const UI=preload("res://ui/FarmUI.gd")
 const Art=preload("res://ui/TreasureArt.gd")
 const Bird=preload("res://render/Costumes.gd")
@@ -273,13 +274,17 @@ func _prize(id:String,index:int):
 	UI.label(u,ribbon,kind,Rect2(13,0,300,58),33,INK,"body","left")
 	var tag=UI.panel(ribbon,Rect2(317,6,195,46),INK,10,0,0)
 	UI.label(u,tag,"%s  ×%d"%[status,qty],Rect2(3,0,189,46),27,MINT if fresh else UI.HONEY)
-	Art.icon(u,p,id,Rect2(119,77,322,211))
-	UI.label(u,p,item.name,Rect2(24,293,512,65),55,INK,"marker")
-	UI.label(u,p,item.desc,Rect2(15,360,530,48),34,SKY)
-	var theme=Loot.THEME[item.set_id]
-	var origin="Przypisany do profilu" if result.get("bound",false) else "Przedmiot lokalny"
-	UI.label(u,p,theme+"   •   "+origin,Rect2(15,406,530,35),24,Color("#705247"))
-	var equip=UI.button(u,p,Rect2(106,448,348,64),_wear.bind(id,p),"Załóż strój" if index else "Załóż relikt",32,MINT)
+	Art.icon(u,p,id,Rect2(119,80,322,172))
+	UI.label(u,p,item.name,Rect2(21,253,518,57),49,INK,"marker")
+	var headline=Guide.headline(item) if not index else Loot.THEME[item.set_id]
+	UI.label(u,p,headline,Rect2(16,310,528,45),33,SKY)
+	var desc=Guide.detail(item) if not index else item.desc
+	var tip=u.txt(p,desc,Rect2(22,357,516,76),24,"body",INK,"center")
+	u.workshop._description(tip,desc,24,76)
+	var full=not index and u.s.closet.active.size()>=5 and not Loot.equipped(u.s,id)
+	var word="Załóż strój" if index else "Wybierz zamianę" if full else "Załóż relikt"
+	var equip=UI.button(u,p,Rect2(51,443,458,67),u.locate_item.bind(id,true) if full else _wear.bind(id,p),word,32,MINT)
+	equip.tooltip_text=Loot.THEME[item.set_id]+("   •   Przypisany do profilu" if result.get("bound",false) else "")
 	equip.name="Equip"
 	if Loot.equipped(u.s,id):_mark_worn(equip)
 	if u.s.motion:
@@ -312,10 +317,16 @@ func _actions():
 	var again=not furnace and Loot.count(u.s,result.source)>0
 	var left=195 if again else 404
 	UI.button(u,prizes,Rect2(left,765,365,83),u.finish_prize,"Wróć do pieca" if furnace else "Moje skrzynki",35,UI.PAPER)
-	UI.button(u,prizes,Rect2(left+397,765,365,83),u.go.bind("locker",1 if bonus else 0),"Garderoba" if bonus else "Relikty",36,UI.PAPER if again else UI.HONEY)
+	var action=u.go.bind("locker",0) if loss else u.locate_item.bind(result.prizes[0])
+	UI.button(u,prizes,Rect2(left+397,765,174 if bonus else 365,83),action,"Relikt" if bonus else "Relikty" if loss else "Pokaż relikt",34,UI.PAPER if again else UI.HONEY)
+	if bonus:
+		UI.button(u,prizes,Rect2(left+588,765,174,83),u.locate_item.bind(result.prizes[1]),"Strój",34,UI.PAPER if again else UI.HONEY)
 	if again:
-		var more=UI.button(u,prizes,Rect2(left+794,758,420,97),u.repeat_box,"Kolejna skrzynka",38,UI.HONEY)
-		more.tooltip_text="Zobacz zawartość i szanse przed otwarciem. W zapasie ×%d"%Loot.count(u.s,result.source)
+		var more=UI.button(u,prizes,Rect2(left+794,758,420,97),u.repeat_box,"Otwórz kolejną   (×%d)"%Loot.count(u.s,result.source),34,UI.HONEY)
+		more.tooltip_text=Loot.info(result.source).name+"   •   Zużyjesz 1 sztukę"
+		# Przycisk leży pod „Pomiń”. Drugie kliknięcie nie może zużyć skrzynki.
+		more.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		more.create_tween().tween_callback(func():more.mouse_filter=Control.MOUSE_FILTER_STOP).set_delay(.35)
 
 func _process(dt):
 	if not furnace and not fired:

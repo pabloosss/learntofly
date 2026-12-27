@@ -1,6 +1,7 @@
 extends Control
 
 ## Dziennik w kurniku. Po lewej zdjęcie pilota, po prawej trzy zakładki.
+const Guide=preload("res://ui/RelicGuide.gd")
 const UI=preload("res://ui/FarmUI.gd")
 const Art=preload("res://ui/TreasureArt.gd")
 const Bird=preload("res://render/Costumes.gd")
@@ -37,11 +38,12 @@ func setup(game,section:int):
 	UI.label(u,pin,Loot.info(u.s.closet.wear).name,Rect2(8,0,313,57),34,UI.INK,"marker")
 	UI.label(u,slip,"Zapis %d    •    Poziom %d    •    Akt %s"%[u.save_slot+1,u.level(),"I" if u.s.act==1 else "II"],Rect2(23,466,433,49),30,TEAL)
 	for i in 5:
-		var b=UI.button(u,slip,Rect2(25+i*87,530,80,74),u.go.bind("locker",0),"",20,Color("#ebcca0"))
+		var action=u.locate_item.bind(u.s.closet.active[i]) if i<u.s.closet.active.size() else u.go.bind("locker",0)
+		var b=UI.button(u,slip,Rect2(25+i*87,530,80,74),action,"",20,Color("#ebcca0"))
 		if i<u.s.closet.active.size():
 			var id=u.s.closet.active[i]
 			Art.icon(u,b,id,Rect2(6,4,68,66))
-			b.tooltip_text=Loot.info(id).name+"  •  "+Loot.info(id).desc
+			b.tooltip_text=Loot.info(id).name+"  •  "+Guide.headline(Loot.info(id))
 		else:UI.label(u,b,"+",Rect2(0,0,80,74),46,WOOD)
 	UI.button(u,slip,Rect2(70,622,339,57),u.go.bind("player"),"Karta pilota",31,UI.HONEY)
 	UI.panel(self,Rect2(599,77,939,753),WOOD,25,8,10)

@@ -19,8 +19,23 @@ const HUB_SCREENS = {
 	"shop": Store, "offer": Store, "market": Store
 }
 
+const INVENTORY = ["locker", "cargo", "shop"]
+
 var _origin := "work"
 var _trail := []
+
+func return_name(u) -> String:
+	var previous = _origin if _trail.is_empty() else _trail[-1][0]
+	match previous:
+		"work":return "Przystań" if u.s.act==2 else "Warsztat"
+		"results":return "Wyniki"
+		"player":return "Profil"
+		"hub":return "Kurnik"
+		"cargo":return "Skrzynki"
+		"locker":return "Ekwipunek"
+		"shop":return "Sklep"
+		"title":return "Menu"
+	return "Wróć"
 
 func back(u) -> void:
 	if _trail.is_empty():
@@ -36,6 +51,18 @@ func push(u, screen: String, arg: int = 0) -> void:
 	show(u, screen, arg)
 
 func go(u, screen: String, arg: int = 0) -> void:
+	# Skrzynki stanowią jedną zakładkę, również ze starych skrótów profilu.
+	if screen=="locker" and arg==2:
+		screen="cargo"
+		arg=0
+	if screen in INVENTORY:
+		if u.page in INVENTORY or u.page in ["prize","offer"]:
+			# Pomiń ekran jednorazowy i jego zakładkę źródłową.
+			while not _trail.is_empty() and _trail[-1][0] in INVENTORY:
+				_trail.pop_back()
+			show(u,screen,arg)
+			return
+		if screen=="cargo" and u.page!="results":u.cargo_choice=u.Loot.preferred_box(u.s)
 	if screen == "market":
 		u.remote_box = ""
 		u.trade_id = ""
@@ -45,13 +72,12 @@ func go(u, screen: String, arg: int = 0) -> void:
 		_trail.clear()
 		u.sub_from_hub = false
 	if u.page in ["title", "work"] and screen in HUB_SCREENS:
-		if screen == "cargo":u.cargo_choice = u.Loot.preferred_box(u.s)
 		_origin = u.page
 		_trail.clear()
 	elif u.page == "results" and screen == "cargo":
 		_origin = "results"
 		_trail.clear()
-	elif u.page == "player" and screen == "locker":
+	elif u.page == "player" and screen in INVENTORY:
 		_trail = [["player", 0]]
 	if u.page == "hub" and screen not in HUB_SCREENS and screen not in ["work", "title"]:
 		u.sub_from_hub = true
@@ -72,6 +98,11 @@ func go(u, screen: String, arg: int = 0) -> void:
 # Zmiana widoku bez dodawania nowej pozycji do historii.
 func show(u, screen: String, arg: int) -> void:
 	if screen in ["bonus", "archive"] and u.s.act != 1:screen = "work"
+	if u.s.act==2 and screen in ["catalog","enchant"]:
+		arg=clampi(arg,0,3)
+		u.study_index=u.s.gear[arg]
+		u.study_node=-3 if screen=="enchant" else -2
+		screen="research" if screen=="enchant" else "tree"
 	if u.page not in u.drops.PREP or screen not in u.drops.PREP:u.drops.rest()
 	if screen in ["title", "saves", "reset"]:
 		for child in u.get_children():
@@ -141,7 +172,7 @@ func _leave_team(u) -> void:
 func _mount_hub(u, screen: String, arg: int) -> void:
 	var panel = HUB_SCREENS[screen].new()
 	FarmUI.mount(u, panel)
-	if screen not in ["locker", "club"]:
+	if screen not in ["locker", "club", "cargo", "shop"]:
 		var room = BarnArt.new()
 		room._polar = u.s.act == 2
 		room.size = panel.size

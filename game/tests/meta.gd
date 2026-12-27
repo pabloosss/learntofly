@@ -24,7 +24,7 @@ func _check(ok: bool, message: String) -> void:
 
 func _press(label: String) -> void:
 	for item in u.find_children("*", "Button", true, false):
-		if item.text == label:
+		if item.text == label or item.accessibility_name == label:
 			item.pressed.emit()
 			return
 	_check(false, "Brak przycisku „%s” na ekranie %s." % [label, u.page])
@@ -41,7 +41,7 @@ func _profile() -> void:
 	_press("Rozdaj od nowa")
 	_check(u.s.stats[0] == 0 and u.meta.effects(u).fuel == 1, "Niepełny zwrot punktów.")
 	_press("Moje skrzynki")
-	_check(u.page=="locker" and u.s.opened==0,"Podgląd zużył skrzynkę.")
+	_check(u.page=="cargo" and u.s.opened==0,"Podgląd zużył skrzynkę lub otwarto złą zakładkę.")
 	u.offer("b0",false)
 	u.unseal("b0")
 	_check(u.page=="prize" and u.s.opened==1 and u.s.chests==9,"Otwarcie pierwszej skrzynki.")
@@ -54,10 +54,11 @@ func _profile() -> void:
 	_check(u.meta.effects(u,true).fuel==1.0,"Premia reliktu w turnieju.")
 	u.finish_prize()
 	_check(u.page=="cargo","Powrót do ładowni po otwarciu skrzynki.")
+	u.go("locker",0)
+	u.go("shop")
+	u.go("cargo")
 	u.hub_back()
-	_check(u.page=="locker" and u.arg_now==2,"Powrót do zakładki skrzynek.")
-	u.hub_back()
-	_check(u.page=="player","Powrót do postaci.")
+	_check(u.page=="player","Powrót do profilu po zmianach zakładki.")
 	u.meta.improve(u, 0)
 	_check(u.s.ench.is_empty(), "Ulepszenie w Akcie I.")
 

@@ -8,13 +8,23 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 38 • Drzewko rozwoju i ekwipunek
+
+**Akt II** ma jeden widok rozwoju sprzętu. W [przystani](game/ui/Port.gd) kliknij wiersz pojazdu, skrzydeł, dopalacza lub gadżetu. [Drzewko](game/ui/ResearchTree.gd) pokaże założony model i kolejne konstrukcje. Kliknij model, żeby sprawdzić wymagania, zbadać i kupić moduły lub zmienić wyposażenie. **Ulepsz sprzęt** przy założonym modelu pokazuje koszt i efekt kolejnego poziomu. Książka z częściami została na farmie w Akcie I.
+
+**Skrzynki** otworzysz bezpośrednio w [ekwipunku](game/ui/Cargo.gd). Wybierz typ po lewej. Po prawej sprawdzisz szanse według rzadkości. Kliknij **Wszystkie nagrody i szanse**, żeby sprawdzić konkretne przedmioty. **Otwórz 1 skrzynkę** zużywa jedną sztukę. Po losowaniu możesz założyć nagrodę, znaleźć ją w kolekcji albo otworzyć kolejną skrzynkę tego samego typu. Z historii otwarć też przejdziesz do wybranej nagrody.
+
+**Relikty** znajdziesz po nazwie lub działaniu. Każda [karta](game/ui/Locker.gd) pokazuje premię. Po kliknięciu zobaczysz, kiedy i jak działa. Przy pięciu zajętych miejscach kliknij **Zamień z aktywnym** i porównaj premie przed wyborem. Zdjęty relikt zostaje w ekwipunku.
+
+Zakładki dzielą jeden pasek nawigacji. Filtry i numer strony są zapamiętywane osobno do zmiany profilu. Z głównego widoku zakładki wrócisz jednym kliknięciem do miejsca, z którego otworzyłeś ekwipunek.
+
 ## Wersja 37 • Od podwórka po lodowiec
 
 **Na ziemi** widać nowe detale w sadzie, przy młynie i w warsztacie. W przystani szukaj latarni morskiej i koła ratunkowego. Kogut, jego stroje i sprzęt dostały dodatkowe cieniowanie. Na ekranach badań i wyposażenia mocniej odcinają się krawędzie kart oraz ścieżki między modułami.
 
 **W locie** wypatruj balonu pocztowego, słoneczników, pingwinów, lodospadów i planety z pierścieniami. Zmieniły się rysunki przyrządów, ramp oraz efekty uderzeń. Ze stracha na wróble leci słoma, z młyna wypadają cegły, a przy morsach wirują kawałki lodu.
 
-**W kolekcji** każdy z 48 reliktów ma własną [miniaturę](game/ui/RelicArt.gd). Kolor obramowania oznacza rzadkość, a mały stempel wskazuje kolekcję. Ten sam przedmiot zobaczysz w podglądzie szans, na taśmie, w historii i w ekwipunku.
+**W kolekcji** każdy z 48 reliktów ma własną [miniaturę](game/ui/RelicArt.gd). W szczegółach widać rzadkość i nazwę kolekcji. Ten sam przedmiot zobaczysz w podglądzie szans, na taśmie, w historii i w ekwipunku.
 
 Zmiany dotyczą oprawy graficznej. Zasady losowania, fizyka lotu, kolizje i format zapisów pozostały takie jak w wersji 36.
 
@@ -26,11 +36,11 @@ Gra korzysta z dotychczasowych trzech zapisów. Po nieudanym zapisie zakupów, w
 
 ## Wersja 35 • Przystań i ładownia
 
-W [przystani](game/ui/Port.gd) kliknij nazwę części, żeby zmienić model, albo licznik modułów obok, żeby przejść do badań tej konstrukcji. Każdy wiersz pokazuje tier, własne PN i trzy gałęzie po trzy moduły. Zielona ramka oznacza, że możesz coś zbadać lub kupić. Przed startem [plan wyprawy](game/ui/PolarReport.gd) pokazuje trasę, rekord i następny cel. Po locie zobaczysz zarobki, zdobyte PN i skrzynki.
+W [przystani](game/ui/Port.gd) kliknij wiersz części, żeby przejść do jej drzewka. Każdy wiersz pokazuje tier, własne PN i trzy gałęzie po trzy moduły. Zielona ramka oznacza, że możesz coś zbadać lub kupić. Przed startem [plan wyprawy](game/ui/PolarReport.gd) pokazuje trasę, rekord i następny cel. Po locie zobaczysz zarobki, zdobyte PN i skrzynki.
 
 Na farmie i w przystani wybierz **Skrzynki**. [Ładownia](game/ui/Cargo.gd) pokazuje zapasy, szanse i czas do następnej nagrody za aktywną grę. Jeśli zdobędziesz skrzynkę w locie, możesz ją otworzyć z raportu, a potem wrócić do wyników.
 
-Wybierz typ skrzynki i **Zawartość i otwieranie**. Sprawdź szanse, a potem kliknij **Otwórz**. [Taśma](game/ui/Reveal.gd) zatrzymuje się na przyznanym relikcie. Strój ma osobne 1% szansy. Spacja pomija animację. Na ekranie nagrody możesz założyć przedmiot albo przejść do następnej skrzynki. **Historia otwarć** przechowuje osiem ostatnich wyników w tym zapisie, począwszy od wersji 35.
+Wybierz typ skrzynki, sprawdź szanse i kliknij **Otwórz 1 skrzynkę**. [Taśma](game/ui/Reveal.gd) zatrzymuje się na przyznanym relikcie. Strój ma osobne 1% szansy. Spacja pomija animację. Na ekranie nagrody możesz założyć przedmiot albo przejść do następnej skrzynki. **Historia otwarć** przechowuje osiem ostatnich wyników w tym zapisie, począwszy od wersji 35.
 
 ## Wersja 34 • Popisy koguta i lot nad oceanem
 
@@ -44,9 +54,9 @@ Wybierz typ skrzynki i **Zawartość i otwieranie**. Sprawdź szanse, a potem kl
 
 **Akt I.** Tylko na farmie możesz otworzyć sklep bonusowy i korzystać z zakupów za PB. Po powrocie z przystani odzyskujesz ich działanie. Saldo PB i zakupy zostają w profilu.
 
-**Akt II.** W przystani otwórz **Drzewko badań** lub kliknij licznik modułów przy gadżecie. Każdy model ma **9 modułów w trzech gałęziach**. Na przykład w zaczepie ładunku Grot prowadzi do Sieci muszelek, Statecznik do Parasolki, a Akumulator do Dodatkowego zbiornika. Możesz rozwijać wszystkie trzy ścieżki. Sprzęt Omega zdobędziesz przez badania i zakup za gotówkę.
+**Akt II.** W przystani kliknij **Gadżet** w sekcji **Drzewko rozwoju**. Każdy model ma **9 modułów w trzech gałęziach**. Na przykład w zaczepie ładunku Grot prowadzi do Sieci muszelek, Statecznik do Parasolki, a Akumulator do Dodatkowego zbiornika. Możesz rozwijać wszystkie trzy ścieżki. Sprzęt Omega zdobędziesz przez badania i zakup za gotówkę.
 
-**Gadżety.** W obu aktach znajdziesz zakładki **Lot**, **Napęd**, **Balast** i **Jednorazowe**. W każdej z nich ceny rosną od najniższej. W Akcie II do wyboru dochodzą stateczniki, balon termiczny, wtrysk nitro, bak kriogeniczny, harpun i taran lodowy. [Porównaj ich działanie](META.md#nowe-gadżety-w-akcie-ii).
+**Gadżety.** W Akcie I znajdziesz zakładki **Lot**, **Napęd**, **Balast** i **Jednorazowe**. W każdej z nich ceny rosną od najniższej. W Akcie II do wyboru dochodzą stateczniki, balon termiczny, wtrysk nitro, bak kriogeniczny, harpun i taran lodowy. [Porównaj ich działanie](META.md#nowe-gadżety-w-akcie-ii).
 
 ## Wersja 32 • Kogut pamięta ostatni lot
 
@@ -80,7 +90,7 @@ W **Sklepie** wybierz skrzynkę, obejrzyj zawartość i szanse, a następnie pot
 
 ## Wersja 29 • Drzewko rozwoju i moduły
 
-W Akcie II otwórz **Przystań → Drzewko badań**. Wybierz pojazdy, skrzydła, dopalacze lub gadżety. Najedź na model, żeby podświetlić ścieżkę od pierwszego tieru i zobaczyć wymagania. Wybierz **Powiększ +**, aby przewijać tiery kółkiem myszy albo strzałkami w lewo i w prawo.
+W Akcie II otwórz **Przystań → Drzewko rozwoju**. Wybierz pojazdy, skrzydła, dopalacze lub gadżety. Najedź na model, żeby podświetlić ścieżkę od pierwszego tieru i zobaczyć wymagania. Wybierz **Powiększ +**, aby przewijać tiery kółkiem myszy albo strzałkami w lewo i w prawo.
 
 Kliknij model, żeby zobaczyć moduły. Strzałki pokazują, która ścieżka prowadzi do danej konstrukcji. Po kliknięciu modułu porównaj premie w kolumnach **Teraz** i **Po montażu**. Sam podgląd nic nie kosztuje. Przycisk **Drzewko** lub **Esc** wraca do pełnego widoku.
 
@@ -165,7 +175,7 @@ Dodatkowe ruchy można wyłączyć w **Ustawienia → Gra → Animacje postaci, 
 
 **Kontynuuj** wczytuje ostatnio używany zapis. Przy pierwszym uruchomieniu po aktualizacji gra wybiera najnowszy działający zapis. **Nowa gra** pokazuje, gdzie można rozpocząć kampanię bez nadpisywania postępów. Spacja lub Enter wybiera główną akcję. **Zapisy** pozwalają wybrać dowolny z trzech profili.
 
-W [warsztacie](game/ui/Barn.gd) kliknij kartę po lewej, żeby otworzyć katalog. Po powrocie [kurczak](game/ui/PilotRig.gd) ma już założone części. Na dole niezależnie ulepszysz długość rozbiegu, wysokość rampy i zapas paliwa. Rampa za drzwiami zmienia rozmiar wraz z zakupami.
+W [warsztacie na farmie](game/ui/Barn.gd) kliknij kartę po lewej, żeby otworzyć katalog. Po powrocie [kurczak](game/ui/PilotRig.gd) ma już założone części. Na dole niezależnie ulepszysz długość rozbiegu, wysokość rampy i zapas paliwa. Rampa za drzwiami zmienia rozmiar wraz z zakupami.
 
 | Przedmiot | Co otwiera |
 | --- | --- |
@@ -173,7 +183,7 @@ W [warsztacie](game/ui/Barn.gd) kliknij kartę po lewej, żeby otworzyć katalog
 | Puchar | Medale |
 | Tablica | Wyzwania, a w Akcie II również przejście do kontraktów |
 | Lustro | Postać, statystyki i wygląd |
-| Skrzynki | Ładownia, zawartość skrzynek i historia otwarć |
+| Skrzynki | Ekwipunek, szanse na nagrody i historia otwarć |
 | Czerwony katalog | Sklep bonusowy na farmie w Akcie I |
 | Koło zębate lub Esc | Ustawienia, zapisy i powrót do menu głównego |
 

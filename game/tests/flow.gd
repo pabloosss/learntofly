@@ -165,18 +165,15 @@ func run():
 	u.go("acts")
 	u.switch_act(2)
 	await process_frame
-	# W przystani jest sześć dodatkowych ładunków. Każda kategoria
-	# gadżetów zaczyna się na nowej stronie, nawet przy wolnych miejscach.
-	var pages=[6,5,7,7]
-	for i in range(4):
-		for j in range(pages[i]):
-			u.last_page=j
-			u.go("catalog",i)
-			check(u.last_page==j,"Niewłaściwa strona katalogu")
-			await process_frame
-		u.last_page=pages[i]
+	# Każdy dawny skrót do książki w przystani otwiera tę samą kategorię badań.
+	for i in 4:
 		u.go("catalog",i)
-		check(u.last_page==pages[i]-1,"Koniec katalogu w sekcji %d" % i)
+		check(u.page=="tree" and u.arg_now==i and u.study_index==u.s.gear[i],"Przejście do drzewka %d"%i)
+		await process_frame
+		u.go("enchant",i)
+		check(u.page=="research" and u.study_index==u.s.gear[i],"Wzmocnienie na stronie modelu")
+		shortcut(KEY_ESCAPE,"tree")
+		shortcut(KEY_ESCAPE,"work")
 	for screen in ["expeditions","tasks","contracts","bosses","enchant","ready","work"]:
 		u.go(screen)
 		await process_frame

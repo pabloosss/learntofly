@@ -156,7 +156,7 @@ func _briefing():
 	for i in 4:
 		var item=u.gear(i)
 		var x=21+229*i
-		var part=UI.button(u,roster,Rect2(x,78,219,218),u.open_research.bind(i,u.s.gear[i]),"",28,Color("#d3efec"))
+		var part=UI.button(u,roster,Rect2(x,78,219,218),u.open_tree.bind(i,u.s.gear[i]),"",28,Color("#d3efec"))
 		UI.label(u,part,u.workshop.SLOTS[i],Rect2(7,4,205,40),25,SEA)
 		if item.art=="none":u.pic(part,["car","glider","rocket","crate"][i],Rect2(40,44,139,84))
 		else:u.gear_pic(part,item,Rect2(23,37,173,96))
@@ -165,7 +165,7 @@ func _briefing():
 	var memo=UI.panel(self,Rect2(1002,410,564,323),Color("#ffdd86"),19,5,5)
 	var title="Następny przystanek"
 	var goal=places[next_stop]
-	var note=["Każda część zbiera własne PN.","Kliknij część, by zbadać jej moduły."]
+	var note=["Każda część zbiera własne PN.","Kliknij część, by otworzyć drzewko."]
 	if measured>=meters[-1]:
 		title="Wolny lot"
 		goal="Pobij rekord!"
@@ -282,7 +282,7 @@ func _results():
 		_launch("Dalej!",u.after_results)
 	else:
 		UI.button(u,self,Rect2(36,762,425,72),u.after_results,"‹   Przystań",36,PAPER)
-		UI.button(u,self,Rect2(479,762,465,72),u.open_tree.bind(1,u.s.gear[1]),"Badania   ›",36,MINT)
+		UI.button(u,self,Rect2(479,762,465,72),u.open_tree.bind(1,u.s.gear[1]),"Drzewko rozwoju   ›",36,MINT)
 		_launch("Jeszcze raz!",u.retry)
 
 static func _appear(icon:Control,motion:bool,delay:float):

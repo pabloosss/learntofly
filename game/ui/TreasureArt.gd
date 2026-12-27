@@ -286,7 +286,7 @@ static func _parcel(c):
 
 const RelicArt=preload("res://ui/RelicArt.gd")
 
-# Emaliowana odznaka. Szlif i kolor oznaczają rzadkość, a stempel kolekcję.
+# Emaliowaną odznakę zachowują tylko pamiątki specjalne.
 static func _medal(c,item):
 	var p=c.size*.5
 	var r=minf(p.x,p.y)*.94
@@ -328,14 +328,15 @@ static func icon(u,parent,id:String,box:Rect2)->Control:
 	parent.add_child(c)
 	if item.kind=="chest":c.draw.connect(chest.bind(c,item.set_id,Rect2(Vector2.ZERO,c.size)))
 	else:
-		c.draw.connect(_medal.bind(c,item))
-		var side=minf(c.size.x,c.size.y)*.60
+		var relic=item.kind=="relic"
+		if not relic:c.draw.connect(_medal.bind(c,item))
+		var side=minf(c.size.x,c.size.y)*(1.0 if relic else .60)
 		var art=TextureRect.new()
 		art.texture=RelicArt.texture(item.id)
 		art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		art.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		art.size=Vector2.ONE*side
-		art.position=c.size*.5-art.size*.52
+		art.position=c.size*.5-art.size*(.50 if relic else .52)
 		art.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		c.add_child(art)
 	return c

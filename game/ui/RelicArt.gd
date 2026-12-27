@@ -79,16 +79,63 @@ const GLYPHS={
 	"rosette":[RED,"M27 45L12 87L31 80L40 94L52 51L65 94L77 79L91 87L72 42Z", GOLD,"M80 40A30 30 0 1 1 20 40A30 30 0 1 1 80 40Z",CITRON,"M50 18L57 33L72 35L61 45L64 60L50 53L36 60L39 45L28 35L43 33Z","M26 51Q61 74 75 32Q73 67 45 67Z","M28 34Q31 18 50 16Z"]
 }
 
+const Catalog=preload("res://progression/LootCatalog.gd")
 static var cache={}
+
+# Światło, odcięty kontur i cień są częścią jednej tekstury.
+# Także na taśmie wielokrotne egzemplarze korzystają ze wspólnej ryciny.
+static func _backdrop(layers:Array, item:Dictionary) -> String:
+	var hue=Catalog.COLORS[item.rank].to_html(false)
+	var svg="""
+	<defs>
+	  <radialGradient id="halo">
+	    <stop offset="0" stop-color="#fffadf"/>
+	    <stop offset=".58" stop-color="#%s" stop-opacity=".65"/>
+	    <stop offset="1" stop-color="#%s" stop-opacity="0"/>
+	  </radialGradient>
+	  <radialGradient id="shade">
+	    <stop offset="0" stop-color="#29132d" stop-opacity=".38"/>
+	    <stop offset="1" stop-color="#29132d" stop-opacity="0"/>
+	  </radialGradient>
+	</defs>
+	<circle cx="50" cy="50" r="52" fill="url(#halo)"/>
+	<ellipse cx="50" cy="90" rx="39" ry="9" fill="url(#shade)"/>
+	""" % [hue,hue]
+	if item.rank>=3:
+		svg+='<path d="M17 7L20 16L26 19L20 21L17 30L15 21L8 19L15 16Z" fill="#fffdf3" stroke="#%s" stroke-width="1.6"/>'%hue
+	if item.rank>=4:
+		svg+='<path d="M87 72L89 79L94 81L89 83L87 90L85 83L80 81L85 79Z" fill="#fffdf3" stroke="#%s" stroke-width="1.6"/>'%hue
+	var contour=""
+	for i in range(0,layers.size()-2,2):
+		contour+='<path d="%s"/>'%layers[i+1]
+	svg+='<g transform="translate(1 2.8)" fill="#381c39" stroke="#381c39" stroke-width="8" opacity=".34">'+contour+'</g>'
+	svg+='<g fill="#fffce8" stroke="#fffce8" stroke-width="8">'+contour+'</g>'
+	return svg
+
 static func texture(id:String) -> Texture2D:
 	if cache.has(id):return cache[id]
 	var layers=GLYPHS[id]
-	var svg='<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><g stroke="#'+INK+'" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round">'
+	var item=Catalog.info(id)
+	var relic=item.kind=="relic"
+	var view="-2 -2 104 104" if relic else "0 0 100 100"
+	var svg='<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="%s" stroke-linejoin="round" stroke-linecap="round">'%view
+	if relic:svg+=_backdrop(layers,item)
+	svg+='<g stroke="#'+INK+'" stroke-width="'+("4.1" if relic else "4.6")+'">'
 	for i in range(0,layers.size()-2,2):
-		svg+='<path fill="#%s" d="%s"/>'%[layers[i],layers[i+1]]
+		var fill="#"+layers[i]
+		if relic and layers[i]!=INK:
+			var paint=Color(fill)
+			var key="pigment"+str(i)
+			svg+='<defs><linearGradient id="%s" x2=".28" y2="1">'%key
+			svg+='<stop offset="0" stop-color="#%s"/>'%paint.lightened(.32).to_html(false)
+			svg+='<stop offset=".48" stop-color="%s"/>'%fill
+			svg+='<stop offset="1" stop-color="#%s"/></linearGradient></defs>'%paint.lerp(Color("#622349"),.28).to_html(false)
+			fill="url(#"+key+")"
+		svg+='<path fill="%s" d="%s"/>'%[fill,layers[i+1]]
 	svg+='</g><path fill="#481538" opacity=".33" d="%s"/><path fill="#fffdf3" opacity=".91" d="%s"/></svg>'%[layers[-2],layers[-1]]
 	var im=Image.new()
-	if im.load_svg_from_string(svg,2.4)!=OK:return null
+	if im.load_svg_from_string(svg,3.2 if relic else 2.4)!=OK:return null
+	im.fix_alpha_edges()
 	im.generate_mipmaps()
 	cache[id]=ImageTexture.create_from_image(im)
 	return cache[id]

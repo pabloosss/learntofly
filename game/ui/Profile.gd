@@ -109,7 +109,7 @@ func _player(u) -> void:
 	_chest(note, Vector2(24, 37), 0.81)
 	_row(u, note, "Skrzynki   %d" % u.s.chests, Rect2(129, 40, 211, 60), 38, "hand")
 	u.btn(note, "Skórki i relikty", Rect2(23, 127, 315, 63), u.go.bind("locker",0), 36, "box")
-	u.btn(note, "Moje skrzynki" if u.s.chests > 0 else "Kolekcje skrzynek", Rect2(23, 200, 315, 64), u.go.bind("locker",2), 34, "go" if u.s.chests > 0 else "text")
+	u.btn(note, "Moje skrzynki", Rect2(23, 200, 315, 64), u.go.bind("cargo"), 34, "go" if u.s.chests > 0 else "text")
 
 func _enchant(u, slot: int) -> void:
 	var p = _page(u, "Ulepszenia", "Katalog", "catalog", slot)

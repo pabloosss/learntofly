@@ -1,7 +1,7 @@
 extends RefCounted
 
-## Szyldy na przystani. Główna część każdego wiersza prowadzi do katalogu,
-## a niebieska zakładka do modułów założonego modelu.
+## W przystani każde stanowisko otwiera swoją gałąź drzewka.
+## Pełny wiersz ma jeden cel, również po kliknięciu licznika modułów.
 const UI=preload("res://ui/FarmUI.gd")
 const World=preload("res://world/World.gd")
 const Enemies=preload("res://enemies/Enemies.gd")
@@ -66,43 +66,33 @@ static func header(root,u)->Label:
 
 static func assembly(root,u):
 	var board=UI.panel(root,Rect2(15,107,345,584),DEEP,19,5,7)
-	UI.label(u,board,"Mój zestaw",Rect2(16,3,208,55),35,PAPER,"marker","left")
-	UI.label(u,board,"Moduły",Rect2(239,4,95,52),23,ICE)
+	UI.label(u,board,"Drzewko rozwoju",Rect2(15,4,311,55),38,UI.HONEY,"marker")
 	for i in 4:
 		var index=u.s.gear[i]
 		var gear=u.gear(i)
 		var data=Cards.page(u.s,i,index)
-		var y=166+107*i
-		var b=UI.button(u,root,Rect2(25,y,233,99),u.workshop._open_catalog.bind(u,i),"",28,PAPER)
+		var b=UI.button(u,root,Rect2(25,171+109*i,325,102),u.open_tree.bind(i,index),"",28,PAPER)
 		b.name="Part%d"%i
-		if gear.art=="none":u.pic(b,Names.ICON[i],Rect2(11,14,66,68))
-		else:u.gear_pic(b,gear,Rect2(9,15,78,59))
-		UI.label(u,b,root.PARTS[i]+"  •  "+Names.ROMAN[data.tier],Rect2(85,7,137,33),22,SEA,"body","left")
-		UI.label(u,b,u.workshop._name(u,gear),Rect2(85,36,136,35),25,INK,"body","left")
-		for n in 9:
-			var state=data.nodes[data.branches[floori(n/3.)][n%3]].state
-			var tone=Color("#2ba580") if state=="owned" else Color("#ffb32f") if state=="buy" else Color("#ccbca1")
-			UI.panel(b,Rect2(87+n*14+floori(n/3.)*4,76,11,8),tone,2,0,0)
-		root._hint(b,"Zmień   •   "+u.workshop._name(u,gear)+"   •   "+gear.info)
-		var lab=UI.button(u,root,Rect2(260,y,90,99),u.open_research.bind(i,index),"",29,SEA)
-		lab.name="Lab%d"%i
+		if gear.art=="none":u.pic(b,Names.ICON[i],Rect2(9,17,71,68))
+		else:u.gear_pic(b,gear,Rect2(9,19,75,63))
+		UI.label(u,b,root.PARTS[i]+"  •  "+Names.ROMAN[data.tier],Rect2(89,5,108,32),22,SEA,"body","left")
+		UI.label(u,b,"%s PN"%u.num(data.pn),Rect2(197,5,91,32),22,SEA,"body","right")
+		UI.label(u,b,u.workshop._name(u,gear),Rect2(88,31,202,37),27,INK,"body","left")
+		UI.label(u,b,"›",Rect2(289,15,28,66),50,SEA)
+		# Trzy odcinki odpowiadają trzem ścieżkom danego modelu.
+		var mounted=0
+		for row in data.branches.size():
+			var branch=data.branches[row]
+			for col in branch.size():
+				var state=data.nodes[branch[col]].state
+				var tone=Color("#238469") if state=="owned" else Color("#ffa823") if state=="buy" else Color("#cebea4")
+				if state=="owned":mounted+=1
+				UI.panel(b,Rect2(89+row*53+col*16,75,13,9),tone,2,0,0)
+		UI.label(u,b,"%d / %d"%[mounted,data.nodes.size()],Rect2(244,63,45,29),21,INK,"body","right")
 		_mark_research(root,u,i,data)
-		var mounted=data.nodes.filter(func(n):return n.state=="owned").size()
-		UI.label(u,lab,"%d/9"%mounted,Rect2(5,5,80,52),35,PAPER,"marker")
-		UI.label(u,lab,"%s PN"%u.num(data.pn),Rect2(7,51,76,38),22,ICE)
-	var tree=UI.button(u,root,Rect2(25,602,325,78),u.open_tree.bind(0,u.s.gear[0]),"",31,UI.HONEY)
-	tree.name="LabTree"
-	tree.draw.connect(func():
-		for y in [23,55]:
-			tree.draw_polyline(PackedVector2Array([Vector2(27,39),Vector2(45,39),Vector2(45,y),Vector2(62,y)]),INK,4.,true)
-			tree.draw_circle(Vector2(62,y),8,INK,true,-1,true)
-			tree.draw_circle(Vector2(62,y),4,PAPER,true,-1,true)
-		tree.draw_circle(Vector2(27,39),12,INK,true,-1,true)
-		tree.draw_circle(Vector2(27,39),8,SEA,true,-1,true)
-	)
-	UI.label(u,tree,"Drzewko badań",Rect2(73,1,246,43),32,INK,"marker")
-	UI.label(u,tree,"Wolne PN    "+u.num(u.s.lab.free),Rect2(73,39,246,32),23,DEEP)
-	root._hint(tree,"Pokaż wszystkie konstrukcje i wymagane badania")
+	UI.label(u,board,"Wolne PN",Rect2(17,499,162,43),29,ICE,"body","left")
+	UI.label(u,board,u.num(u.s.lab.free),Rect2(178,496,146,47),34,UI.HONEY,"marker","right")
+	UI.label(u,board,"Kliknij część, by otworzyć jej drzewko.",Rect2(15,540,315,31),23,PAPER)
 	_route(root,u)
 
 static func update_research(root,u):
@@ -110,13 +100,13 @@ static func update_research(root,u):
 		_mark_research(root,u,i,Cards.page(u.s,i,u.s.gear[i]))
 
 static func _mark_research(root,u,i:int,d:Dictionary):
-	var b:Button=root.get_node("Lab%d"%i)
+	var b:Button=root.get_node("Part%d"%i)
 	var plan=d.nodes.any(func(n):return n.state=="research" and n.cost<=d.free+d.pn)
 	var buy=d.nodes.any(func(n):return n.state=="buy" and n.price<=u.s.cash)
 	var border=MINT if plan or buy else UI.INK
-	b.add_theme_stylebox_override("normal",UI.plate(SEA,13,4,3,border))
-	var help_text="Możesz kupić moduł" if buy else "Stać Cię na badanie" if plan else "Sprawdź wymagania"
-	var hint=help_text+"   •   "+u.gear(i).name
+	b.add_theme_stylebox_override("normal",UI.plate(PAPER,13,4,3,border))
+	var status="Możesz zamontować moduł" if buy else "Możesz zbadać moduł" if plan else "Wybierz model lub sprawdź moduły"
+	var hint=Names.TAB[i]+"   •   "+status
 	if root._hints.has(b):root._hints[b]=hint
 	else:root._hint(b,hint)
 

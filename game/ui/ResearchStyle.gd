@@ -26,7 +26,7 @@ func title_of(item:Dictionary) -> String:
 	match item.id:
 		"none_boost":return "Mocowanie napędu"
 		"none_load":return "Zaczep ładunku"
-	return item.name
+	return u.workshop._name(u,item)
 
 func lab_name(i:int) -> String:
 	return title_of(parts[i])
@@ -101,6 +101,7 @@ static func lock(c,p:Vector2,col:Color):
 
 func button(root,box:Rect2,word:String,action:Callable,tint=SLATE,px=28) -> Button:
 	var b=area(root,box,action)
+	b.accessibility_name=word
 	var bright=tint in [GOLD,MINT,LIME]
 	b.draw.connect(func():
 		var fill:Color=tint.lightened(.13) if b.is_hovered() else tint
@@ -126,7 +127,7 @@ func setup(game,category:int,overview:bool):
 		back.draw_polyline(PackedVector2Array([Vector2(34,17),Vector2(16,33),Vector2(34,49)]),tint,5,true)
 		back.draw_line(Vector2(17,33),Vector2(52,33),tint,5,true)
 	)
-	text_line(back,"Warsztat" if overview else "Drzewko",Rect2(66,0,142,66),34,PAPER,"left","marker")
+	text_line(back,"Przystań" if overview else "Drzewko",Rect2(66,0,142,66),34,PAPER,"left","marker")
 	for i in 4:
 		var b=area(self,Rect2(244+i*209,0,207,96),u.open_tree.bind(i,u.s.gear[i] if slot!=i else u.study_index))
 		b.draw.connect(func():

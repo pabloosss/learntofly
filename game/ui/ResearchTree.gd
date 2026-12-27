@@ -25,7 +25,13 @@ func show_page(game,category:int):
 		tiers=maxi(tiers,entry.tier)
 		if entry.owned:total+=1
 	text_line(self,"Drzewko rozwoju",Rect2(37,111,355,65),50,PAPER,"left","marker")
-	text_line(self,"W garażu   %d / %d"%[total,parts.size()],Rect2(393,118,214,55),27,MUTED)
+	text_line(self,"Modele   %d / %d"%[total,parts.size()],Rect2(390,105,192,43),26,MINT,"center")
+	for i in parts.size():
+		var step=180./parts.size()
+		UI.panel(self,Rect2(395+step*i,152,step-2,7),MINT if i<total else EDGE,2,0,0)
+	if slot>=2 and u.s.gear[slot]!=0:
+		var action="Zdejmij dopalacz" if slot==2 else "Zdejmij gadżet"
+		button(self,Rect2(611,116,227,54),action,u.equip.bind(slot,0),SLATE,25)
 	active=u.study_index
 	_board()
 
@@ -78,9 +84,9 @@ func _board():
 		if first>1:button(board,Rect2(1089,116,64,54),"<",_shift.bind(-1))
 		if first+cols<=tiers:button(board,Rect2(1291,116,64,54),">",_shift.bind(1))
 		text_line(board,ROMAN[first]+" – "+ROMAN[first+cols-1],Rect2(1157,116,129,54),28,GOLD,"center")
-		text_line(board,"Przewijaj kółkiem myszy",Rect2(690,117,379,53),24,MUTED,"right")
+		text_line(board,"Przewijaj kółkiem myszy",Rect2(850,117,217,53),24,MUTED,"right")
 	else:
-		text_line(board,"Wybierz model, żeby zobaczyć jego %d modułów"%data[0].nodes.size(),Rect2(672,117,674,53),26,MUTED,"right")
+		text_line(board,"Wybierz model, by go założyć lub rozwinąć.",Rect2(851,117,495,53),26,MUTED,"right")
 	for col in cols:
 		var left=24+col*step
 		var number=col+first
@@ -136,6 +142,9 @@ func _face(b,i:int):
 	plate(b,Rect2(0,0,w,h),tint,edge,4 if active==i else 2)
 	if h>=130:b.draw_rect(Rect2(2,h-36,w-4,2),Color("#06121a77"))
 	var side=h<130 and w>=162
+	if i==u.s.gear[slot] and not side:
+		# Wyróżnik pozostaje na założonej części podczas podglądu innej gałęzi.
+		b.draw_colored_polygon(PackedVector2Array([Vector2(4,17),Vector2(17,4),Vector2(31,4),Vector2(4,31)]),MINT)
 	if d.owned:check(b,Vector2(9 if side else w-9,7),12)
 	elif d.part.state=="blocked":lock(b,Vector2(13 if side else w-13,13),MUTED)
 
@@ -186,7 +195,7 @@ func _card(i:int):
 		if not compact:text_line(b,info,Rect2(6,h-35,w-12,32),22,color,"center")
 	for k in lines.size():
 		text_line(b,lines[k],Rect2(5+art_width,offset+line_h*k,name_width,line_h+1),px,PAPER,"center")
-	b.tooltip_text=word+"   •   "+info
+	b.tooltip_text=word+"   •   "+info+"\n"+parts[i].desc
 
 func _focus(i:int,rebuild=false):
 	if active==i and not rebuild:return
@@ -222,4 +231,9 @@ func _focus(i:int,rebuild=false):
 		hint="Kup konstrukcję za "+u.money(d.part.price)
 	text_line(footer,heading,Rect2(725,15,497,49),27,MUTED)
 	text_line(footer,hint,Rect2(725,64,497,60),32,GOLD)
-	button(footer,Rect2(1263,27,293,85),"Moduły",u.open_research.bind(slot,i),GOLD,41)
+	var caption="Moduły"
+	if d.part.state=="blocked":caption="Wymagania"
+	elif d.part.state=="research":caption="Badanie modelu"
+	elif d.part.state=="buy":caption="Zakup modelu"
+	elif i!=u.s.gear[slot]:caption="Zmień model"
+	button(footer,Rect2(1263,27,293,85),caption,u.open_research.bind(slot,i),GOLD,38)

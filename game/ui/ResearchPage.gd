@@ -17,6 +17,8 @@ const ROW_Y=152.
 const STEP=206.
 const START_X=326.
 const CARD_H=151.
+# Ulepszenie poziomu nie zajmuje miejsca w dziewięciu bitach modułów.
+const LEVEL=-3
 var following={}
 var graph:Control
 var span=0.
@@ -39,9 +41,10 @@ func show_page(game,category:int):
 		_branch(row)
 		if following.has(row):_successor(row,following[row])
 	var node=u.study_node
+	if node==LEVEL and not _can_level():node=-1
 	if node==-2:
 		node=-1
-		if d.owned:
+		if d.owned and u.s.gear[slot]==index:
 			for branch in d.branches:
 				for n in branch:
 					if d.nodes[n].state in ["research","buy"]:
@@ -98,7 +101,7 @@ func _routes():
 			wire(graph,[Vector2(next-34.,y),Vector2(next-2,y)],GOLD,4.)
 
 func _tile(b,n:int):
-	var selected=chosen==n
+	var selected=chosen==n or (n==-1 and chosen==LEVEL)
 	var part=d.part if n<0 else d.nodes[n]
 	var owned=part.state=="owned"
 	var blocked=part.state=="blocked"
@@ -129,6 +132,7 @@ func _body_card():
 	b.draw.connect(_tile.bind(b,-1))
 	text_line(b,lab_name(index),Rect2(10,18,232,51),37,PAPER,"center","marker")
 	model=picture(b,item,Rect2(9,74,234,141))
+	b.tooltip_text=item.desc
 	var status=_status(d.part,"Założone" if u.s.gear[slot]==index else "W garażu")
 	text_line(b,status[0],Rect2(8,216,236,48),30,status[1],"center")
 	text_line(b,"Własne PN    "+u.num(d.pn),Rect2(8,265,236,39),26,SKY,"center")
@@ -136,7 +140,15 @@ func _body_card():
 	text_line(b,"Moduły    %d / %d"%[mounted,d.nodes.size()],Rect2(8,305,236,39),26,MUTED,"center")
 	if d.parent>=0:
 		button(self,Rect2(26,590,252,54),"‹   "+lab_name(d.parent),u.open_research.bind(slot,d.parent,d.required),SLATE,26)
-	button(self,Rect2(26,660,252,54),"Katalog",u.return_catalog.bind(slot,index),SLATE,25)
+	if _can_level():
+		button(self,Rect2(26,658,252,59),"Ulepsz sprzęt  ›",_select.bind(LEVEL),MINT,30)
+	elif u.s.gear[slot]!=index:
+		button(self,Rect2(26,658,252,59),"Założony model",u.open_research.bind(slot,u.s.gear[slot]),SLATE,27)
+	else:
+		button(self,Rect2(26,658,252,59),"Przystań",u.go.bind("work"),SLATE,27)
+
+func _can_level()->bool:
+	return d.owned and u.s.gear[slot]==index and not u.meta.empty_slot(item) and u.duo==0
 
 func _module(n:int,box:Rect2):
 	var part=d.nodes[n]
@@ -153,6 +165,7 @@ func _module(n:int,box:Rect2):
 func _successor(row:int,i:int):
 	var next=data[i]
 	var b=area(self,Rect2(950,ROW_Y+STEP*row,200,CARD_H),u.open_research.bind(slot,i))
+	b.tooltip_text=parts[i].desc
 	b.draw.connect(func():
 		plate(b,Rect2(Vector2(0,4),b.size),INK,INK)
 		var edge=MINT if next.owned else (EDGE if next.part.state=="blocked" else SKY)
@@ -179,8 +192,42 @@ func _select(n:int):
 	if item.art!="none":
 		model.mounts[item.id]=with_part
 		model.queue_redraw()
-	_stats(with_part)
-	_footer(n)
+	if n==LEVEL:
+		_level_panel()
+	else:
+		_stats(with_part)
+		_footer(n)
+
+func _level_panel():
+	var rank=int(u.s.ench.get(item.id,0))
+	var cost=u.meta.enchantment_cost(rank)
+	var price=u.money(cost)+("   +   1 serce" if rank>=10 else "")
+	var stat=u.meta.NAMES[u.meta.attribute(slot,item)]
+	var p=_layer(panel,Rect2(1179,126,390,588))
+	p.draw.connect(func():
+		plate(p,Rect2(0,0,390,588),Color("#102b37"),MINT)
+		for y in [88,310]:p.draw_line(Vector2(15,y),Vector2(375,y),EDGE,2)
+	)
+	text_line(p,"Poziom sprzętu",Rect2(18,9,355,70),42,GOLD,"left","marker")
+	text_line(p,stat,Rect2(18,110,354,51),31,PAPER)
+	for j in 2:
+		var gain=String.num(u.meta.enchantment(rank+j)*100.,2).replace(".",",")
+		text_line(p,"Poziom  +%d"%(rank+j),Rect2(19,174+j*60,180,51),28,MUTED if j==0 else MINT)
+		text_line(p,"+"+gain+"%",Rect2(206,174+j*60,164,51),36,PAPER if j==0 else MINT,"right","marker")
+	text_line(p,"Serca morsa     ×%d"%u.s.hearts,Rect2(18,325,351,61),31,PAPER)
+	text_line(p,"Od +11 każdy poziom kosztuje",Rect2(18,391,353,43),26,MUTED)
+	text_line(p,"dodatkowo jedno serce.",Rect2(18,431,353,43),26,MUTED)
+	button(p,Rect2(22,496,346,66),"Wybierz bossa  ›",u.go.bind("bosses"),SLATE,29)
+	var missing=maxi(0,cost-u.s.cash)
+	var heart_missing=rank>=10 and u.s.hearts<1
+	var label="Ulepsz na +%d"%(rank+1)
+	if missing:label="Brakuje "+u.money(missing)
+	elif heart_missing:label="Brakuje serca"
+	text_line(panel,lab_name(index),Rect2(41,759,439,59),45,PAPER,"left","marker")
+	text_line(panel,"Poziom  +%d   →   +%d"%[rank,rank+1],Rect2(42,818,438,58),32,MINT)
+	text_line(panel,"Koszt     "+price,Rect2(503,768,643,53),32,GOLD)
+	text_line(panel,"Ulepszenie zostaje na tym modelu.",Rect2(503,821,643,48),27,MUTED)
+	button(panel,Rect2(1179,776,389,86),label,u.meta.improve.bind(u,slot),SLATE if missing or heart_missing else GOLD,40)
 
 func _signed(v:int) -> String:
 	return ("+" if v>0 else "")+str(v)+"%"

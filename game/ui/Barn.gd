@@ -294,4 +294,4 @@ func refresh_crate(u):
 		var tick=UI.panel(crate,Rect2(13+(bw+5)*i,y,bw,12),Color("#301b2c"),4,0,0)
 		_segments.append(UI.panel(tick,Rect2(0,0,bw,12),Color("#81ebbd") if i<d.taken else UI.HONEY,4,0,0))
 	_update_clock(d)
-	_hint(crate,"Skrzynki i historia otwarć   •   Dziś %d z 5 za czas gry"%d.taken)
+	_hint(crate,"Skrzynki, relikty i ekwipunek   •   Dziś %d z 5 za czas gry"%d.taken)

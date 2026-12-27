@@ -80,6 +80,9 @@ var trade_instance = ""
 var remote_box = ""
 var outcome = {}
 var cargo_choice = ""
+var locker_focus = ""
+var locker_swap = false
+var locker_views = {}
 
 func initial() -> Dictionary:
 	var data = SaveSlots.initial()
@@ -191,6 +194,9 @@ func _load_slot(index:int) -> bool:
 		return false
 	drops.checkpoint=0
 	cargo_choice=""
+	locker_focus=""
+	locker_swap=false
+	locker_views.clear()
 	pilot_day=""
 	hub_tab=0
 	result={}
@@ -281,10 +287,6 @@ func open_research(slot: int,index: int,node: int=-2) -> void:
 	study_index=index
 	go("research",slot)
 
-func return_catalog(slot: int,index: int) -> void:
-	last_page=workshop.page_for(kit[slot],slot,index)
-	go("catalog",slot)
-
 func study_action(slot: int,index: int,n: int) -> void:
 	if page!="research" or s.act!=2 or arg_now!=slot or index!=study_index:return
 	var before = s.duplicate(true)
@@ -318,7 +320,8 @@ func equip(slot: int, index: int) -> void:
 	if not _commit_change(before):return
 	if purchase==Equipment.Purchase.BOUGHT:sound("buy")
 	if before.gear[slot]!=s.gear[slot]:pending_pose="equip%d"%slot
-	go("catalog", slot)
+	if s.act==2:open_tree(slot,index)
+	else:go("catalog", slot)
 
 func start():
 	go("flight" if s.skip and not duo else "ready")
@@ -404,8 +407,9 @@ func simulate_order(order:Dictionary):
 	if not _store_loot(previous):return
 	sound("buy")
 	shopping=false
-	_navigate("offer",0)
-	note("Dodano do szafki  •  %s ×%d  •  Zapłacono 0,00 zł"%[Loot.info(offered).name,order.count])
+	cargo_choice=offered
+	go("cargo")
+	note("Dodano do ekwipunku  •  %s ×%d  •  Zapłacono 0,00 zł"%[Loot.info(offered).name,order.count])
 
 func unseal(id:String):
 	if page!="offer" or shopping or id!=offered:return
@@ -413,6 +417,14 @@ func unseal(id:String):
 		if platform.inventory().get(remote_box,{}).get("def")==id:platform.request("open",remote_box)
 		hub_back()
 		return
+	_roll_local(id)
+
+func open_owned(id:String):
+	if page!="cargo" or id!=cargo_choice:return
+	_roll_local(id)
+
+func _roll_local(id:String):
+	if id not in Loot.items(2) or Loot.count(s,id)<1:return
 	var previous=s.duplicate(true)
 	var prize=Loot.unseal(s,id)
 	if prize.is_empty():return
@@ -433,7 +445,14 @@ func melt(picks:Dictionary):
 
 func repeat_box():
 	if page!="prize" or outcome.source=="forge" or Loot.count(s,outcome.source)<1:return
-	offer(outcome.source,false,offer_set)
+	_roll_local(outcome.source)
+
+func locate_item(id:String,swap:bool=false):
+	var kind=Loot.info(id).get("kind","")
+	if kind not in ["skin","relic"]:return
+	locker_focus=id
+	locker_swap=swap
+	go("locker",1 if kind=="skin" else 0)
 
 func wear_prize(id:String) -> bool:
 	if page!="prize" or id not in outcome.prizes or Loot.equipped(s,id):return false

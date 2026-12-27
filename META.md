@@ -66,7 +66,7 @@ Przy pierwszym wczytaniu dawnego Aktu II wspólny warsztat trafia na farmę. Rek
 
 ### Badania w przystani
 
-Wybierz **Drzewko badań**, żeby otworzyć [drzewko konstrukcji](game/ui/ResearchTree.gd). Każda kolumna odpowiada jednemu tierowi. Strzałki prowadzą od wymaganego modelu do jego następców. Po kliknięciu modelu otworzy się [widok modułów](game/ui/ResearchPage.gd). Kliknij część, by porównać premie tej konstrukcji przed montażem i po nim. Tabela pomija premie z bazy i innych części zestawu. Kliknij kartę konstrukcji po lewej, żeby wrócić do jej aktualnych parametrów, zbadać model, kupić go lub założyć.
+W przystani kliknij wiersz sprzętu w sekcji **Drzewko rozwoju**, żeby otworzyć [drzewko konstrukcji](game/ui/ResearchTree.gd). Każda kolumna odpowiada jednemu tierowi. Strzałki prowadzą od wymaganego modelu do jego następców. Po kliknięciu modelu otworzy się [widok modułów](game/ui/ResearchPage.gd). Kliknij część, by porównać premie tej konstrukcji przed montażem i po nim. Tabela pomija premie z bazy i innych części zestawu. Kliknij kartę konstrukcji po lewej, żeby wrócić do jej aktualnych parametrów, zbadać model, kupić go lub założyć.
 
 Pierwszy lot wykonasz na desce surfingowej z liściem palmowym. Syfon kokosowy i sieć muszelek znajdziesz w dwóch pozostałych kategoriach. Startowe mocowanie napędu i pusty hak również zdobywają PN. Jeśli model jest dostępny w obu aktach, w przystani kosztuje 130% ceny z farmy po zaokrągleniu do 5 $. Rozbieg, rampa i bak kosztują o 40% więcej. Dystans daje 0,32 $ za metr oraz dodatkowe 0,06 $ za każdy metr powyżej kilometra, przed premiami i zaokrągleniem.
 
@@ -77,7 +77,7 @@ Pierwszy lot wykonasz na desce surfingowej z liściem palmowym. Syfon kokosowy i
 
 ### Nowe gadżety w Akcie II
 
-| Zakładka | Gadżet | Działanie przed montażem modułów |
+| Rodzaj | Gadżet | Działanie przed montażem modułów |
 |---|---|---|
 | Lot | Stateczniki | Opór −18% |
 | Lot | Balon termiczny | Nośność +30%, prędkość −8% |
@@ -137,7 +137,7 @@ Wybierz jednego morsa w Ekspedycjach. Pokonanie go kończy lot i daje jedno serc
 
 ### Ulepszanie wyposażenia
 
-W Akcie II otwórz katalog i wybierz ulepszenie założonego przedmiotu. Poziom jest zapisywany osobno dla każdego modelu i zostaje zachowany po jego odłożeniu. Pusty hak i brak napędu nie podlegają ulepszeniu.
+W Akcie II otwórz drzewko odpowiedniej części, kliknij założony model i wybierz **Ulepsz sprzęt**. Poziom jest zapisywany osobno dla każdego modelu i zostaje zachowany po jego odłożeniu. Pusty hak i brak napędu nie podlegają ulepszeniu.
 
 | Rodzaj sprzętu | Wzmacniana cecha |
 | --- | --- |

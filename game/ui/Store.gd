@@ -1,5 +1,7 @@
 extends Control
 
+const Bar=preload("res://ui/KitBar.gd")
+const Guide=preload("res://ui/RelicGuide.gd")
 const UI=preload("res://ui/FarmUI.gd")
 const Art=preload("res://ui/TreasureArt.gd")
 const Loot=preload("res://progression/Loot.gd")
@@ -20,6 +22,9 @@ var price_panel
 var locked=false
 
 func _draw():
+	if u.page=="shop":
+		Bar.background(self)
+		return
 	draw_rect(Rect2(0,0,1600,900),Color("#30152adf"))
 	draw_rect(Rect2(0,0,1600,101),DARK)
 	draw_rect(Rect2(0,95,1600,6),UI.INK)
@@ -27,18 +32,21 @@ func _draw():
 func setup(game,section:int):
 	u=game
 	set_process(u.page=="shop")
-	UI.button(u,self,Rect2(31,15,162,63),u.hub_back,"Wróć",34)
-	var title="Sklep ze skrzynkami" if u.page=="shop" else "Rynek Steam"
+	if u.page=="shop":
+		Bar.header(u,self,6)
+		_shop()
+		return
+	UI.button(u,self,Rect2(20,15,218,63),u.hub_back,"‹  "+u.router.return_name(u),30)
+	var title="Rynek Steam"
 	if u.page=="offer":
 		current=u.offered
 		title=Loot.info(current).name
-	UI.label(u,self,title,Rect2(220,0,708,93),54,UI.HONEY,"marker","left")
+	UI.label(u,self,title,Rect2(264,0,660,93),54,UI.HONEY,"marker","left")
 	if u.page=="market":
 		_market()
 		return
-	UI.label(u,self,"Symulacja zakupów  •  Bez opłat" if u.page=="shop" or u.shopping else ("Steam • Bez kluczy" if u.remote_box else "Skrzynki lokalne  •  Bez kluczy"),Rect2(934,11,626,73),32,MINT,"body","right")
-	if u.page=="shop":_shop()
-	else:_odds()
+	UI.label(u,self,"Symulacja zakupów  •  Bez opłat" if u.shopping else ("Steam • Bez kluczy" if u.remote_box else "Skrzynki lokalne  •  Bez kluczy"),Rect2(934,11,626,73),32,MINT,"body","right")
+	_odds()
 
 func _price(cents:int) -> String:
 	return ("%d,%02d zł"%[floori(cents/100.0),cents%100])
@@ -83,7 +91,9 @@ func _shop():
 	else:
 		UI.label(u,ribbon,"Każda skrzynka daje jeden relikt i 1% szansy na dodatkowy strój.",Rect2(23,9,1020,51),31,UI.HONEY)
 		UI.label(u,ribbon,"Skrzynki sezonowe pojawiają się w trakcie wydarzeń.",Rect2(23,62,1020,45),27,UI.LIGHT)
-	UI.button(u,self,Rect2(1135,756,426,93),u.go.bind("cargo"),"Moje skrzynki   ×%d"%u.s.chests,37,UI.HONEY)
+	var notice=UI.panel(self,Rect2(1123,744,438,120),Bar.INK,17,4,4)
+	UI.label(u,notice,"Sklep testowy",Rect2(14,8,410,58),38,UI.HONEY,"marker")
+	UI.label(u,notice,"Wszystkie zakupy są bezpłatne",Rect2(14,62,410,45),27,MINT)
 
 func _card(i:int):
 	var id=Loot.STANDARD[i]
@@ -142,7 +152,7 @@ func _odds():
 	if current in Loot.STANDARD:label="Za czas gry   •   %d%%"%Daily.DROP[Loot.STANDARD.find(current)]
 	elif current==Loot.SEASON:label="Nagroda za wydarzenie"
 	UI.label(u,p,label,Rect2(20,227,471,53),29,TEAL)
-	UI.label(u,p,("Steam   ×%d" if remote else "W szafce   ×%d")%n,Rect2(23,281,465,52),36,UI.INK,"marker")
+	UI.label(u,p,("Steam   ×%d" if remote else "Masz   ×%d")%n,Rect2(23,281,465,52),36,UI.INK,"marker")
 	if u.shopping:
 		price_panel=p
 		_packs()
@@ -155,7 +165,7 @@ func _odds():
 			lines=["Obejrzyj możliwe nagrody","i sprawdź szanse na każdą z nich."]
 		for j in lines.size():
 			UI.label(u,p,lines[j],Rect2(27,397-21*(lines.size()-1)+42*j,457,41),27,TEAL)
-		if n>0:UI.button(u,p,Rect2(39,501,433,81),u.unseal.bind(current),"Otwórz",43,MINT)
+		if n>0:UI.button(u,p,Rect2(39,501,433,81),u.unseal.bind(current),"Otwórz 1 skrzynkę",37,MINT)
 		else:UI.label(u,p,"Brak skrzynki w tym zapisie",Rect2(28,509,455,60),30,WOOD)
 		if not remote:
 			if current in Loot.STANDARD:UI.button(u,p,Rect2(39,610,433,75),u.offer.bind(current,true),"Zobacz pakiety",33,UI.HONEY)
@@ -172,9 +182,11 @@ func _items(index:int):
 	var items=Loot.pool(current).slice(index*10,index*10+10)
 	contents=UI.panel(self,Rect2(31,122,1001,740),UI.PAPER,21,6,6)
 	if sets.size()>1:
-		UI.button(u,contents,Rect2(23,16,92,55),_items.bind(index-1),"‹",39,UI.HONEY)
-		UI.button(u,contents,Rect2(886,16,92,55),_items.bind(index+1),"›",39,UI.HONEY)
-	UI.label(u,contents,"Zestaw %d / %d    •    %s"%[index+1,sets.size(),Loot.THEME[sets[index]]],Rect2(131,9,738,64),36,UI.INK,"marker")
+		for k in sets.size():
+			var selected=k==index
+			UI.button(u,contents,Rect2(15+139*k,12,134,59),_items.bind(k),Loot.THEME[sets[k]],25,UI.HONEY if selected else Bar.BLUE,Bar.INK if selected else Bar.PAPER)
+	else:
+		UI.label(u,contents,Loot.THEME[sets[0]],Rect2(131,9,738,64),36,UI.INK,"marker")
 	UI.label(u,contents,"Jeden relikt   •   100%",Rect2(25,75,485,53),31,TEAL,"marker","left")
 	UI.label(u,contents,"Dodatkowy strój   •   1%",Rect2(520,75,459,53),31,TEAL,"marker","left")
 	for i in items.size():
@@ -190,8 +202,11 @@ func _items(index:int):
 			row.mouse_filter=Control.MOUSE_FILTER_STOP
 			row.tooltip_text="Dokładna szansa na ten przedmiot   "+Loot.odds(current,i)+" ÷ "+str(sets.size())
 		UI.label(u,row,chance,Rect2(312,5,138,39),25,TEAL,"body","right")
-		var desc=item.desc if i<6 else ("Masz   ×%d"%Loot.count(u.s,id) if Loot.count(u.s,id) else "Brak w szafie")
+		var desc=Guide.headline(item) if i<6 else ("Masz   ×%d"%Loot.count(u.s,id) if Loot.count(u.s,id) else "Brak w szafie")
 		UI.label(u,row,Loot.RARITY[item.rank]+"   •   "+desc,Rect2(93,45,359,33),23,WOOD,"body","left")
+		if i<6:
+			row.mouse_filter=Control.MOUSE_FILTER_STOP
+			row.tooltip_text=Guide.detail(item)+("\n"+row.tooltip_text if row.tooltip_text else "")
 	UI.label(u,contents,"Bez dodatkowego stroju    99,00%",Rect2(521,537,449,51),29,TEAL)
 	var tips=["Strój losujesz osobno.","Możesz trafić na duplikat."]
 	if sets.size()>1:

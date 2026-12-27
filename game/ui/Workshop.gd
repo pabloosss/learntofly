@@ -197,6 +197,9 @@ func page_for(items:Array,slot:int,index:int)->int:
 	return sheets.find_custom(func(sheet):return index in sheet.rows)
 
 func _open_catalog(u, slot: int) -> void:
+	if u.s.act==2:
+		u.open_tree(slot,u.s.gear[slot])
+		return
 	_turn_page(u,slot,page_for(u.kit[slot],slot,u.s.gear[slot]))
 
 func _turn_page(u, slot: int, page: int) -> void:
@@ -256,13 +259,6 @@ func _catalog(u, slot: int) -> void:
 	var info = _row(u, book, worn.info, Rect2(32, 443, 447, 42), 30, "body", TEAL, "center")
 	var desc = u.txt(book, worn.desc, Rect2(34, 490, 443, 75), 29, "thin", BLUE, "center")
 	_description(desc,worn.desc,29,75)
-	var upgrade = null
-	if u.s.act == 2:
-		u.btn(book,"Moduły",Rect2(40,564,209,53),u.open_research.bind(slot,u.s.gear[slot]),34,"active")
-		if worn.art!="none":
-			upgrade = u.btn(book, "Ulepsz sprzęt", Rect2(260,565,207,52), u.go.bind("enchant", slot), 31,"buy")
-		else:
-			_row(u,book,"Wolne PN  %s"%u.num(u.s.lab.free),Rect2(258,565,210,52),27,"body",TEAL,"center")
 	# Tylko podgląd. Zakup i zakładanie nadal wymagają kliknięcia.
 	var preview = func(part):
 		if not is_instance_valid(photo):return
@@ -271,7 +267,6 @@ func _catalog(u, slot: int) -> void:
 			helper.react("inspect4" if part.get("type","")=="wirnik" else "inspect%d"%slot)
 		var equipped = part.id == worn.id
 		stamp.text = "Założone" if equipped else "Podgląd"
-		if is_instance_valid(upgrade):upgrade.visible = equipped
 		_fit(title, _name(u, part), 43, 449)
 		_fit(info, part.info, 30, 447)
 		_description(desc,part.desc,29,75)
@@ -311,11 +306,6 @@ func _catalog_item(u, book, slot: int, index: int, y: int, height: int) -> Butto
 		status="Odblokuj w sklepie bonusowym"
 		color=RED
 	var action=u.go.bind("bonus",9) if locked else u.equip.bind(slot,index)
-	if u.s.act==2 and not locked and not u.Polar.available(u.s,item):
-		action=u.open_research.bind(slot,index)
-		var offer = u.research.offer(u.s,slot,index)
-		status="Zbadaj  •  %d PN"%offer.cost if offer.state=="research" else "Zobacz wymagania  ›"
-		color=BLUE
 	var b = u.btn(book, "", Rect2(529, y, 476, height), action)
 	if worn:
 		var tick=Node2D.new()
