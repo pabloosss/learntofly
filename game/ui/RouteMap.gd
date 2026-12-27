@@ -76,21 +76,19 @@ func _marks(choose: Callable) -> void:
 		line.draw_line(a,b,UI.INK,14,true)
 		line.draw_dashed_line(a,b,UI.PAPER,5,11,true,true)
 		if _progress().x>a.x:line.draw_line(a,Vector2(_progress().x,y),UI.HONEY,8,true)
-		if polar:
-			for i in points.size():
+		for i in range(0 if polar else points.size()-1,points.size()):
+			if polar or i:
 				line.draw_circle(points[i],41,UI.INK,true,-1,true)
-				line.draw_circle(points[i],37,UI.HONEY if measured>=meters[i] else UI.PAPER,true,-1,true)
+				line.draw_circle(points[i],37,UI.HONEY if (measured>=meters[i] if polar else u.s.oasis_done) else UI.PAPER,true,-1,true)
 				line.draw_set_transform(points[i],0.,Vector2.ONE*1.09)
-				stamp(line,STAMPS[i])
+				stamp(line,STAMPS[i if polar else 0])
 				line.draw_set_transform(Vector2.ZERO)
 	)
 	for i in points.size():
 		var last = i==points.size()-1
 		if not polar:
 			if i==0:continue
-			if last:
-				u.pic(self,"flag",Rect2(points[i].x-36,70,72,92))
-			else:_foe(i-1,choose)
+			if not last:_foe(i-1,choose)
 		var known = polar or last or Route.known(u.s,i-1)
 		var done = measured>=meters[i] if polar else (u.s.oasis_done if last else i-1<u.s.cleared)
 		var x = points[i].x-(108 if polar else 78)

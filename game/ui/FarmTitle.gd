@@ -9,8 +9,7 @@ const TITLE = preload("res://ui/farm/Logo.svg")
 const MECHANIC = preload("res://ui/farm/Mechanic.svg")
 const PARTS = preload("res://ui/farm/Moving.svg")
 const SIGNS = [
-	["Kontynuuj","continue",-1.6],["Nowa gra","new",-.6],["Zapisy","saves",-.25],
-	["Kurnik","hub",1.2],["Multiplayer","team",.55],["Ustawienia","settings",-.5],["Wyjście","quit",.85]
+	["Graj dalej","continue",-1.6],["Zapisy","saves",-.4],["Ekipa","team",.9],["Ustawienia","settings",-.6],["Wyjście","quit",.85]
 ]
 const AXLE = Vector2(850,544)
 const HINGE = Vector2(830,316)
@@ -179,50 +178,43 @@ func _mechanic():
 	)
 
 func _signs(u,has_save:bool):
-	var top=230
+	var top=246
 	for i in SIGNS.size():
 		var entry=SIGNS[i]
 		if entry[1]=="quit" and OS.has_feature("web"):continue
-		var featured=i==(0 if has_save else 1)
-		var vacant=not has_save and i==0
-		var w=287 if featured else 259
-		var h=60 if featured else 49
+		var featured=i==0
+		var w=300 if featured else 264
+		var h=74 if featured else 56
 		var button=UI.button(u,scene,Rect2(207-w*.5,top,w,h),u._title_action.bind(entry[1]),"",32,Color.TRANSPARENT)
+		button.name="Sign_"+entry[1]
 		button.rotation_degrees=entry[2]
-		if vacant:
-			button.disabled=true
-			button.mouse_default_cursor_shape=Control.CURSOR_ARROW
-			button.add_theme_stylebox_override("disabled",StyleBoxEmpty.new())
+		if featured:button.set_meta("nav_start",true)
 		var sign=Node2D.new()
 		button.add_child(sign)
 		sign.draw.connect(_paint.bind(sign,button,featured))
-		button.mouse_entered.connect(sign.queue_redraw)
-		button.mouse_exited.connect(sign.queue_redraw)
-		if not vacant:
-			button.mouse_entered.connect(func():pointed=button)
-			button.mouse_exited.connect(func():
-				if pointed==button:pointed=null
-			)
+		button.mouse_entered.connect(func():
+			pointed=button
+			sign.queue_redraw()
+		)
+		button.mouse_exited.connect(func():
+			if pointed==button:pointed=null
+			sign.queue_redraw()
+		)
 		button.button_down.connect(sign.queue_redraw)
 		button.button_up.connect(sign.queue_redraw)
-		var ink=UI.LIGHT if featured else (Color("#785445") if vacant else UI.INK)
-		if entry[1]=="hub":
-			button.tooltip_text="Ekwipunek, sklep, osiągnięcia i znajomi"
-			sign.draw.connect(func():
-				sign.draw_circle(Vector2(24,22),11,UI.INK,true,-1,true)
-				sign.draw_circle(Vector2(24,22),7,Color("#5de5b5"),true,-1,true)
-			)
-		var caption=UI.label(u,sign,entry[0],Rect2(18,-3,w-39,h),45 if featured else 38,ink)
+		var ink=UI.LIGHT if featured else UI.INK
+		var word="Nowa gra" if featured and not has_save else entry[0]
+		button.accessibility_name=word
+		var caption=UI.label(u,sign,word,Rect2(18,-3,w-39,h),50 if featured else 40,ink)
 		caption.add_theme_color_override("font_outline_color",ink)
 		caption.add_theme_constant_override("outline_size",2)
-		top+=h+4
+		top+=h+7
 
 func _paint(c,b,featured:bool):
 	var w=b.size.x
 	var h=b.size.y
-	var hot=not b.disabled and b.is_hovered()
+	var hot=b.is_hovered() or pointed==b
 	var face=Color("#ff3434" if featured else "#ffcf74")
-	if b.disabled:face=Color("#c79565")
 	if hot:face=face.lightened(.14)
 	var points=PackedVector2Array([Vector2(0,13),Vector2(16,3),Vector2(w*.54,1),Vector2(w-30,2),Vector2(w-19,5),Vector2(w,h*.5),Vector2(w-21,h-4),Vector2(w-31,h),Vector2(15,h-1),Vector2(2,h-7),Vector2(8,h*.53)])
 	c.draw_set_transform(Vector2(2,5))

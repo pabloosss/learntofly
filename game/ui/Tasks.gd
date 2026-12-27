@@ -77,7 +77,7 @@ func _jobs() -> void:
 	heading(side,"Najbliższy lot",Vector2(22,10),340)
 	var foe = "Bez polowania" if u.s.boss_id<0 else Enemies.BOSSES[u.s.boss_id].name
 	var job = "Brak kontraktu" if u.s.contract<0 else Meta.JOBS[u.s.contract].name
-	for row in [[66,"Zadania dnia",str(u.meta.completed(u.s))+" / 3"],[126,"Kontrakt",job],[210,"Polowanie",foe]]:
+	for row in [[66,"Zadania dnia",str(u.meta.completed(u.s))+" / 3"],[142,"Kontrakt",job],[218,"Polowanie",foe]]:
 		UI.label(u,side,row[1],Rect2(22,row[0],344,32),23,UI.TEAL,"body","left")
 		UI.label(u,side,row[2],Rect2(22,row[0]+27,344,40),28,UI.INK,"body","left")
 

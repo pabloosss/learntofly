@@ -44,15 +44,21 @@ func setup(game, category: int) -> void:
 	_board()
 	active = u.study_index
 	if tiers*COLUMN>1560:
-		_side(Rect2(1532,430,46,72),"›",1)
-		_side(Rect2(22,430,46,72),"‹",-1)
+		var arrows = [_side(Rect2(22,430,46,72),"‹",-1),_side(Rect2(1532,430,46,72),"›",1)]
+		var bar = list.get_h_scroll_bar()
+		var update = func():
+			arrows[0].visible = bar.value>8
+			arrows[1].visible = bar.value<bar.max_value-bar.page-8
+		bar.value_changed.connect(func(_v):update.call())
+		bar.changed.connect(update)
 	_select(active)
 	_centre.call_deferred()
 	u.shell.hints([["move","model"],["accept","zbadaj / kup / załóż"],["alt","modyfikacje"],["sub","kategoria"],["back","warsztat"],["fly","leć"]])
 
-func _side(box: Rect2, word: String, n: int) -> void:
+func _side(box: Rect2, word: String, n: int) -> Button:
 	var b = UI.button(u,self,box,func():list.scroll_horizontal += int(n*step*3),word,40,UI.PAPER)
 	b.set_meta("nav_skip",true)
+	return b
 
 func _wheel(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:

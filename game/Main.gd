@@ -138,6 +138,11 @@ func _last_slot() -> int:
 			best = i
 	return best
 
+func _free_slot() -> int:
+	for i in SaveSlots.NAMES.size():
+		if _slot_info(i).is_empty():return i
+	return -1
+
 func _show_slots(fresh=false):
 	slots_origin = ["settings",0] if page=="settings" else ["title",0]
 	new_only = fresh
@@ -147,7 +152,9 @@ func _title_action(action):
 	if page!="title":return
 	match action:
 		"continue":
-			if default_slot>=0:_choose_slot(default_slot)
+			# Pierwsza gra zaczyna się od razu w wolnym miejscu.
+			var slot=default_slot if default_slot>=0 else _free_slot()
+			if slot>=0:_choose_slot(slot)
 			else:_show_slots(true)
 		"saves":_show_slots()
 		"settings":go("settings")

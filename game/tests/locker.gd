@@ -46,7 +46,7 @@ func _run() -> void:
 	check(pilot.Loot.equipped(pilot.s, "r04"), "Założenie reliktu po przywróceniu zapisu")
 	await process_frame
 	pilot.go("shop")
-	pilot.offer("wood", false)
+	pilot.offer("wood")
 	pilot.can_save = false
 	expected = pilot.s.duplicate(true)
 	pilot.unseal("wood")

@@ -7,6 +7,7 @@ const BarnArt = preload("res://ui/BarnArt.gd")
 const PilotRig = preload("res://ui/PilotRig.gd")
 const Equipment = preload("res://progression/Equipment.gd")
 const Cards = preload("res://ui/ResearchCards.gd")
+const RouteMap = preload("res://ui/RouteMap.gd")
 const PartPanel = preload("res://ui/PartPanel.gd")
 const Route = preload("res://ui/Route.gd")
 const TUNING = ["Rozbieg","Rampa","Paliwo"]
@@ -191,7 +192,13 @@ func _goal() -> void:
 	UI.label(u,b,"Następny cel",Rect2(17,7,170,38),24,UI.TEAL,"body","left")
 	UI.label(u,b,"Dzień "+u.num(u.progress.day(u.s)),Rect2(188,7,120,38),24,UI.GREY,"body","right")
 	var foe = goal.foe
-	if foe.is_empty():u.pic(b,"oasis" if u.s.act==1 else "polar",Rect2(15,48,112,130))
+	if foe.is_empty():
+		var stop = 0 if u.s.act==1 else mini(Route.World.SOUTH_STOPS.size(),Route.World.SOUTH_STOPS.find(goal.x)+1)
+		var badge = Node2D.new()
+		badge.position = Vector2(71,114)
+		badge.scale = Vector2.ONE*1.7
+		badge.draw.connect(func():RouteMap.stamp(badge,RouteMap.STAMPS[stop]))
+		b.add_child(badge)
 	else:
 		var face = u.pic(b,"foe%d"%foe.get("art_id",foe.index),Rect2(13,48,112,130))
 		if not goal.known:face.modulate = Color("#2c1a33")
