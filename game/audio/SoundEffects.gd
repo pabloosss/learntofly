@@ -79,6 +79,7 @@ func _flight_loop(parent: Node, kind: String) -> AudioStreamPlayer:
 		wave.data=samples
 		noises[kind]=wave
 	var loop=AudioStreamPlayer.new()
+	loop.bus=&"Flight"
 	loop.stream=noises[kind]
 	loop.volume_db=-70
 	parent.add_child(loop)
@@ -106,6 +107,7 @@ func play(parent: Node, kind: String) -> void:
 		noises[kind]=clip
 	var a=AudioStreamPlayer.new()
 	parent.add_child(a)
+	a.bus=&"Effects"
 	a.stream=noises[kind]
 	a.finished.connect(a.queue_free)
 	a.play()

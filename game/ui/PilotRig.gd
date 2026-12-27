@@ -4,6 +4,7 @@ extends Control
 ## z FlightView. Podwozie wyznacza miejsce stóp i wysokość drążka.
 const Model = preload("res://render/GearModel.gd")
 const Ink = preload("res://ui/rig/PilotInk.gd")
+const Costumes = preload("res://render/Costumes.gd")
 const Meta = preload("res://progression/Expeditions.gd")
 const EDGE = Color("#241731")
 const STEEL = Color("#91a1ac")
@@ -72,7 +73,11 @@ func setup(u) -> void:
 	add_child(_wing)
 
 	var shade: String = Meta.SKINS[u.s.get("skin", 0)].shade
-	_assemble(u.s.act == 2, shade if shade != "#ffffff" else "#fffdf4")
+	var look=u.platform.visual(u.s)
+	var dressed=Costumes.number(look)>=0
+	if dressed:shade="#"+Costumes.tint(look).to_html(false)
+	_assemble(u.s.act == 2 and not dressed, shade if shade != "#ffffff" else "#fffdf4")
+	Costumes.fit_rig(self,look)
 	set_process(u.s.motion)
 
 func _assemble(polar: bool, shade: String) -> void:

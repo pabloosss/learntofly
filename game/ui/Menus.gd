@@ -44,12 +44,13 @@ func reset(u):
 
 func help(u):
 	var p=_card(u, "Szkoła latania")
+	var c=u.controls
 	var lines=[
 		["Cel","Rozbij po kolei siedem przeszkód i doleć do oazy. Pokonane cele znikają na stałe."],
-		["A / D    S","A podnosi dziób, D opuszcza. Przytrzymaj, żeby zrobić obrót o 360°. Puść, by zachować kąt. S wyrównuje."],
+		[c.caption(0)+" / "+c.caption(1),"Podnieś lub opuść dziób. Przytrzymaj, żeby zrobić obrót o 360°. Puść, by zachować kąt. Wyrównanie  ·  "+c.caption(2)],
 		["Mysz","Przytrzymaj lewy przycisk. Wskaż kierunek dookoła kurczaka. Prawy przycisk wyrównuje."],
-		["Spacja","Trzymaj, żeby lecieć na rakiecie. Fajerwerki palą się do końca. Każdy impuls wymaga osobnego naciśnięcia."],
-		["E","W aktywnych pojazdach wciśnij na końcu rampy, gdy pojawi się zielone pole."],
+		[c.caption(3),"Trzymaj, żeby lecieć na rakiecie. Fajerwerki palą się do końca. Każdy impuls wymaga osobnego naciśnięcia."],
+		[c.caption(4),"W aktywnych pojazdach wciśnij na końcu rampy, gdy pojawi się zielone pole."],
 		["Siła","Portret u dołu wskazuje cel. Zielona obwódka oznacza gotowość. W kampanii słabszy cios też zostawia ślad."],
 		["Esc","Pauza w locie solo. W LAN czas płynie dalej. F wysyła partnerowi porcję paliwa."]]
 	for i in range(lines.size()):

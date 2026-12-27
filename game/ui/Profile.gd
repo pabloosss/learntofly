@@ -8,8 +8,6 @@ const Meta = preload("res://progression/Expeditions.gd")
 func show_page(u, page: String, arg: int) -> void:
 	if page == "player":
 		_player(u)
-	elif page == "relics":
-		_inventory(u)
 	elif u.s.act != 2:
 		u.go("work")
 	elif page == "enchant":
@@ -75,7 +73,7 @@ func _chest(root, pos: Vector2, factor: float, opened: bool = false) -> void:
 	)
 
 func _player(u) -> void:
-	var p = _page(u, "Karta pilota")
+	var p = _page(u, "Karta pilota", "Kurnik", "hub") if u.sub_from_hub else _page(u, "Karta pilota")
 	var left = u.meta.unspent_points(u)
 	var sums = u.meta.effects(u)
 	if u.s.act==2:
@@ -101,7 +99,7 @@ func _player(u) -> void:
 	u.txt(p, "Suma obejmuje punkty, relikty, bazę i założone ulepszenia.", Rect2(46, 579, 428, 89), 25, "body", BLUE)
 	u.btn(p, "Rozdaj od nowa", Rect2(488, 598, 263, 65), u.meta.refund.bind(u), 33, "box")
 	var card = u.paper(Rect2(875, 42, 359, 373), 3.1, "photo", "pin")
-	u.pic(card, "bird1", Rect2(41, 26, 277, 176)).modulate = Color(sums.shade)
+	preload("res://render/Costumes.gd").preview(u,card,Rect2(44,14,271,189),u.s.closet.wear)
 	_row(u, card, "Poziom %d" % u.level(), Rect2(15, 196, 329, 68), 50, "hand", INK, "center")
 	var upper: int = 75 * u.level() * u.level()
 	var lower: int = 75 * (u.level() - 1) * (u.level() - 1)
@@ -110,58 +108,8 @@ func _player(u) -> void:
 	var note = u.paper(Rect2(876, 452, 362, 293), -2.7, "yellow", "tape")
 	_chest(note, Vector2(24, 37), 0.81)
 	_row(u, note, "Skrzynki   %d" % u.s.chests, Rect2(129, 40, 211, 60), 38, "hand")
-	u.btn(note, "Skórki i relikty", Rect2(23, 127, 315, 63), u.go.bind("relics"), 36, "box")
-	u.btn(note, "Otwórz skrzynkę" if u.s.chests > 0 else "Jak zdobyć skrzynkę?", Rect2(23, 200, 315, 64), u.meta.open_chest.bind(u) if u.s.chests > 0 else u.go.bind("relics"), 34, "go" if u.s.chests > 0 else "text")
-
-func _inventory(u) -> void:
-	var p = _page(u, "Kolekcja", "Postać", "player")
-	var s: Dictionary = u.s
-	_row(u, p, "Skórki   %d/%d" % [s.skins.size(), Meta.SKINS.size()], Rect2(44, 102, 300, 45), 36, "hand", BLUE)
-	_row(u, p, "Wybierz kolor upierzenia.", Rect2(369, 103, 383, 46), 26, "body", GREY, "right")
-	for i in range(Meta.SKINS.size()):
-		var x = 40 + i * 120
-		var owned = i in s.skins
-		var action = u.meta.equip_skin.bind(u, i) if owned else u.note.bind("Ta skórka czeka w skrzynce.")
-		var b = u.btn(p, "", Rect2(x, 158, 111, 121), action, 28, "active" if s.skin == i else "box")
-		var bird = u.pic(b, "bird1", Rect2(10, 4, 91, 82))
-		bird.modulate = Color(Meta.SKINS[i].shade)
-		if not owned:
-			bird.modulate.a = 0.47
-		_row(u, b, Meta.SKINS[i].name, Rect2(4, 85, 103, 28), 22, "body", INK if owned else GREY, "center")
-		if s.skin == i:
-			u.pic(b, "check", Rect2(74, 3, 32, 32))
-		elif not owned:
-			_row(u, b, "?", Rect2(73, 1, 32, 39), 34, "marker", GREY, "center")
-	_row(u, p, "Relikty   %d/%d" % [s.relics.size(), Meta.RELICS.size()], Rect2(44, 291, 298, 57), 38, "hand", BLUE)
-	_row(u, p, "Każdy znaleziony relikt działa od razu.", Rect2(308, 292, 445, 55), 25, "body", GREY, "right")
-	for i in range(Meta.RELICS.size()):
-		var y = 357 + i * 62
-		_divider(p, y, 44, 750)
-		var owned = i in s.relics
-		var relic: Dictionary = Meta.RELICS[i]
-		var pic = u.pic(p, relic.art, Rect2(47, y + 6, 66, 50))
-		if not owned:
-			pic.modulate.a = 0.45
-		_row(u, p, relic.name, Rect2(131, y, 220, 60), 29, "body", INK if owned else GREY)
-		_row(u, p, Meta.NAMES[i] + " " + _pct(relic.bonus), Rect2(352, y, 251, 60), 26, "body", TEAL if owned else GREY)
-		_row(u, p, "Działa" if owned else "Brak", Rect2(618, y, 122, 60), 29, "hand", TEAL if owned else GREY, "right")
-	var card = u.paper(Rect2(879, 52, 358, 402), 2.8, "plain", "pin")
-	_row(u, card, "Skrzynki   %d" % s.chests, Rect2(20, 33, 320, 68), 50, "hand", INK, "center")
-	_chest(card, Vector2(106, 109), 1.28, s.chests == 0 and s.opened > 0)
-	if s.chests > 0:
-		u.btn(card, "Otwórz", Rect2(36, 250, 286, 75), u.meta.open_chest.bind(u), 48, "go")
-	else:
-		_row(u, card, "Brak skrzynek", Rect2(19, 232, 320, 48), 33, "hand", GREY, "center")
-		u.btn(card, "Lecimy!", Rect2(52, 282, 255, 67), u.start, 41, "go")
-	_row(u, card, "Otwarto   %s" % u.num(s.opened), Rect2(22, 345, 315, 47), 24, "body", GREY, "center")
-	var note = u.paper(Rect2(875, 486, 358, 263), -2.6, "yellow", "tape")
-	_row(u, note, "Ostatni łup", Rect2(23, 17, 308, 48), 37, "hand", RED)
-	_row(u, note, s.loot if s.loot else "Jeszcze nic.", Rect2(23, 67, 314, 47), 28, "body", INK)
-	_divider(note, 122, 23, 331)
-	var info = "Po locie w kampanii masz %d%% szans na skrzynkę. Znajdziesz w niej nową skórkę lub relikt." % Meta.DROP_PERCENT
-	if s.opened >= 10:
-		info = "Masz całą kolekcję! Kolejne skrzynki zawierają po %s." % u.money(3000)
-	u.txt(note, info, Rect2(24, 132, 309, 111), 24, "body", BLUE)
+	u.btn(note, "Skórki i relikty", Rect2(23, 127, 315, 63), u.go.bind("locker",0), 36, "box")
+	u.btn(note, "Moje skrzynki" if u.s.chests > 0 else "Kolekcje skrzynek", Rect2(23, 200, 315, 64), u.go.bind("locker",2), 34, "go" if u.s.chests > 0 else "text")
 
 func _enchant(u, slot: int) -> void:
 	var p = _page(u, "Ulepszenia", "Katalog", "catalog", slot)

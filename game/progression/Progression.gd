@@ -113,11 +113,11 @@ func effects(s,mods):
 		if i>=0 and i<OLD.size():mods[OLD[i][0]]+=OLD[i][1]
 	var n=s.perks
 	mods.pay+=0.05*n[1]
-	mods.drag=1.0-0.1*n[2]
-	mods.thrust=1.0+0.05*n[3]
+	mods.drag=mods.get("drag",1.0)*(1.0-0.1*n[2])
+	mods.thrust=mods.get("thrust",1.0)+0.05*n[3]
 	mods.power+=0.15*n[4]
 	mods.redzone=1.0-0.10*n[5]
-	mods.gravity=1.0-n[6]/30.0
+	mods.gravity=mods.get("gravity",1.0)*(1.0-n[6]/30.0)
 	mods.fuel+=0.05*n[7]
 	mods.ramp=s.ramp_angle if n[8]>0 else 0.0
 	mods.hud=n[11]

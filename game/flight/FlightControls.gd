@@ -2,6 +2,21 @@ extends RefCounted
 
 ## Krótkie naciśnięcie czeka na najbliższy krok fizyki. Trzymane klawisze
 ## odczytujemy w każdym kroku, także gdy kilka kroków przypada na obraz.
+const DEFAULTS=[KEY_A,KEY_D,KEY_S,KEY_SPACE,KEY_E]
+var keys=DEFAULTS.duplicate()
+
+func allowed(k:int)->bool:
+	return k==KEY_SPACE or (k>=KEY_0 and k<=KEY_9) or (k>=KEY_A and k<=KEY_Z and k!=KEY_W and k!=KEY_F)
+
+func restore(saved):
+	if saved is Array and saved.size()==5:
+		for k in saved:
+			if not k is int or not allowed(k) or saved.count(k)>1:return
+		keys=saved.duplicate()
+
+func caption(i:int)->String:
+	return TranslationServer.translate("Spacja") if keys[i]==KEY_SPACE else OS.get_keycode_string(keys[i])
+
 var queued_press=false
 var queued_kick=false
 var queued_level=false
@@ -27,21 +42,21 @@ func capture(ev: InputEvent, canvas: Control) -> void:
 			queued_level=true
 			pointer_flight=false
 	elif ev is InputEventKey and ev.pressed and not ev.echo:
-		match ev.keycode:
-			KEY_S: queued_level=true
-			KEY_LEFT,KEY_UP,KEY_A,KEY_W: quick_turn=1
-			KEY_RIGHT,KEY_DOWN,KEY_D: quick_turn=-1
-			_: return
+		var key=ev.keycode
+		if key==keys[2]:queued_level=true
+		elif key==keys[0] or key in [KEY_LEFT,KEY_UP,KEY_W]:quick_turn=1
+		elif key==keys[1] or key in [KEY_RIGHT,KEY_DOWN]:quick_turn=-1
+		else:return
 		pointer_flight=false
 
 func step(sim, dt: float, paused: bool, canvas: Control, actor: Vector2) -> void:
-	var up=Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
-	var down=Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_DOWN)
-	var boost=Input.is_key_pressed(KEY_SPACE) and not paused
+	var up=Input.is_key_pressed(keys[0]) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
+	var down=Input.is_key_pressed(keys[1]) or Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_DOWN)
+	var boost=Input.is_key_pressed(keys[3]) and not paused
 	var steer=float(up)-float(down)
 	if not up and not down and quick_turn!=0:
 		steer=quick_turn*1.0
-	var level_now=queued_level or Input.is_key_pressed(KEY_S)
+	var level_now=queued_level or Input.is_key_pressed(keys[2])
 	sim.mouse_pitch=null
 	if pointer_flight and not level_now and sim.f.ramp>=1.0 and not sim.submerged:
 		# Nieruchomy kursor trzyma wybrany kąt, nawet gdy przesuwa się kamera.

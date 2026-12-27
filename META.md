@@ -14,19 +14,39 @@ Poziom postaci wynosi `1 + floor(√(EXP / 75))`. Pierwszy awans następuje przy
 
 ## Skrzynki i kolekcja
 
-W obu aktach każdy rozliczony lot w kampanii daje **2% szans na jedną skrzynkę**. To średnio jedna na 50 lotów. Losowania są niezależne, więc pięćdziesiąty lot niczego nie gwarantuje. Dostępne skrzynki widać w Postaci. Otwarcie nie wymaga klucza.
+W **Kurniku** otwórz **Ekwipunek**. Oba akty używają jednej szafki w ramach danego zapisu. Każda z ośmiu kolekcji ma sześć własnych reliktów i cztery stroje. W garderobie przymierzysz też niezdobyte stroje. Skórki nie zmieniają osiągów. Dawne kolory upierzenia pozostają osobno. Stare skrzynki stają się skrzyniami farmera, a dotychczasowe relikty automatycznie zajmują miejsca przy pierwszym wczytaniu.
 
-Każda skrzynka zawiera jeden losowy brakujący przedmiot. Początkowa pula obejmuje pięć reliktów oraz pięć dodatkowych kolorów upierzenia. Każdy brakujący przedmiot ma jednakową szansę. Po zebraniu kompletu kolejna skrzynka daje 3 000 $. W tej wersji kolekcja jest częścią lokalnego zapisu.
-
-| Relikt | Stały efekt w kampanii |
+| Kolekcja | Jak zdobyć skrzynkę w kampanii |
 | --- | --- |
-| Korek z beczki | +25% paliwa |
-| Pióro bociana | +8% prędkości |
-| Latawiec dziadka | +10% siły nośnej |
-| Sprężyna z traktora | +12% siły uderzenia |
-| Złote jajo | +15% zarobków z lotu |
+| Farmer | 2% po aktywnym locie w Akcie I |
+| Piraci | Rozbicie nowego celu na trasie lub wykonanie kontraktu |
+| Kraken | Udane polowanie na bossa w Akcie II |
+| Faraon | Nowy medal. Kilka medali w jednym locie daje jedną skrzynkę |
+| Tropiki | Jedno lub więcej nowych wyzwań w locie |
+| Arktyka | 2% po aktywnym locie w Akcie II lub rozliczenie zadań dziennych |
+| Kosmos | Rekord dystansu w locie na wysokości co najmniej 1000 m. Przewidziano też nagrodę za potwierdzony udział w turnieju |
+| Sezonowa | Pierwszy lot na co najmniej 1000 m w tygodniu. Tydzień zaczyna się w poniedziałek o północy UTC |
 
-Relikty działają od chwili znalezienia i każdy liczy się tylko raz. Skórki zmieniają wyłącznie kolor. Podstawowy wariant Śnieżny jest dostępny od początku. Z odblokowanych kolorów można wybrać Cytrynowy, Miętowy, Wrzosowy, Błękitny lub Malinowy.
+### Szanse na jedno otwarcie
+
+Zawsze dostajesz jeden relikt. Drugie, niezależne losowanie daje dodatkową skórkę w 1% otwarć. Każdy wiersz odpowiada jednemu przedmiotowi danej kategorii w wybranej kolekcji. Możesz dostać duplikat. Cena pakietu nie wpływa na szanse.
+
+| Rzadkość | Relikt | Strój |
+| --- | ---: | ---: |
+| Pospolity | 50% | — |
+| Niepospolity | 30% | — |
+| Rzadki | 14% | 0,60% |
+| Epicki | 5% | 0,30% |
+| Legendarny | 0,90% | 0,09% |
+| Mityczny | 0,10% | 0,01% |
+
+### Pięć miejsc i piec
+
+Premie zapewnia do pięciu **różnych** założonych reliktów. Każdy ma stałą cechę. Część wpływa na parametry lotu, część nagradza konkretne wyczyny, np. obrót lub rekord. Relikty są wyłączone w oficjalnych turniejach. W lokalnym pojedynku obaj gracze nadal lecą bez premii profilu.
+
+Klikaj przedmioty, żeby dodać do pieca 10 egzemplarzy jednej rzadkości. Możesz mieszać kolekcje i powtarzać ten sam relikt. Kliknięcie zajętego gniazda wyjmuje przedmiot. Piec chroni aktywną kopię i wyklucza relikty mityczne. Po potwierdzeniu zawsze zużywa 10 sztuk. Z szansą 50% dostaniesz jeden losowy relikt o stopień rzadszy spośród ośmiu kolekcji, w pozostałych 50% nie dostaniesz nic. Zamknięcie animacji nie cofa operacji.
+
+Definicje przedmiotów, wagi losowania i migracja znajdują się w [Loot.gd](game/progression/Loot.gd). [Panel Steam i sklep](PLATFORMY.md) rozdzielają kolekcję lokalną od przyszłego handlu.
 
 ## Akt II i skala mapy
 

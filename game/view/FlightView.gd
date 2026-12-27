@@ -28,6 +28,7 @@ var attached=false
 var motion=true
 var wheels=preload("res://render/VehicleMotion.gd").new()
 var kicked_at=-1.0
+const Costumes=preload("res://render/Costumes.gd")
 var pilot_motion=preload("res://render/PilotMotion.gd").new()
 
 # Wygładzamy kadr, a każdy plan tła rzutujemy z faktycznej pozycji.
@@ -478,13 +479,18 @@ func _bird(n,x,y,w,cx,cy,mod=Color.WHITE):
 	var im=birds[n]
 	if im:
 		var h=w*im.get_height()/im.get_width()
-		draw_texture_rect(im,Rect2(x-w*cx,y-h*cy,w,h),false,mod)
+		var look=f.get("costume","") if mod.a==1.0 else ""
+		var corner=Vector2(x-w*cx,y-h*cy)
+		draw_texture_rect(im,Rect2(corner,Vector2(w,h)),false,mod*Costumes.tint(look))
+		Costumes.dress(self,look,n,corner,float(w)/im.get_width(),Vector2.ZERO,clock if motion else 0.)
 
 func _pilot(shade):
 	# Zostajemy przy jednej sylwetce i tych samych punktach mocowania.
 	var head=Vector2.ZERO
 	if motion:
-		head=pilot_motion.paint(self,shade,f.t-World.RAMP_TIME)
+		var look=f.get("costume","")
+		head=pilot_motion.paint(self,shade*Costumes.tint(look),f.t-World.RAMP_TIME)
+		Costumes.dress(self,look,7,-pilot_motion.SIZE*pilot_motion.PIVOT*pilot_motion.SCALE,pilot_motion.SCALE,head,clock)
 	else:
 		_bird(7,0,0,243,.46,.58,shade)
 	var blink_time=fmod(clock,3.8)

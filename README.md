@@ -8,6 +8,20 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 30 • Kurnik
+
+Z menu głównego albo z warsztatu otwórz **Kurnik**. Każdy zapis ma osobną szafkę, wspólną dla obu aktów.
+
+| Zakładka | Co tu znajdziesz |
+| --- | --- |
+| Ekwipunek | Pięć miejsc na relikty, przetapianie, garderobę, skrzynki, kolekcje i sklep testowy |
+| Kampania | Wybór aktu po dotarciu do oazy, bazę, osiągnięcia, wyzwania, statystyki i zmianę zapisu |
+| Załoga | Multiplayer, znajomych, rankingi, rynek Steam i ustawienia |
+
+W **Sklepie** wybierz kolekcję, obejrzyj zawartość i szanse, a następnie potwierdź wybrany pakiet. Symulacja kosztuje **0,00 zł**. Lokalne skrzynki można otwierać bez klucza. Handel i płatności są wyłączone. Zobacz [zasady kolekcji i przetapiania](META.md#skrzynki-i-kolekcja) oraz [stan przygotowań do integracji](PLATFORMY.md).
+
+**Ustawienia** obejmują obraz, rozgrywkę, dźwięk, sterowanie i język. Opcja QHD uzupełnia Auto, Full HD i 4K. Możesz przypisać pięć klawiszy, ustawić głośność ogólną, efektów i lotu. Kanał muzyki jest przygotowany na przyszłość. Wersja angielska obejmuje nawigację i ustawienia, fabuła i opisy pozostają polskie.
+
 ## Wersja 29 • Drzewko rozwoju i moduły
 
 W Akcie II otwórz **Przystań → Badania**. Wybierz pojazdy, skrzydła, dopalacze lub gadżety. Najedź na model, żeby podświetlić ścieżkę od pierwszego tieru i zobaczyć wymagania. Wybierz **Powiększ +**, aby przewijać tiery kółkiem myszy albo strzałkami w lewo i w prawo.

@@ -92,6 +92,20 @@ static func valid(data) -> bool:
 			return false
 	if data.act not in [1,2] or data.cleared > Enemies.FOES.size():
 		return false
+	if data.has("closet"):
+		var bag=data.closet
+		if not bag is Dictionary or not bag.get("stock") is Dictionary or not bag.get("wear") is String:return false
+		for id in bag.stock:
+			if not id is String or not bag.stock[id] is int or bag.stock[id]<1:return false
+		for key in ["active","fresh","order","awards"]:
+			if not bag.get(key) is Array:return false
+			for id in bag[key]:
+				if not id is String:return false
+		if not bag.get("records") is Dictionary:return false
+		for row in bag.records.values():
+			if not row is Dictionary or not _number(row.get("distance")) or not row.get("gear") is Array:return false
+			for part in row.gear:
+				if not part is String:return false
 	if not _valid_kit(data) or not _valid_modes(data) or not _valid_camps(data):
 		return false
 	if not _numbers(data.get("best")) or data.best.size() != 4:

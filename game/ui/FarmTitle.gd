@@ -10,7 +10,7 @@ const MECHANIC = preload("res://ui/farm/Mechanic.svg")
 const PARTS = preload("res://ui/farm/Moving.svg")
 const SIGNS = [
 	["Kontynuuj","continue",-1.6],["Nowa gra","new",-.6],["Zapisy","saves",-.25],
-	["Multiplayer","team",.55],["Ustawienia","settings",-.5],["Wyjście","quit",.85]
+	["Kurnik","hub",1.2],["Multiplayer","team",.55],["Ustawienia","settings",-.5],["Wyjście","quit",.85]
 ]
 const AXLE = Vector2(850,544)
 const HINGE = Vector2(830,316)
@@ -183,7 +183,7 @@ func _signs(u,has_save:bool):
 		var featured=i==(0 if has_save else 1)
 		var vacant=not has_save and i==0
 		var w=287 if featured else 259
-		var h=60 if featured else 51
+		var h=60 if featured else 49
 		var button=UI.button(u,scene,Rect2(207-w*.5,top,w,h),u._title_action.bind(entry[1]),"",32,Color.TRANSPARENT)
 		button.rotation_degrees=entry[2]
 		if vacant:
@@ -203,6 +203,12 @@ func _signs(u,has_save:bool):
 		button.button_down.connect(sign.queue_redraw)
 		button.button_up.connect(sign.queue_redraw)
 		var ink=UI.LIGHT if featured else (Color("#785445") if vacant else UI.INK)
+		if entry[1]=="hub":
+			button.tooltip_text="Ekwipunek, sklep, osiągnięcia i znajomi"
+			sign.draw.connect(func():
+				sign.draw_circle(Vector2(24,22),11,UI.INK,true,-1,true)
+				sign.draw_circle(Vector2(24,22),7,Color("#5de5b5"),true,-1,true)
+			)
 		var caption=UI.label(u,sign,entry[0],Rect2(18,-3,w-39,h),45 if featured else 38,ink)
 		caption.add_theme_color_override("font_outline_color",ink)
 		caption.add_theme_constant_override("outline_size",2)

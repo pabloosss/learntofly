@@ -55,6 +55,25 @@ var view
 var pause_layer
 var flight_button
 var arrival_note=""
+const Loot=preload("res://progression/Loot.gd")
+const Hub=preload("res://ui/Coop.gd")
+const Locker=preload("res://ui/Locker.gd")
+const Store=preload("res://ui/Store.gd")
+const Reveal=preload("res://ui/Reveal.gd")
+const Club=preload("res://ui/Club.gd")
+const Markers=preload("res://ui/RecordMarkers.gd")
+const HUB_PAGES=["hub","locker","shop","market","offer","prize","club"]
+var platform=preload("res://platform/Services.gd").new()
+var hub_tab=0
+var hub_origin="work"
+var sub_from_hub=false
+var trail=[]
+var offered=""
+var shopping=false
+var trade_id=""
+var trade_instance=""
+var remote_box=""
+var outcome={}
 var saving=true
 var load_issue=false
 
@@ -113,7 +132,7 @@ func _last_slot() -> int:
 	return best
 
 func _show_slots(fresh=false):
-	slots_origin = settings_origin if page=="settings" else ("title" if page=="title" else "work")
+	slots_origin = settings_origin if page=="settings" else (page if page in ["title","hub"] else "work")
 	new_only = fresh
 	go("saves")
 
@@ -123,6 +142,11 @@ func _title_action(action):
 		"continue":
 			if default_slot>=0:_choose_slot(default_slot)
 			else:_show_slots(true)
+		"hub":
+			if default_slot<0:
+				_show_slots(true)
+				note("Najpierw wybierz wolny zapis. Kurnik należy do profilu gracza.")
+			elif _load_slot(default_slot):go("hub")
 		"new":_show_slots(true)
 		"saves":_show_slots()
 		"settings":go("settings")
@@ -152,6 +176,7 @@ func _load_slot(index:int) -> bool:
 	meta.setup(self)
 	progress.setup(s)
 	Acts.setup(s,SaveSlots.initial())
+	hub_tab=0
 	result={}
 	last_page=0
 	modes.mode=""
@@ -170,12 +195,13 @@ func _choose_slot(index):
 
 func save_game():
 	if not saving or save_slot < 0:
-		return
+		return not saving
 	var error = save_store.write(save_slot, s, load_issue)
 	if error.is_empty():
 		load_issue = false
 	else:
 		note(error)
+	return error.is_empty()
 
 func level():
 	return 1+floori(sqrt(s.xp/75.0))
@@ -301,10 +327,118 @@ func _clear():
 	view=null
 	sim=null
 
+func hub_back():
+	if not trail.is_empty():
+		var pair=trail.pop_back()
+		_navigate(pair[0],pair[1])
+	else:go(hub_origin)
+
+func leave_sheet():
+	go("hub" if sub_from_hub else "work")
+
+func trade_info(id:String):
+	trade_id=id
+	trade_instance=""
+	_push("market",0)
+
+func offer_remote(id:String,instance:String):
+	if not platform.can("open",instance):return
+	offered=id
+	remote_box=instance
+	shopping=false
+	_push("offer",0)
+
+func offer(id:String,buying:bool):
+	remote_box=""
+	if id not in Loot.items(2):return
+	offered=id
+	shopping=buying
+	_push("offer",0)
+
+func _store_loot(previous:Dictionary) -> bool:
+	if save_game():return true
+	s=previous
+	_navigate(page,arg_now)
+	note("Nie udało się zapisać ekwipunku. Cofnięto operację.")
+	return false
+
+func simulate_order(order:Dictionary):
+	if page!="offer" or not shopping or offered!=order.get("id"):return
+	var previous=s.duplicate(true)
+	if not platform.simulate(s,order):return
+	if not _store_loot(previous):return
+	sound("buy")
+	shopping=false
+	_navigate("offer",0)
+	note("Dodano do szafki  •  %s ×%d  •  Zapłacono 0,00 zł"%[Loot.info(offered).name,order.count])
+
+func unseal(id:String):
+	if page!="offer" or shopping or id!=offered:return
+	if not remote_box.is_empty():
+		if platform.inventory().get(remote_box,{}).get("def")==id:platform.request("open",remote_box)
+		hub_back()
+		return
+	var previous=s.duplicate(true)
+	var prize=Loot.unseal(s,id)
+	if prize.is_empty():return
+	if not _store_loot(previous):return
+	outcome=prize
+	_navigate("prize",0)
+
+func melt(picks:Dictionary):
+	if page!="locker" or arg_now!=5:return
+	var previous=s.duplicate(true)
+	var prize=Loot.melt(s,picks)
+	if prize.is_empty():
+		note("Wybierz 10 dostępnych reliktów tej samej rzadkości.")
+		return
+	if not _store_loot(previous):return
+	outcome=prize
+	_navigate("prize",0)
+
+func finish_prize():
+	go("locker",5 if outcome.source=="forge" else 2)
+
+func _push(screen,arg):
+	if screen!=page and page in HUB_PAGES and page not in ["offer","prize"]:
+		trail.append([page,arg_now])
+	_navigate(screen,arg)
+
 func go(screen,arg=0):
-	if screen=="settings" and page in ["title","work"]:
+	if screen=="relics":screen="locker"
+	if screen=="market":
+		remote_box=""
+		trade_id=""
+		trade_instance=""
+	if screen in ["work","title"]:
+		hub_origin=screen
+		trail.clear()
+		sub_from_hub=false
+	if page in ["title","work"] and screen in HUB_PAGES:
+		hub_origin=page
+		trail.clear()
+	if page=="player" and screen=="locker":trail=[["player",0]]
+	if page=="hub" and screen not in HUB_PAGES and screen not in ["work","title"]:
+		sub_from_hub=true
+	if screen=="hub":
+		if page=="team":team.leave()
+		trail.clear()
+		sub_from_hub=false
+		arg=hub_tab
+	if screen in HUB_PAGES and screen!="hub":
+		for i in trail.size():
+			if trail[i][0]==screen:
+				trail.resize(i)
+				_navigate(screen,arg)
+				return
+		_push(screen,arg)
+		return
+	_navigate(screen,arg)
+
+func _navigate(screen,arg):
+	if screen=="settings" and page in ["title","work","hub"]:
 		settings_origin=page
-	if screen=="team":team_origin="title" if page=="title" else "work"
+	if screen=="team" and page!="team":team_origin=page if page in ["title","hub"] else "work"
 	if screen=="work" and team_origin=="title":
 		screen="title"
 	if screen not in ["catalog","enchant","bonus","archive","challenges","medals","work","ending"]:
@@ -315,7 +449,7 @@ func go(screen,arg=0):
 	if not OS.has_feature("web"):
 		var high_res = video.resolution==2160 or (video.resolution==0 and get_window().size.x>=3200)
 		var aa=Viewport.MSAA_2X if high_res else Viewport.MSAA_4X
-		if page=="flight":aa=Viewport.MSAA_DISABLED
+		if page=="flight" or not video.smooth:aa=Viewport.MSAA_DISABLED
 		if get_viewport().msaa_2d!=aa:get_viewport().msaa_2d=aa
 	arg_now=arg
 	queue_redraw()
@@ -329,6 +463,23 @@ func go(screen,arg=0):
 			var title=FarmTitle.new()
 			FarmUI.mount(self,title)
 			title.setup(self,default_slot>=0)
+		"hub","locker","shop","offer","market","prize","club":
+			var panel
+			match page:
+				"hub":panel=Hub.new()
+				"locker":panel=Locker.new()
+				"club":panel=Club.new()
+				"prize":panel=Reveal.new()
+				_:panel=Store.new()
+			FarmUI.mount(self,panel)
+			if page in ["hub","shop","offer","market","prize"]:
+				var room=preload("res://ui/BarnArt.gd").new()
+				room._polar=s.act==2
+				room.size=panel.size
+				room.mouse_filter=Control.MOUSE_FILTER_IGNORE
+				room.show_behind_parent=true
+				panel.add_child(room)
+			panel.setup(self,arg)
 		"saves":workshop.saves(self)
 		"settings":
 			var panel=OptionsPanel.new()
@@ -396,10 +547,28 @@ func _quit_game():
 	get_tree().quit()
 
 func _award(r):
+	var old_medals=s.badges.size()
+	var old_tasks=s.trials.size()
 	progress.award(s,r)
+	r.prize_boxes=Loot.milestone(s,old_medals,old_tasks)
+
+func _remember(r):
+	var equipment_names=[]
+	for i in 4:equipment_names.append(gear(i).name)
+	var book=s.closet.records
+	var key=str(s.act)
+	var weekly="week"+key
+	var week=Loot.week()
+	var boss_total=s.cleared+int(s.kills[0]+s.kills[1]+s.kills[2])
+	var row={"distance":r.distance,"altitude":r.altitude,"speed":r.speed,"days":r.day,"bosses":boss_total,
+		"skin":s.closet.wear,"week":week,"gear":equipment_names}
+	if r.distance>0 and r.new_record:book[key]=row
+	if r.distance>0 and (book.get(weekly,{}).get("week",-1)!=week or r.distance>book[weekly].distance):book[weekly]=row
+	platform.submit(s.act,row)
 
 func _launch():
-	var mods=meta.effects(self)
+	platform.begin_flight()
+	var mods=meta.effects(self,platform.official())
 	if not duo:
 		progress.effects(s,mods)
 		if s.act==2 and not modes.mode:research.effects(s,mods)
@@ -410,6 +579,10 @@ func _launch():
 	view.record_step(sim.f)
 	view.size=Vector2(1280,800)
 	add_child(view)
+	if not duo and not modes.mode and platform.social_ready():
+		var marks=Markers.new()
+		add_child(marks)
+		marks.setup(self,platform.friends(s.act))
 	controls.reset()
 	if s.audio:
 		effects.start_loops(self, sim.f.mode != 0)
@@ -498,7 +671,9 @@ func _land(show_arrival=false):
 	if modes.mode:
 		modes.settle(self,r)
 		if modes.mode in ["arcade","classic"]:
+			var medals=s.badges.size()
 			progress.mode_award(s,r)
+			Loot.milestone(s,medals,s.trials.size())
 		save_game()
 		go("results")
 		return
@@ -525,6 +700,11 @@ func _land(show_arrival=false):
 	s.bp+=r.bp
 	var before=s.cash
 	var extra=meta.settle(self,r)
+	if platform.official():
+		var ticket=platform.participation_ticket()
+		if ticket and Loot.event(s,"tournament-"+ticket,true):extra+="   •   Skrzynia kosmiczna za udział"
+	_remember(r)
+	platform.end_flight()
 	r.cash+=s.cash-before
 	if level()>prev_level:
 		extra+="   Nowy poziom %d! Rozdaj punkty w profilu."%level()
@@ -573,7 +753,9 @@ func _unhandled_key_input(ev):
 					if s.act==1:switch_act(1)
 					else:_story_next()
 				"intro":_story_next()
-				"acts":go("work")
+				"acts","medals","challenges","bonus","player":leave_sheet()
+				"hub","shop","locker","offer","market","club":hub_back()
+				"prize":finish_prize()
 				"base":go("acts")
 				"research":open_tree(arg_now,study_index)
 				"tree":go("work")
@@ -583,8 +765,7 @@ func _unhandled_key_input(ev):
 				"modes":go("work")
 				"settings":go(settings_origin)
 				"team":go(team_origin)
-				"player","bonus","catalog","challenges","medals","expeditions","ready":go("work")
-				"relics":go("player")
+				"catalog","expeditions","ready":go("work")
 				"enchant":go("catalog",arg_now)
 				"tasks","contracts","bosses":go("expeditions")
 				"reset","help":go("settings",1)
@@ -597,7 +778,6 @@ func _unhandled_key_input(ev):
 				"ready","build":go("flight")
 				"prizes":go("results")
 				"results":after_results()
-				"flight":
-					if not is_instance_valid(pause_layer) and ev.keycode==KEY_SPACE and sim.f.ramp>=1:controls.queued_press=true
-		KEY_E:
-			if page=="flight" and not is_instance_valid(pause_layer):controls.queued_kick=true
+	if page=="flight" and not is_instance_valid(pause_layer):
+		if ev.keycode==controls.keys[3] and sim.f.ramp>=1:controls.queued_press=true
+		if ev.keycode==controls.keys[4]:controls.queued_kick=true

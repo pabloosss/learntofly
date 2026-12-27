@@ -210,7 +210,7 @@ func _attitude(v):
 
 func _key(v,x,width,caption,alpha):
 	v._blit("keycap",x,-20,width,40,Color(Color.WHITE,alpha))
-	v._text(caption,x+width*.5,5,23,Color(INK,alpha),v.body,1)
+	v._text(caption,x+width*.5,5,13 if width<50 and caption.length()>1 else 23,Color(INK,alpha),v.body,1)
 
 func controls(v,mode,alpha):
 	var end=472 if mode==0 else 715
@@ -219,13 +219,14 @@ func controls(v,mode,alpha):
 	v._move_canvas(22,686 if v.attached else 750,-.013)
 	v._poly([-10,-27,end+7,-27,end-5,0,end+7,27,-10,27],shadow,Color(INK,alpha),2)
 	v._line(-8,26,end+4,26,Color(HONEY,alpha),3)
-	_key(v,0,40,"A",alpha)
-	_key(v,40,40,"D",alpha)
+	var input=v.get_parent().controls
+	_key(v,0,40,input.caption(0),alpha)
+	_key(v,40,40,input.caption(1),alpha)
 	v._text("Kąt  ·  trzymaj do 360°",89,8,24,text,v.hand)
-	_key(v,318,40,"S",alpha)
+	_key(v,318,40,input.caption(2),alpha)
 	v._text("Wyrównaj",365,8,24,text,v.hand)
 	if mode:
-		_key(v,462,94,"Spacja",alpha)
+		_key(v,462,94,input.caption(3),alpha)
 		v._text(["","Przytrzymaj","Odpal raz","Jeden impuls"][mode],565,8,24,text,v.hand)
 	v._reset()
 

@@ -41,9 +41,9 @@ func _case(u,heading,summary,style):
 	card.add_child(panel)
 	if u.page=="challenges" and u.s.act==2:
 		u.btn(u,"Kontrakty",Rect2(820,673,194,75),u.go.bind("contracts"),37,"box")
-		u.btn(u,"Warsztat",Rect2(1032,673,212,75),u.go.bind("work"),39,"back")
+		u.btn(u,"Kurnik" if u.sub_from_hub else "Warsztat",Rect2(1032,673,212,75),u.leave_sheet,39,"back")
 	else:
-		u.btn(u,"Do warsztatu",Rect2(856,673,357,78),u.go.bind("work"),42,"back").rotation_degrees=-1.5
+		u.btn(u,"Kurnik" if u.sub_from_hub else "Do warsztatu",Rect2(856,673,357,78),u.leave_sheet,42,"back").rotation_degrees=-1.5
 	return [p,panel]
 
 func _clear(panel):
@@ -153,6 +153,7 @@ func _coin(u,p,i,x,y,scale_factor=1.0):
 func _medal_info(u,p,i,pressed=false):
 	var m=Progression.MEDALS[i]
 	if pressed and u.progress.unlock_secret(u.s, i):
+		preload("res://progression/Loot.gd").grant(u.s,"b3")
 		u.save_game()
 		u.go("medals",49)
 		u.sound("buy")

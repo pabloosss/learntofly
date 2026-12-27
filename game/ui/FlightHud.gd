@@ -154,7 +154,7 @@ func paint(v):
 		v._box(-146,7,293,14,v.CLEAR,v.DARK)
 		v._box(-148+293*f.ramp,1,6,25,Color("#e96250"),v.DARK)
 		var kick=f.get("kicked",false)
-		v._text(("Wybicie!" if kick else "E  ·  Wybij się na zielonym"),0,-3,26,Color("#136532") if f.ramp>=.68 else v.DARK,v.hand,1)
+		v._text(("Wybicie!" if kick else v.get_parent().controls.caption(4)+"  ·  Wybij się na zielonym"),0,-3,26,Color("#136532") if f.ramp>=.68 else v.DARK,v.hand,1)
 		v._reset()
 	var mode=f.get("mode",0)
 	v.panel.instruments(v,speed,mode)

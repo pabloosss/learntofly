@@ -13,7 +13,7 @@ func acts(u) -> void:
 		return
 	var title=u.paper(Rect2(237,29,806,92),-.6,"grid","tape")
 	_line(u,title,"Dziennik podróży",Rect2(18,3,771,85),62,BLUE,"hand")
-	u.btn(u,"Warsztat",Rect2(1056,38,195,66),u.go.bind("work"),37,"back")
+	u.btn(u,"Kurnik" if u.sub_from_hub else "Warsztat",Rect2(1056,38,195,66),u.leave_sheet,37,"back")
 	for i in 2:
 		var active = s.act==i+1
 		var data = s if active else s.other_camp

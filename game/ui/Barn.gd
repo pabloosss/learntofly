@@ -117,8 +117,8 @@ func _header(u):
 			_hint(lab,"Otwórz drzewko rozwoju i wybierz konstrukcję")
 	var mode=UI.button(u,self,Rect2(410,13,224,61),u.go.bind("modes"),"Tryby lotu",35,UI.HONEY)
 	_hint(mode,"Seria, Klasyczny i Arcade")
-	var multiplayer=UI.button(u,self,Rect2(657,13,220,61),u.go.bind("team"),"Multiplayer",34)
-	_hint(multiplayer,"Pojedynek lub gra w sieci lokalnej")
+	var multiplayer=UI.button(u,self,Rect2(657,13,220,61),u.go.bind("hub"),"Kurnik",36,Color("#97e6ba"))
+	_hint(multiplayer,"Ekwipunek, sklep i multiplayer")
 	var status=UI.panel(self,Rect2(1100,15,392,73))
 	UI.label(u,status,"Dzień "+str(u.progress.day(u.s)),Rect2(11,0,145,71),40)
 	status.draw.connect(func():
@@ -152,7 +152,7 @@ func _spots(u):
 		"cup":["Medale  ·  %d / 50"%u.s.badges.size(),"medals"],
 		"tasks":["Wyzwania i kontrakty" if polar else "Wyzwania","challenges"],
 		"mirror":["Postać  ·  poziom %d"%u.level(),"player"],
-		"chest":["Relikty i skrzynki  ·  %d"%u.s.get("chests",0),"relics"],
+		"chest":["Ekwipunek  •  Skrzynki  %d"%u.s.get("chests",0),"locker"],
 		"book":["Sklep bonusowy  ·  %d PB"%u.s.bp,"bonus"]
 	}
 	for key in BarnArt.SPOTS:

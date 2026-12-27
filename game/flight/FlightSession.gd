@@ -33,6 +33,7 @@ func _init(state, effects = BASE, active = {}, duel = false, series = false):
 	f.contact = {}
 	f.arrival = false
 	f.shade = buffs.shade
+	f.costume = buffs.get("costume", "")
 	f.hud_level = buffs.get("hud", 0)
 	f.companions = []
 	if duel:

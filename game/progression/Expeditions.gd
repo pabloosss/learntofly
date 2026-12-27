@@ -10,13 +10,7 @@ const STATS = ["fuel", "speed", "lift", "power", "pay"]
 const NAMES = ["Zapas paliwa", "Prędkość", "Siła nośna", "Siła uderzenia", "Zarobki z lotu"]
 const SLOT_STATS = [1, 2, 0, 3]
 const DROP_PERCENT = 2
-const RELICS = [
-	{"name":"Korek z beczki", "art":"soda", "bonus":0.25},
-	{"name":"Pióro bociana", "art":"plane", "bonus":0.08},
-	{"name":"Latawiec dziadka", "art":"kite", "bonus":0.10},
-	{"name":"Sprężyna z traktora", "art":"spring", "bonus":0.12},
-	{"name":"Złote jajo", "art":"star", "bonus":0.15}
-]
+const Loot=preload("res://progression/Loot.gd")
 const SKINS = [
 	{"name":"Śnieżny", "shade":"#ffffff"},
 	{"name":"Cytrynowy", "shade":"#ffdc76"},
@@ -63,6 +57,7 @@ func setup(u) -> void:
 		s.contract = -1
 	if s.boss_id < -1 or s.boss_id >= Enemies.BOSSES.size():
 		s.boss_id = -1
+	Loot.setup(s)
 	refresh_day(s)
 
 func refresh_day(s: Dictionary) -> void:
@@ -100,15 +95,16 @@ func attribute(slot: int, item: Dictionary) -> int:
 		"can": return 0
 	return SLOT_STATS[slot]
 
-func effects(u) -> Dictionary:
+func effects(u,official=false) -> Dictionary:
 	var out = {"fuel":1.0, "speed":1.0, "lift":1.0, "power":1.0, "pay":1.0, "shade":"#ffffff"}
 	if u.duo != 0:
 		return out
 	out.shade = SKINS[u.s.skin].shade
+	out.costume=u.platform.visual(u.s)
+	if out.costume.begins_with("s"):out.shade="#ffffff"
 	for i in range(STATS.size()):
 		out[STATS[i]] += stat_bonus(u.s.stats[i])
-		if i in u.s.relics:
-			out[STATS[i]] += float(RELICS[i].bonus)
+	if not official:Loot.effects(u.platform.active_relics(u.s),out)
 	Acts.effects(u.s,out)
 	if u.s.act!=2:return out
 	for slot in range(SLOT_STATS.size()):
@@ -145,9 +141,11 @@ func settle(u, r: Dictionary) -> String:
 		return ""
 	var s: Dictionary = u.s
 	var rewards = PackedStringArray()
-	if randi_range(1, 100) <= DROP_PERCENT:
-		s.chests += 1
-		rewards.append("Skrzynka w profilu!")
+	var boxes=Loot.settle(s,r,DROP_PERCENT)+r.get("prize_boxes",0)
+	var extra=Loot.extra_pay(s,r,u.platform.active_relics(s))
+	if extra>0:
+		s.cash+=extra
+		rewards.append("Relikty +"+u.money(extra))
 	if s.act == 2:
 		refresh_day(s)
 		if r.boss and not boss(u).is_empty():
@@ -166,16 +164,22 @@ func settle(u, r: Dictionary) -> String:
 			if new_value >= d.goal:
 				daily += d.cash
 		if daily > 0:
+			Loot.grant(s,"b5")
+			boxes+=1
+			if completed(s)==3:Loot.grant(s,"rosette")
 			s.cash += daily
 			rewards.append("Zadania +%s" % u.money(daily))
 		var j: int = s.contract
 		if j >= 0 and _job_met(u, r, j):
 			s.jobs[j] += 1
 			if s.jobs[j] >= JOBS[j].goal:
+				Loot.grant(s,"b1")
+				boxes+=1
 				s.cash += JOBS[j].cash
 				s.jobs[j] = 0
 				s.contract = -1
 				rewards.append("Kontrakt +%s" % u.money(JOBS[j].cash))
+	if boxes>0:rewards.insert(0,"Skrzynki +%d • Ekwipunek"%boxes)
 	return "  ·  ".join(rewards)
 
 func _commit(u, page: String, arg: int = 0) -> void:
@@ -192,35 +196,6 @@ func allocate(u, i: int, n: int) -> void:
 func refund(u) -> void:
 	u.s.stats.fill(0)
 	_commit(u, "player")
-
-func equip_skin(u, i: int) -> void:
-	if i in u.s.skins:
-		u.s.skin = i
-		_commit(u, "relics")
-
-func open_chest(u) -> void:
-	var s: Dictionary = u.s
-	if s.chests <= 0:
-		u.note("Skrzynkę możesz znaleźć po locie w kampanii.")
-		return
-	var pool = []
-	for i in range(RELICS.size()):
-		if not i in s.relics:
-			pool.append(["relics", i, RELICS[i].name])
-	for i in range(1, SKINS.size()):
-		if not i in s.skins:
-			pool.append(["skins", i, SKINS[i].name])
-	s.chests -= 1
-	s.opened += 1
-	if pool.is_empty():
-		s.cash += 3000
-		s.loot = "Pełny zestaw! +%s" % u.money(3000)
-	else:
-		var drop: Array = pool.pick_random()
-		s[drop[0]].append(drop[1])
-		s.loot = ("Relikt • " if drop[0] == "relics" else "Skórka • ") + drop[2]
-	_commit(u, "relics")
-	u.note(s.loot)
 
 func toggle_selection(u, key: String, i: int, page: String) -> void:
 	if u.s.act == 2:
