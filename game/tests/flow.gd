@@ -45,6 +45,23 @@ func run():
 	u._story_next()
 	u.upgrade(0)
 	check(u.s.cash==0 and u.s.levels[0]==0,"Zakup bez pieniędzy")
+	var prior = u.s.duplicate(true)
+	u.equip(0, 1)
+	check(u.s==prior, "Nieudany zakup zmienił profil")
+	u.s.cash=1000000
+	var maxed = u.s.duplicate(true)
+	for slot in u.kit.size():
+		u.equip(slot,u.kit[slot].size()-1)
+		check(u.s==maxed, "Zakup z zamkniętego katalogu Omega")
+	for i in u.Data.COSTS.size():
+		var before_cash = u.s.cash
+		for price in u.Data.COSTS[i]:
+			check(u.Equipment.next_price(u.s,i)==price, "Cena kolejnego ulepszenia")
+			check(u.Equipment.upgrade(u.s,i)==u.Equipment.Purchase.BOUGHT, "Ulepszenie")
+			before_cash-=price
+		u.upgrade(i)
+		check(u.s.cash==before_cash and u.s.levels[i]==10, "Przekroczenie limitu ulepszenia")
+	u.s=prior
 	u.start()
 	check(u.page=="ready","Brak planu")
 	fly()

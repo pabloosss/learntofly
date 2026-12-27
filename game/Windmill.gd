@@ -49,11 +49,14 @@ static func still(degrees=REST):
 	return HOUSING+'<g transform="translate(130 124)">'+rotor(degrees)+'</g>'
 
 # Czworokąty płócien korzystają z tej samej osi i fazy co wirnik na ekranie.
+const SAIL_CORNERS = [Vector2(-17,-118), Vector2(17,-119), Vector2(16,-36), Vector2(-15,-29)]
+
 static func corners(t):
-	var pts=PackedVector2Array()
+	var pts = PackedVector2Array()
+	var phase = angle(t)
 	for i in 4:
-		var a=angle(t)+i*PI*.5
-		for p in [Vector2(-17,-118),Vector2(17,-119),Vector2(16,-36),Vector2(-15,-29)]:
+		var a = phase + i * PI * .5
+		for p in SAIL_CORNERS:
 			pts.append(p.rotated(a))
 	return pts
 

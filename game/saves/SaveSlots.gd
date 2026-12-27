@@ -1,0 +1,144 @@
+extends RefCounted
+
+## Trzy niezależne zapisy v1. Odczyt podglądu nie zmienia aktywnej gry.
+const Data = preload("res://Data.gd")
+const NAMES = ["kurczak-v1.sav", "kurczak-v1-2.sav", "kurczak-v1-3.sav"]
+const MAX_BYTES = 4000000
+
+var directory: String
+
+func _init(folder: String = "user://") -> void:
+	directory = folder
+
+static func initial() -> Dictionary:
+	return {"version":1,"act":1,"day":1,"cash":0,"xp":0,"bp":0,"cleared":0,"damage":0,"record":0.0,
+		"polar":0.0,"best":[0,0,0,0],"levels":[0,0,0],"gear":[0,0,0,0],"bonus":[],"badges":[],
+		"perks":[0,0,0,0,0,0,0,0,0,0,0,0],"journey":{},"trials":[],"ramp_angle":0.0,
+		"owned":["plank","napkin","none_boost","none_load"],"voyages":0,"motion":true,"audio":true,
+		"skip":false,"assist":true,"started":false,"finished":false,"epilogue":false}
+
+static func _valid_kit(data: Dictionary) -> bool:
+	if not data.get("gear") is Array or not data.get("levels") is Array:
+		return false
+	if data.gear.size() != Data.KIT.size() or data.levels.size() != Data.COSTS.size():
+		return false
+	for i in data.gear.size():
+		var item = data.gear[i]
+		if not item is int or item < 0 or item >= Data.KIT[i].size():
+			return false
+	for i in data.levels.size():
+		var level = data.levels[i]
+		if not level is int or level < 0 or level > Data.COSTS[i].size():
+			return false
+	return true
+
+static func _number(value) -> bool:
+	return value is int or (value is float and is_finite(value))
+
+static func _numbers(values) -> bool:
+	if not values is Array:
+		return false
+	for value in values:
+		if not _number(value):
+			return false
+	return true
+
+static func _valid_modes(data: Dictionary) -> bool:
+	for key in ["classic", "arcade0", "arcade1", "arcade2"]:
+		if not data.has(key):
+			continue
+		var slot = data[key]
+		if not slot is Dictionary or not _valid_kit(slot):
+			return false
+		if slot.get("act") != 1 or slot.get("cleared") != Data.FOES.size() or not slot.get("won") is bool:
+			return false
+		for field in ["record", "budget", "score", "day"]:
+			if not slot.get(field) is int or slot[field] < 0:
+				return false
+	return true
+
+static func valid(data) -> bool:
+	if not data is Dictionary or data.get("version") != 1:
+		return false
+	for key in ["act", "day", "cash", "xp", "cleared", "bp"]:
+		if not data.get(key) is int or data[key] < 0:
+			return false
+	if data.act not in [1,2] or data.cleared > Data.FOES.size():
+		return false
+	if not _valid_kit(data) or not _valid_modes(data):
+		return false
+	if not _numbers(data.get("best")) or data.best.size() != 4:
+		return false
+	for key in ["owned", "badges", "bonus"]:
+		if not data.get(key) is Array:
+			return false
+	var damage = data.get("damage", 0)
+	if not damage is int or damage < 0:
+		return false
+	if damage > 0 and (data.cleared >= Data.FOES.size() or damage >= Data.FOES[data.cleared].power):
+		return false
+	# Wcześniejsze wersje v1 nie miały dziennika ani części statystyk.
+	# Sprawdzamy dane używane przed migracją, bez wymagania nowych pól.
+	for key in ["record", "polar", "ramp_angle", "voyages", "hearts", "chests", "opened", "skin", "contract", "boss_id"]:
+		if data.has(key) and not _number(data[key]):
+			return false
+	for key in ["bonus", "stats", "skins", "jobs", "relics", "kills", "perks", "trials"]:
+		if data.has(key) and not _numbers(data[key]):
+			return false
+	for key in ["ench", "calendar", "journey"]:
+		if data.has(key) and not data[key] is Dictionary:
+			return false
+	for value in data.get("ench", {}).values():
+		if not _number(value):
+			return false
+	var calendar = data.get("calendar", {})
+	if not _number(calendar.get("day", -1)):
+		return false
+	if calendar.has("progress") and (not _numbers(calendar.progress) or calendar.progress.size() < 3):
+		return false
+	return true
+
+func inspect(index: int) -> Dictionary:
+	var path = directory.path_join(NAMES[index])
+	var found = false
+	for file in [path, path + ".bak"]:
+		if not FileAccess.file_exists(file):
+			continue
+		found = true
+		var stream = FileAccess.open(file, FileAccess.READ)
+		if not stream:
+			continue
+		var length = stream.get_length()
+		if length <= 4 or length >= MAX_BYTES or stream.get_32() > length - 4:
+			stream.close()
+			continue
+		stream.seek(0)
+		var data = stream.get_var(false)
+		stream.close()
+		if valid(data):
+			return {"data":data, "backup":file != path}
+	return {"damaged":true} if found else {}
+
+# Najpierw pełny plik tymczasowy. Po odczycie z kopii nie nadpisuj jej
+# uszkodzonym plikiem głównym. Pusty komunikat oznacza sukces.
+func write(index: int, state: Dictionary, from_backup: bool) -> String:
+	var name = NAMES[index]
+	var stream = FileAccess.open(directory.path_join(name + ".tmp"), FileAccess.WRITE)
+	if not stream:
+		return "Zapis nie powiódł się. Sprawdź miejsce na dysku."
+	stream.store_var(state, false)
+	stream.flush()
+	var error = stream.get_error()
+	stream.close()
+	if error != OK:
+		return "Nie udało się ukończyć zapisu."
+	var folder = DirAccess.open(directory)
+	if not folder:
+		return "Nie można otworzyć folderu zapisu."
+	if folder.file_exists(name):
+		var suffix = ".invalid" if from_backup else ".bak"
+		if folder.rename(name, name + suffix) != OK:
+			return "Nie udało się zabezpieczyć uszkodzonego zapisu." if from_backup else "Nie można wykonać kopii zapisu."
+	if folder.rename(name + ".tmp", name) != OK:
+		return "Błąd zapisu. Poprzedni stan pozostał w kopii."
+	return ""

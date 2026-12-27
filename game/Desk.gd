@@ -1,9 +1,11 @@
 extends Control
-# Wspólny papier, typografia i dźwięki dla wszystkich ekranów.
-const INK = "#30363b"
-const BLUE = "#32566d"
-const TEAL = "#285c52"
-const RED = "#a23f32"
+# Wspólny papier, typografia i przyciski wszystkich ekranów.
+const Page = preload("res://ui/Page.gd")
+const INK = Page.INK
+const BLUE = Page.BLUE
+const TEAL = Page.TEAL
+const RED = Page.RED
+
 var s = {}
 var page = ""
 var fonts = {
@@ -13,7 +15,7 @@ var fonts = {
 	"body":preload("res://fonts/PatrickHand-Regular.ttf")}
 var art = {}
 var toast
-var noises = {}
+var effects = preload("res://audio/SoundEffects.gd").new()
 
 const Draft=preload("res://Drafting.gd")
 
@@ -138,9 +140,7 @@ func btn(p,value,r,cb,px=35,style="text"):
 	b.size=r.size
 	b.pivot_offset=r.size/2
 	var face=fonts["marker" if style in ["go","back"] else "hand"]
-	var fit=px
-	while fit>15 and face.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,fit).x>r.size.x-14:
-		fit-=1
+	var fit = Page.fit_size(face, value, px, r.size.x - 14, 15)
 	for k in ["normal","hover","pressed","focus","disabled","hover_pressed"]:
 		b.add_theme_stylebox_override(k,StyleBoxEmpty.new())
 	for k in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color"]:
@@ -248,68 +248,6 @@ func num(n):
 func money(n):
 	return num(n)+" $"
 
-# Podmuch o zmiennej głośności i wysokości, bez próbek zewnętrznych.
-func flight_loop(kind):
-	if not noises.has(kind):
-		var wave=AudioStreamWAV.new()
-		wave.mix_rate=16000
-		wave.format=AudioStreamWAV.FORMAT_16_BITS
-		wave.loop_mode=AudioStreamWAV.LOOP_FORWARD
-		wave.loop_end=32000
-		var samples=PackedByteArray()
-		samples.resize(wave.loop_end*2)
-		var rng=RandomNumberGenerator.new()
-		rng.seed=177 if kind=="wind" else 927
-		var low=0.0
-		var band=0.0
-		for i in range(wave.loop_end):
-			band=lerpf(band,rng.randf_range(-1,1),0.17)
-			low=lerpf(low,band,0.034)
-			var value=band-low
-			if kind=="motor":
-				# Równy szum dyszy, bez cyklicznego włączania nowej próbki.
-				var t=float(i)/wave.mix_rate
-				var rotor=sin(TAU*74*t+.20*sin(TAU*7*t))
-				value=.87*band+.63*low+.13*rotor+.037*sin(TAU*147*t)
-			samples.encode_s16(i*2,clampi(int(23100*value),-32767,32767))
-		# Złączenie końca i początku szumu bez okresowego zaniku.
-		var overlap=322
-		for i in overlap:
-			var j=wave.loop_end-overlap+i
-			var blend=smoothstep(0,overlap-1,i)
-			samples.encode_s16(2*j,roundi(lerpf(samples.decode_s16(2*j),samples.decode_s16(2*i),blend)))
-		wave.loop_begin=overlap
-		wave.data=samples
-		noises[kind]=wave
-	var loop=AudioStreamPlayer.new()
-	loop.stream=noises[kind]
-	loop.volume_db=-70
-	add_child(loop)
-	loop.play()
-	return loop
-
-func sound(kind):
-	if not s.get("audio",true): return
-	if not noises.has(kind):
-		var params={"click":[0.055,660,0.11],"land":[0.30,102,0.34],"water":[0.42,210,0.84],"smack":[0.33,86,0.63],"win":[0.48,340,0.03],"start":[0.19,184,0.14],"buy":[0.12,825,0.07]}[kind]
-		var clip=AudioStreamWAV.new()
-		clip.mix_rate=22050
-		clip.format=AudioStreamWAV.FORMAT_16_BITS
-		var samples=int(params[0]*22050)
-		var bytes=PackedByteArray()
-		bytes.resize(samples*2)
-		var rand=RandomNumberGenerator.new()
-		rand.seed=48
-		var phase=0.0
-		for i in range(samples):
-			var t=float(i)/samples
-			phase+=TAU*params[1]*(1+1.5*t if kind in ["win","buy","start"] else 1-0.8*t)/22050.0
-			var wave=lerpf(sin(phase),rand.randf_range(-1,1),params[2])
-			bytes.encode_s16(i*2,int(11600*wave*pow(1.0-t,1.9)*minf(1.0,i/60.0)))
-		clip.data=bytes
-		noises[kind]=clip
-	var a=AudioStreamPlayer.new()
-	add_child(a)
-	a.stream=noises[kind]
-	a.finished.connect(a.queue_free)
-	a.play()
+func sound(kind: String) -> void:
+	if s.get("audio", true):
+		effects.play(self, kind)

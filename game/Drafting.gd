@@ -2,7 +2,6 @@ extends RefCounted
 
 # Detale blatu konstruktora. Powstają przy zmianie strony, poza pętlą lotu.
 const INK=Color("#243a40")
-const PALE=Color("#fff6d8")
 
 static func quad(c,box,top,bottom):
 	var p=box.position

@@ -24,22 +24,22 @@ func ramp():
 		var v=View.new()
 		v.f=run.f
 		v.dist_scale=1.0
-		v.ramp_length=v.RAMP_LENGTH+v.RAMP_LENGTH_STEP*rank
-		v._pan(0.0,0.0,0.0,true)
+		v.camera.ramp_length=v.camera.RAMP_LENGTH+v.camera.RAMP_LENGTH_STEP*rank
+		v.camera.pan(v,0.0,0.0,0.0,true)
 		var prev=0.0
 		for i in roundi(Data.RAMP_TIME/DT):
 			var vx=run.f.vx
 			var px=v.travel
 			run.step(DT)
-			var cam=v._pan(0.0,run.f.ramp,DT,false)
+			var cam=v.camera.pan(v,0.0,run.f.ramp,DT,false)
 			var delta=v.travel-px
-			check(absf(delta-.5*(vx+run.f.vx)*DT*v.scale_x)<.00001,"Tempo zjazdu nie odpowiada prędkości")
+			check(absf(delta-.5*(vx+run.f.vx)*DT*Data.TRACK_PIXELS)<.00001,"Tempo zjazdu nie odpowiada prędkości")
 			check(delta>prev and cam.y>=0.0 and cam.y<=1.0,"Tło zwalnia na rozbiegu")
 			prev=delta
-		check(absf(v.travel)<.00001 and absf(v.ramp_lip-v.CRUISE_X)<.00001,"Próg w chwili wybicia")
+		check(absf(v.travel)<.00001 and absf(v.camera.ramp_lip-v.camera.CRUISE_X)<.00001,"Próg w chwili wybicia")
 		run.step(DT)
-		v._pan(run.f.x,1.0,DT,false)
-		check(absf(v.travel-run.f.x*v.scale_x)<.00001,"Skok kadru po oderwaniu")
+		v.camera.pan(v,run.f.x,1.0,DT,false)
+		check(absf(v.travel-run.f.x*Data.TRACK_PIXELS)<.00001,"Skok kadru po oderwaniu")
 		v.free()
 
 func turn(fps,scale_factor,mark):
@@ -51,7 +51,7 @@ func turn(fps,scale_factor,mark):
 	state.scale_dist=scale_factor
 	var m=mark-7.0
 	state.x=Data.map_m(m,scale_factor)
-	v._pan(m,1.0,0.0,true)
+	v.camera.pan(v,m,1.0,0.0,true)
 	var map=v.landscape
 	var dt=1.0/fps
 	for i in 6*fps:
@@ -61,20 +61,20 @@ func turn(fps,scale_factor,mark):
 		var distance=state.vx*dt
 		m+=distance
 		state.x=Data.map_m(m,scale_factor)
-		v._pan(Data.track_m(state.x,scale_factor),1.0,dt,false)
+		v.camera.pan(v,Data.track_m(state.x,scale_factor),1.0,dt,false)
 		var shift=v.travel-old
 		if distance==0:
 			check(shift==0.0,"Obraz płynie przy zerowej prędkości poziomej")
 		else:
-			var ratio=shift/(distance*v.scale_x)
+			var ratio=shift/(distance*Data.TRACK_PIXELS)
 			check(ratio>=.81999 and ratio<=1.18001,"Zły kierunek lub zbyt szybki ruch przy nawrocie")
 		map.locate(v)
 		check(absf(map.project(mark,1.0)-v._target_x(Data.map_m(mark,scale_factor)))<.00001,"Cel odrywa się od terenu")
 		for rate in [map.FARM,map.GROVE,map.VERGE]:
 			var x=map.project(mark,rate)
-			check(absf(x-(map.CENTER+(mark*v.scale_x-v.travel)*rate))<.00001,"Inna pozycja kamery w warstwie tła")
+			check(absf(x-(map.CENTER+(mark*Data.TRACK_PIXELS-v.travel)*rate))<.00001,"Inna pozycja kamery w warstwie tła")
 			check(absf(map.meter(x,rate)-mark)<.00001,"Punkt nie wraca na swoje miejsce")
-	check(v.anchor_x<v.CRUISE_X+1.0,"Kamera po powrocie do lotu w prawo")
+	check(v.camera.anchor_x<v.camera.CRUISE_X+1.0,"Kamera po powrocie do lotu w prawo")
 	v.free()
 
 func between_steps():
@@ -85,17 +85,17 @@ func between_steps():
 	f.x=2.0
 	f.angle=deg_to_rad(-179)
 	v.record_step(f)
-	var mid=v._sample_motion(.5)
+	var mid=v.frames.sample_at(.5)
 	check(mid.x==1.0 and absf(absf(mid.angle)-PI)<.00001,"Obrót przez ±180°")
 	check(f.x==2.0 and f.angle==deg_to_rad(-179),"Widok zmienił symulację")
 	f.x=3.0
 	f.submerged=true
 	v.record_step(f)
-	check(v._sample_motion(.15).x==3.0,"Interpolacja przez granicę wody")
+	check(v.frames.sample_at(.15).x==3.0,"Interpolacja przez granicę wody")
 	f.x=4.0
 	v.record_step(f)
 	v.freeze_motion()
-	check(v._sample_motion(.5).x==4.0 and v.earlier.is_empty(),"Przesunięcie podczas pauzy")
+	check(v.frames.sample_at(.5).x==4.0 and v.frames.earlier.is_empty(),"Przesunięcie podczas pauzy")
 	f.scale_dist=1000.0
 	for direction in [1,-1]:
 		f.x=Data.map_m(Data.OASIS-direction, f.scale_dist)
@@ -103,7 +103,7 @@ func between_steps():
 		f.x=Data.map_m(Data.OASIS+direction, f.scale_dist)
 		v.record_step(f)
 		for fraction in [.25,.5,.75]:
-			var sample=v._sample_motion(fraction)
+			var sample=v.frames.sample_at(fraction)
 			var m=Data.track_m(sample.x,f.scale_dist)
 			check(absf(m-Data.OASIS-(2*fraction-1)*direction)<.00001,"Nieciągła interpolacja w oazie")
 	var widths={}

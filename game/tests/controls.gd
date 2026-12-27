@@ -45,7 +45,7 @@ func run():
 		key(true)
 		tick(13)
 		var fuel=u.sim.f.fuel
-		check(fuel<1.0 and u.motor_noise.volume_db> -25.0,"Brak ciągu "+str(i))
+		check(fuel<1.0 and u.effects.motor_noise.volume_db> -25.0,"Brak ciągu "+str(i))
 		key(false)
 		tick(1)
 		if u.sim.f.mode==1:check(not u.sim.f.boost and u.sim.f.fuel==fuel,"Ciąg pozostał po zwolnieniu")
@@ -53,17 +53,20 @@ func run():
 		if i==6:
 			check(u.sim.f.fuel<fuel and u.sim.f.boost,"Fajerwerki zgasły")
 		else:
-			check(u.sim.f.fuel==fuel and u.motor_noise.volume_db< -60.0,"Ucieczka paliwa lub dźwięk")
+			check(u.sim.f.fuel==fuel and u.effects.motor_noise.volume_db< -60.0,"Ucieczka paliwa lub dźwięk")
 		u._pause()
-		check(u.air_noise.stream_paused and u.motor_noise.stream_paused,"Dźwięk w pauzie")
+		check(u.effects.air_noise.stream_paused and u.effects.motor_noise.stream_paused,"Dźwięk w pauzie")
 		u._pause()
 
 		u.go("work")
 		await process_frame
-	# Pozwól odtworzyć do końca krótkie efekty dźwiękowe.
-	await create_timer(.62).timeout
+	# Zegar audio nie przyspiesza razem z symulacją --fixed-fps.
+	var deadline = Time.get_ticks_msec() + 1800
+	while Time.get_ticks_msec() < deadline and not u.find_children("*", "AudioStreamPlayer", false, false).is_empty():
+		OS.delay_msec(8)
+		await process_frame
+	check(u.find_children("*", "AudioStreamPlayer", false, false).is_empty(), "Odtwarzacz pozostał w menu po locie")
 	u.queue_free()
 	await process_frame
-	await create_timer(.4).timeout
 	if errors==0:print("PASS  •  spacja na rampie i w locie, odcięcie ciągu, fajerwerki, dźwięk i pauza")
 	quit(1 if errors else 0)

@@ -7,9 +7,40 @@ const PETROL=Color("#275399")
 const IVORY=Color("#fffae5")
 const HONEY=Color("#ffce37")
 const RED=Color("#b83027")
-const GREEN=Color("#146653")
 const SPEED=Vector2(1184,709)
 const PITCH=Vector2(912,719)
+
+var pitch_ticks = PackedVector2Array()
+var speed_ticks: Array[PackedVector2Array] = []
+var labels: Array[Vector2] = []
+var cached_limit = -1.0
+var redline = 0.0
+var dial_max = 120.0
+
+func _init():
+	for i in 24:
+		var d = Vector2.from_angle(i * PI / 12)
+		pitch_ticks.append(PITCH + d * 45)
+		pitch_ticks.append(PITCH + d * (37 if i % 2 == 0 else 41))
+
+# Każdy kolor i grubość kresek to jedna grupa. Aktualizacja tylko po zmianie sprzętu.
+func _set_dial(limit: float):
+	if limit == cached_limit: return
+	cached_limit = limit
+	dial_max = maxf(120.0, ceilf(limit * 1.35 / 40) * 40)
+	redline = PI * (-.68 + 1.36 * limit / dial_max)
+	labels.clear()
+	speed_ticks.clear()
+	for i in 4:
+		speed_ticks.append(PackedVector2Array())
+	for j in 25:
+		var a = (-.68 + j / 24.0 * 1.36) * PI
+		var d = Vector2(sin(a), -cos(a))
+		var major = j % 6 == 0
+		var group = int(major) + 2 * int(a >= redline)
+		speed_ticks[group].append(SPEED + d * 67)
+		speed_ticks[group].append(SPEED + d * (54 if major else 61))
+		if major: labels.append(SPEED + d * 41)
 
 func prepare(v):
 	v._svg("ticket",218,114,"""
@@ -132,17 +163,14 @@ func instruments(v,speed,mode):
 	_fuel(v,mode)
 	v._blit("ring",SPEED.x-96,SPEED.y-96,192,192)
 	var limit=maxf(1.0,v.f.get("cap",50.0)*3.6)
-	var dial_max=maxf(120.0,ceilf(limit*1.35/40)*40)
-	var redline=PI*(-.68+1.36*limit/dial_max)
+	_set_dial(limit)
 	v.draw_arc(SPEED,62,redline-PI/2,.18*PI,48,Color("#f8ab82"),12,true)
 	v.draw_arc(SPEED,68,redline-PI/2,.18*PI,48,RED,3,true)
-	for j in 25:
-		var a=(-.68+j/24.0*1.36)*PI
-		var d=Vector2(sin(a),-cos(a))
-		var major=j%6==0
-		v.draw_line(SPEED+d*67,SPEED+d*(54 if major else 61),RED if a>=redline else INK,3.5 if major else 1.8,true)
-		if major:
-			v._text(int(j*dial_max/24.0),SPEED.x+41*d.x,SPEED.y+6+41*d.y,17,INK,v.body,1)
+	for i in speed_ticks.size():
+		if not speed_ticks[i].is_empty():
+			v.draw_multiline(speed_ticks[i], RED if i >= 2 else INK, 3.5 if i%2 else 1.8, true)
+	for i in labels.size():
+		v._text(int(i*dial_max/4.0),labels[i].x,labels[i].y+6,17,INK,v.body,1)
 	v._move_canvas(SPEED.x,SPEED.y,(-.68+clampf(speed/dial_max,0,1)*1.36)*PI)
 	v._poly([-3,13,1,-63,5,13],Color("#4f352942"))
 	v._poly([-4,10,0,-62,4,10],Color("#fa2949"),Color("#842f25"),1.5)
@@ -164,9 +192,7 @@ func _attitude(v):
 	v._blit("ring",PITCH.x-65,PITCH.y-65,130,130)
 	v._blit("horizon",PITCH.x-48,PITCH.y-48,96,96)
 	if stall:v.draw_arc(PITCH,56,0,TAU,52,RED,6,true)
-	for i in 24:
-		var d=Vector2.from_angle(i*PI/12)
-		v.draw_line(PITCH+d*45,PITCH+d*(37 if i%2==0 else 41),INK,2,true)
+	v.draw_multiline(pitch_ticks, INK, 2, true)
 	v._move_canvas(PITCH.x,PITCH.y,-course)
 	v._poly([36,0,51,-8,51,8],Color("#25d7ff"),INK,2)
 	v._move_canvas(PITCH.x,PITCH.y,-pitch)
@@ -177,7 +203,7 @@ func _attitude(v):
 	v._blit("badge",875,760,74,37)
 	v._text("%d°"%roundi(rad_to_deg(pitch)),PITCH.x,787,22,IVORY,v.body,1)
 	if stall:
-		v._move_canvas(1094,598-145*smoothstep(762,850,v.marker_x),-.028)
+		v._move_canvas(1094,598-145*smoothstep(762,850,v.hud.marker_x),-.028)
 		v._poly([-167,-26,157,-22,153,25,-171,20],RED,INK,2.5)
 		v._text("Przeciągnięcie!    S   wyrównaj",-8,8,26,IVORY,v.hand,1)
 		v._reset()

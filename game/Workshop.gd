@@ -1,13 +1,8 @@
-extends RefCounted
+extends "res://ui/Page.gd"
 
 ## Papierowy warsztat, karta wyprawy i rozliczenie na tym samym blacie.
 ## Main przechowuje rozgrywkę. Tutaj zmienia się wyłącznie strona katalogu.
 
-const INK = "#30363b"
-const BLUE = "#32566d"
-const TEAL = "#285c52"
-const RED = "#a23f32"
-const GREY = "#606c70"
 const SLOTS = ["Pojazd", "Skrzydła", "Dopalacz", "Gadżet"]
 const TITLES = ["Pojazdy", "Skrzydła", "Dopalacze", "Gadżety"]
 const UPGRADES = ["Długość rampy", "Wysokość rampy", "Paliwo"]
@@ -33,6 +28,7 @@ const FLIGHT_TIPS = [
 	"Lekkie ruchy wystarczą. Puść A lub D, by utrzymać kąt lotu.",
 	"Blisko poziomu łagodnie szybujesz. W górę tracisz prędkość."
 ]
+const Equipment = preload("res://progression/Equipment.gd")
 const DATA = preload("res://Data.gd")
 const CATEGORIES = ["Dystans", "Wysokość", "Lot + ślizg", "Prędkość maks."]
 const UNITS = [" m", " m", " s", " km/h"]
@@ -50,9 +46,7 @@ func show_page(u, page: String, arg: int) -> void:
 # Na jednej linii mieszczą się też nazwy z ulepszeniem i wysokie kwoty z Aktu II.
 func _fit(label, value, size, width):
 	var font = label.get_theme_font("font")
-	var fitted = size
-	while fitted > 14 and font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > width - 3.0:
-		fitted -= 1
+	var fitted = fit_size(font, value, size, width - 3.0, 14)
 	label.add_theme_font_size_override("font_size", fitted)
 	label.text = value
 	label.size.x = width
@@ -125,7 +119,7 @@ func saves(u) -> void:
 	u.pic(title,"path",Rect2(471,20,169,72))
 	var first_free=-1
 	u.default_slot=u.save_slot
-	for i in u.SAVES.size():
+	for i in u.SaveSlots.NAMES.size():
 		var info=u._slot_info(i)
 		var data=info.get("data",{})
 		if info.is_empty() and first_free<0:first_free=i
@@ -216,12 +210,13 @@ func _work(u) -> void:
 
 func _upgrade_row(u, root, i: int, y: int, hint, fallback: String) -> void:
 	var amount: int = u.s.levels[i]
-	var full = amount >= 10
-	var cost: int = 0 if full else u.cost(i)
+	var limit = Equipment.max_level(i)
+	var full = amount >= limit
+	var cost = Equipment.next_price(u.s, i)
 	var color = TEAL if full or cost <= u.s.cash else RED
 	var action = u.btn(root, "", Rect2(0, y, 738, 56), u.upgrade.bind(i), 35)
 	_row(u, action, UPGRADES[i], Rect2(2, 0, 237, 56), 34)
-	u.bar(action, Rect2(248, 8, 301, 41), amount)
+	u.bar(action, Rect2(248, 8, 301, 41), amount, limit)
 	_row(u, action, "Maks." if full else u.money(cost), Rect2(551, 0, 131, 56), 33, "hand", color, "right")
 	if full:
 		u.pic(action, "check", Rect2(699, 11, 31, 31))
@@ -234,9 +229,9 @@ func _upgrade_row(u, root, i: int, y: int, hint, fallback: String) -> void:
 			mark.draw_line(Vector2(-9, 0), Vector2(9, -1), Color(color), 2.3, true)
 			mark.draw_line(Vector2(-1, -9), Vector2(0, 9), Color(color), 2.3, true)
 		)
-	var copy = "Poziom %d/10. %s" % [amount, UP_HINTS[i]]
+	var copy = "Poziom %d/%d. %s" % [amount, limit, UP_HINTS[i]]
 	if not full and cost > u.s.cash:
-		copy = "Poziom %d/10. Do zakupu brakuje %s." % [amount, u.money(cost - u.s.cash)]
+		copy = "Poziom %d/%d. Do zakupu brakuje %s." % [amount, limit, u.money(cost - u.s.cash)]
 	u.hint(action, hint, copy, fallback)
 
 func _navigation(u) -> void:
@@ -354,7 +349,7 @@ func _catalog_item(u, book, slot: int, index: int, y: int) -> Button:
 	elif missing > 0:
 		status = u.money(item.price) + "  ·  Brakuje " + u.money(missing)
 		color = RED
-	var locked=item.id.begins_with("omega_") and not u.progress.omega(u.s)
+	var locked=Equipment.locked(item,u.progress.omega(u.s))
 	if locked:
 		status="Odblokuj w sklepie bonusowym"
 		color=RED

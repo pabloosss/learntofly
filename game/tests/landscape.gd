@@ -12,7 +12,6 @@ func check(ok,why):
 func _coast(view,act,scale_dist,border):
 	var map=view.landscape
 	view.dist_scale=scale_dist
-	view.scale_x=25
 	view.origin=468.0
 	view.f={"act":act,"x":0.0,"goal":6000 if act==1 else 5000000,"foes":[]}
 	var outward=[]
@@ -43,7 +42,6 @@ func _coast(view,act,scale_dist,border):
 func _crossing(view):
 	var map=view.landscape
 	view.origin=468.0
-	view.scale_x=map.DENSITY
 	view.f={"act":2,"x":0.0,"y":9.0,"angle":0.0,"foes":[{}],"goal":Data.POLAR_GOAL}
 	for rate in [1.0,1.7,100.0,1201.0]:
 		view.dist_scale=rate
@@ -63,7 +61,7 @@ func _crossing(view):
 				check(absf(view.sky.trail[-1].x-m)<.001,"Skok smugi przy %d m"%mark)
 				check(absf(map.position_m-m)<.001,"Skok terenu przy %d m"%mark)
 				var dx=view._target_x(Data.map_m(mark,rate))-view.origin
-				check(absf(dx+i*.5*view.scale_x)<.001,"Skok punktu na ziemi przy %d m"%mark)
+				check(absf(dx+i*.5*Data.TRACK_PIXELS)<.001,"Skok punktu na ziemi przy %d m"%mark)
 				for layer in 7:
 					var a=map._tone(m-.05,layer)
 					var b=map._tone(m+.05,layer)
@@ -90,7 +88,7 @@ class Spy:
 	func _flag(x:float,s:String,_col:Color):
 		flags[s]=x
 	func _oasis_sign(x:float):
-		flags[_m(DATA.OASIS)]=x
+		flags[_m(World.OASIS)]=x
 	func _mill(x:float,y:float,s:float):
 		mills.append(x)
 		super._mill(x,y,s)
@@ -192,14 +190,14 @@ func _climb():
 	# w metrach przeliczonym dokładnie tak jak w trakcie rozgrywki.
 	var frames=[]
 	for h in range(901):
-		view.rise=view._lift_camera(view._elevation(h))
+		view.rise=view.camera.lift(Data.elevation(h))
 		map.locate(view)
 		if h>0:
 			var dy=map.horizon-frames[h-1]
 			check(dy>0 and dy<3.0,"Skok horyzontu na %d m"%h)
 		frames.append(map.horizon)
 	for h in range(900,-1,-1):
-		view.rise=view._lift_camera(view._elevation(h))
+		view.rise=view.camera.lift(Data.elevation(h))
 		map.locate(view)
 		check(map.horizon==frames[h],"Horyzont przesunięty po nawrocie na %d m"%h)
 	# Punkt trasy, ilustracja, minimalny pułap widoczności i plan.
@@ -220,8 +218,8 @@ func _climb():
 		var last=Rect2()
 		var last_lift=0.0
 		for h in range(901):
-			view.rise=view._lift_camera(view._elevation(h))
-			view.ground=view.FLOOR_Y+view.rise
+			view.rise=view.camera.lift(Data.elevation(h))
+			view.ground=view.camera.FLOOR_Y+view.rise
 			map.locate(view)
 			view.sprites.clear()
 			view.buoys.clear()
@@ -279,7 +277,6 @@ func _initialize():
 	var house=view.landscape.project(1934,.123)
 	for speed in [12.0,86.0,48.0]:
 		view.camera_speed=speed
-		view.scale_x=28.0-4*speed/100
 		view.landscape.locate(view)
 		check(view.landscape.project(1934,.123)==house,"Zmiana prędkości przesunęła dom")
 	_transitions(view)

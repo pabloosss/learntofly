@@ -36,12 +36,12 @@ class Clouds extends View:
 	func _reset():pass
 	func _grad(_y,_ht,_from,_to):pass
 	func _blit(key,x,y,w,h,col=Color.WHITE):
-		if key in ["cloud","tuft","cirrus"]:stamps[w]=[x,y,h,col.a]
+		if key in ["cloud","tuft","cirrus","feather","bank","tower"]:stamps[w]=[x,y,h,col.a]
 	func at(height,d):
 		travel=d
-		rise=_lift_camera(_elevation(height))
+		rise=camera.lift(Data.elevation(height))
 		stamps={}
-		sky._clouds(self,height/DATA.SPACE_HEIGHT,0.0)
+		sky._clouds(self,height/World.SPACE_HEIGHT,0.0)
 		return stamps
 
 func _cloud_speed(art):
@@ -66,9 +66,11 @@ func _cloud_speed(art):
 				var dx_fast=b[w][0]-c[w][0]
 				check(dx>0 and dx<10 and absf(dx_fast-3.0*dx)<.001,"Błąd prędkości warstwy nieba")
 				check(a[w][1]==c[w][1] and a[w][3]==c[w][3],"Wysokość lub krycie zależne od prędkości")
-				if a[w][3]<.07 or a[w][1]>512 or a[w][1]+a[w][2]<30:continue
-				if w<260 and dx<2.2:far+=1
-				if w>380 and dx>5.5:near+=1
+				# W kadrze 1280 × 800 odległy plan przesuwa się o 4,1–9,6%
+				# drogi kamery, a bliski o 21–33%. Kontrolujemy oba zakresy.
+				if a[w][3]<.07 or a[w][1]>770 or a[w][1]+a[w][2]<30:continue
+				if w<260 and dx>=.41 and dx<=.96:far+=1
+				if w>380 and dx>=2.1 and dx<=3.3:near+=1
 		check(far>0 and near>0,"Brak obu planów chmur przy %d m"%h)
 	view.free()
 

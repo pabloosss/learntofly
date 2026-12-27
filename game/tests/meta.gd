@@ -45,19 +45,19 @@ func _profile() -> void:
 	for i in range(9):
 		_press("Otwórz")
 	_check(u.s.chests == 0 and u.s.skins.size() == 6 and u.s.relics.size() == 5, "Niepełna kolekcja.")
-	u.meta._equip(u, 1)
+	u.meta.equip_skin(u, 1)
 	_check(u.meta.effects(u).shade != "#ffffff" and u.meta.effects(u).fuel == 1.25, "Kolor lub relikt.")
 	_press("Postać")
 	_check(u.page == "player", "Powrót do postaci.")
-	u.meta._improve(u, 0)
+	u.meta.improve(u, 0)
 	_check(u.s.ench.is_empty(), "Ulepszenie w Akcie I.")
 
 func _expedition() -> void:
 	u.s.act = 2
 	u.s.levels = [10,10,10]
 	u.s.cash = 1000000
-	u.meta._improve(u, 2)
-	u.meta._improve(u, 3)
+	u.meta.improve(u, 2)
+	u.meta.improve(u, 3)
 	_check(u.s.ench.is_empty(), "Ulepszono pusty hak lub brak napędu.")
 	u.s.gear = [11,17,16,11]
 	for slot in range(4):
@@ -102,13 +102,13 @@ func _rewards() -> void:
 	var flight = {"distance":8100, "altitude":120, "duration":25, "fuel":0.50, "boss":false}
 	for i in range(3):
 		u.meta.settle(u, flight)
-	_check(u.meta._completed(u.s) == 3, "Nie zaliczono wszystkich celów dziennych.")
+	_check(u.meta.completed(u.s) == 3, "Nie zaliczono wszystkich celów dziennych.")
 	var before: int = u.s.cash
 	u.meta.settle(u, flight)
 	_check(u.s.cash == before, "Powtórna wypłata za ten sam dzień.")
 	u.s.calendar.day -= 1
-	u.meta._refresh_day(u.s)
-	_check(u.meta._completed(u.s) == 0, "Zadania nie wyzerowały się wraz ze zmianą daty.")
+	u.meta.refresh_day(u.s)
+	_check(u.meta.completed(u.s) == 0, "Zadania nie wyzerowały się wraz ze zmianą daty.")
 	u.s.gear[2] = 0
 	u.meta.settle(u, flight)
 	_check(u.s.jobs[0] == 1, "Brak postępu kontraktu.")

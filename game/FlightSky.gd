@@ -2,8 +2,8 @@ extends RefCounted
 
 ## Each layer samples the same camera displacement in both axes.
 ## Motion is a function of distance travelled, never of frame count.
-const DATA = preload("res://Data.gd")
-const SPACE = DATA.SPACE_HEIGHT
+const World = preload("res://world/World.gd")
+const SPACE = World.SPACE_HEIGHT
 const ICE = Color("#dcf5ff")
 var trail: Array[Vector3] = []
 var outlets: Array[Vector4] = []
@@ -22,7 +22,28 @@ var belt_uv=PackedVector2Array()
 var curtain_x=range(-88,1370,16)
 const CURTAIN_COLORS=[Color("#6af8b9"),Color("#73dbff"),Color("#e79dff")]
 
+# Stała topologia. Dwa grzbiety mają ten sam rozstaw próbek w poziomie.
+const STREAK_COUNT = 51
+var streak_faces = PackedInt32Array()
+var streak_points = PackedVector2Array()
+var streak_colors = PackedColorArray()
+var horizon_x = range(-84,1380,12)
+var horizon_faces = PackedInt32Array()
+var horizon_points = PackedVector2Array()
+
 func _init():
+	horizon_points.resize(horizon_x.size() * 2)
+	for i in horizon_x.size():
+		var k = i * 2
+		horizon_points[k + 1] = Vector2(horizon_x[i],985)
+		if i > 0:
+			horizon_faces.append_array(PackedInt32Array([k-2,k-1,k,k,k-1,k+1]))
+	streak_points.resize(STREAK_COUNT * 6)
+	streak_colors.resize(STREAK_COUNT * 6)
+	for i in STREAK_COUNT:
+		var k = i * 6
+		streak_faces.append_array(PackedInt32Array([k,k+1,k+3,k+3,k+1,k+4,k+1,k+2,k+5,k+1,k+5,k+4]))
+
 	for i in range(1,curtain_x.size()):
 		var k=i*3
 		curtains.append_array(PackedInt32Array([k-3,k-2,k,k,k-2,k+1,k-2,k-1,k+1,k+1,k-1,k+2]))
@@ -69,7 +90,7 @@ func paint(v,h):
 	var night=v.polar*(1.0-smoothstep(.08,.51,altitude))
 	# Każdy punkt trasy ma stałe światło. Po zawróceniu zmierzch nad
 	# piaskiem i chłodniejsze światło nad lasem wracają w tych samych miejscach.
-	var m=DATA.track_m(v.f.x,v.dist_scale)
+	var m=World.track_m(v.f.x,v.dist_scale)
 	var grove=smoothstep(460,1050,m)*(1.0-smoothstep(1390,1870,m))
 	var amber=v.desert*(1.0-v.oasis*.64)
 	var high=Color("#2a87c2").lerp(Color("#4576b2"),grove)
@@ -216,16 +237,15 @@ func _horizon(v,night,low):
 		var speed=.029+.014*j
 		var baseline=437+j*41+v.rise*speed
 		if baseline>897:continue
-		var pts=PackedVector2Array()
 		var tint=low.lerp(ridge,.56+.26*j).lerp(Color("#355882"),night*.85)
-		for x in range(-84,1380,12):
+		for i in horizon_x.size():
+			var x = horizon_x[i]
 			var q=(x+v.travel*speed)/(147.0-21*j)+j*8
 			var valley=.71*sin(q)+.32*sin(q*2.7+1.9)+.12*sin(q*5.2)
 			var edge=baseline+relief*(28+6*j)*valley
-			pts.append(Vector2(x,edge))
-		pts.append(Vector2(1368,985))
-		pts.append(Vector2(-84,985))
-		v.draw_colored_polygon(pts,Color(tint,.64+.16*j))
+			horizon_points[2*i] = Vector2(x,edge)
+		var colors = PackedColorArray([Color(tint,.64+.16*j)])
+		RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),horizon_faces,horizon_points,colors)
 
 
 # Pokład chmur przecina zbocza. Wyżej spłaszcza się, a za jego grzbietem
@@ -255,7 +275,7 @@ func _deck(v,altitude,night):
 # Obiekty mają własny pułap i ten sam współczynnik paralaksy w obu osiach.
 # Pilot oraz zegary są rysowane później i naturalnie zasłaniają sylwetki.
 func _lift(v,level):
-	return v._lift_camera(v._elevation(level))
+	return v.camera.lift(World.elevation(level))
 
 func _flyby(v,key,span,rate,phase,level,drift,angle,scale,opacity):
 	if opacity<.002:return
@@ -427,14 +447,14 @@ func rush(v):
 	var speed=Vector2(f.vx,f.vy).length()
 	var power=smoothstep(14,100,speed)
 	var boost=v.throttle
-	var load_factor=smoothstep(.01,.085,absf(v.wing_lag))
+	var load_factor=smoothstep(.01,.085,absf(v.camera.wing_lag))
 	var visibility=clampf(.50*smoothstep(4,23,speed)+.28*power+.14*boost+.18*load_factor,0,1)
 	var streaks=smoothstep(5,32,speed)*(.56+.36*power)+.14*boost
 	# Ślad cząstek jest równoległy do ich rzeczywistej drogi na ekranie.
 	# Na szczycie łuku kamera może jeszcze podążać w górę.
 	if trail.is_empty() or v.clock-trail[-1].z>.12:
-		var yscale=(v._elevation(f.y+.05)-v._elevation(f.y))/.05
-		flow_dir=Vector2(f.vx*v.scale_x,-f.vy*yscale).normalized()
+		var yscale=(World.elevation(f.y+.05)-World.elevation(f.y))/.05
+		flow_dir=Vector2(f.vx*World.TRACK_PIXELS,-f.vy*yscale).normalized()
 	elif v.clock>trail[-1].z:
 		var step=Vector2(v.travel-last_travel,last_rise-v.rise)
 		if step.length_squared()>.0001:flow_dir=step.normalized()
@@ -449,10 +469,8 @@ func _streaks(v,dir,tint,streaks,power,speed):
 	# Jeden bufor dla całego ekranu. Wyższe prędkości wydłużają
 	# odcinek rozmycia, aby ruch był płynny również w 30 kl./s.
 	var length=14+(.86*minf(speed,180))*(.74+.26*power)+17*v.throttle
-	var pts=PackedVector2Array()
-	var cols=PackedColorArray()
-	var faces=PackedInt32Array()
-	for i in 51:
+	var used = 0
+	for i in STREAK_COUNT:
 		var p=dots[i]
 		var depth=.34+p.z*.53
 		var x=fposmod(1680*p.x-v.travel*depth,1680)-200
@@ -466,19 +484,26 @@ func _streaks(v,dir,tint,streaks,power,speed):
 		var n=dir.orthogonal()*(1.35+1.07*p.z)
 		var bright=Color(tint,alpha)
 		var clear=Color(tint,0)
-		var k=pts.size()
-		pts.append_array(PackedVector2Array([head-n,head,head+n,tail-n*.35,tail,tail+n*.35]))
-		cols.append_array(PackedColorArray([clear,bright,clear,clear,clear,clear]))
-		faces.append_array(PackedInt32Array([k,k+1,k+3,k+3,k+1,k+4,k+1,k+2,k+5,k+1,k+5,k+4]))
-	if not pts.is_empty():
-		RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),faces,pts,cols)
+		streak_points[used] = head-n
+		streak_points[used+1] = head
+		streak_points[used+2] = head+n
+		streak_points[used+3] = tail-n*.35
+		streak_points[used+4] = tail
+		streak_points[used+5] = tail+n*.35
+		for j in 6:
+			streak_colors[used+j] = bright if j == 1 else clear
+		used += 6
+	if used > 0:
+		# Sześć wierzchołków i dwanaście indeksów na smugę.
+		var indices = streak_faces.slice(0,used*2)
+		RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),indices,streak_points,streak_colors)
 
 func _trail(v,amount,power):
 	# Zapamiętujemy położenia końca skrzydła i ogona z chwili przelotu.
 	# Zakręt nie obraca wstecz całej smugi. Nie ma połączeń po cięciu kamery.
 	var f=v.f
-	var px=DATA.track_m(f.x,v.dist_scale)
-	var elevation=v._elevation(f.y)
+	var px=World.track_m(f.x,v.dist_scale)
+	var elevation=World.elevation(f.y)
 	var age_limit=lerpf(.37,.14,power)
 	if not trail.is_empty() and v.clock-trail[-1].z>.12:
 		trail.clear()
@@ -487,7 +512,7 @@ func _trail(v,amount,power):
 		trail.pop_front()
 		outlets.pop_front()
 	if trail.is_empty() or v.clock>trail[-1].z:
-		var wing=Vector2(-106,-107).rotated(-f.angle+v.wing_lag)*v.zoom*v.deployment
+		var wing=Vector2(-106,-107).rotated(-f.angle+v.camera.wing_lag)*v.zoom*v.camera.deployment
 		var tail=Vector2(-79,13).rotated(-f.angle)*v.zoom
 		outlets.append(Vector4(wing.x,wing.y,tail.x,tail.y))
 		trail.append(Vector3(px,elevation,v.clock))
@@ -497,7 +522,7 @@ func _trail(v,amount,power):
 	var colors=PackedColorArray()
 	for i in range(trail.size()-1,-1,-1):
 		var p=trail[i]
-		var point=v.actor+Vector2((p.x-px)*v.scale_x,elevation-p.y)
+		var point=v.actor+Vector2((p.x-px)*World.TRACK_PIXELS,elevation-p.y)
 		var anchors=outlets[i]
 		var tip=point+Vector2(anchors.x,anchors.y)
 		if not high.is_empty() and high[-1].distance_squared_to(tip)<.25:continue

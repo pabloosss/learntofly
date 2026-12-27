@@ -81,11 +81,11 @@ func run():
 		s.bp+=r.bp
 	check(s.trials.size()==35,"Brak kompletu 35 wyzwań")
 	u.modes.mode="classic"
-	u.modes._sheet(s).won=true
+	u.modes.sheet(s).won=true
 	u.modes.mode="arcade"
 	for slot in 3:
 		u.modes.slot=slot
-		u.modes._sheet(s).score=[2500,5000,5000][slot]
+		u.modes.sheet(s).score=[2500,5000,5000][slot]
 	u.modes.mode=""
 	var played={"bp":50}
 	var past=s.bp
@@ -95,7 +95,7 @@ func run():
 	check(s.badges.size()==49 and 49 not in s.badges,"Nieprawidłowa liczba automatycznych medali")
 	u.go("medals")
 	var secret=s.bp
-	p._medal_info(u,null,49,true)
+	u.rewards._medal_info(u,null,49,true)
 	check(s.badges.size()==50 and s.bp==secret+10,"Ukryty medal")
 	for i in range(p.ITEMS.size()):
 		for price in p.ITEMS[i][2]:

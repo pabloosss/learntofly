@@ -39,19 +39,30 @@ func _height_and_approach():
 		check(encounter.f.power>=80 or encounter.hits>0,"Próba wysokości bez wystarczającej siły")
 		check(encounter.hits==(1 if height<40 else 0),"Wysokość Pana Słomy")
 	# Pełne loty na gotowych częściach. Bez ingerencji w pozycję lub paliwo.
-	var farm=Sim.new({"act":1,"gear":[1,2,1,0],"levels":[1,2,0],"record":386,"cleared":0})
-	for frame in 2000:
-		farm.step(DT,0.0,true)
-		if farm.f.over:break
-	check(farm.hits==1 and farm.last_force==96,"Piąty lot i uderzenie w Pana Słomę")
+	# Od wersji 20 obrys trafiamy przed słupkiem 400 m. Sprawdzamy
+	# chwilę kontaktu, prędkość sprzed zderzenia i wynik całego lotu.
+	for hz in [60, 144]:
+		var farm = Sim.new({"act":1,"gear":[1,2,1,0],"levels":[1,2,0],"record":386,"cleared":0})
+		var hit = {}
+		for frame in 30 * hz:
+			farm.step(1.0 / hz, 0.0, true)
+			if hit.is_empty() and not farm.f.contact.is_empty():
+				hit = farm.f.contact
+			if farm.f.over:
+				break
+		check(farm.f.over and farm.hits == 1 and farm.last_force == 97, "Piąty lot i uderzenie w Pana Słomę")
+		check(not hit.is_empty() and hit.foe.index == 0 and hit.broken, "Brak rozbicia Pana Słomy")
+		if not hit.is_empty():
+			var force = floori(Vector2(hit.vx, hit.vy).length() * 3.6)
+			check(hit.power == force and absf(hit.x - 390.1) < 0.2, "Siła i położenie przy pierwszym kontakcie")
 	_return_flight([3,14,12,11],[3,4,8],1000,52,-55,160)
 	_return_flight([11,18,18,11],[10,10,10],Data.SPACE_HEIGHT,72,-57,1200)
-	var camera=preload("res://FlightView.gd").new()
+	var view = preload("res://FlightView.gd").new()
 	for h in [20,100,500,1000,2500,Data.SPACE_HEIGHT,7500]:
-		var y=camera._lift_camera(camera._elevation(h))
-		var delta=camera._lift_camera(camera._elevation(h+1))-y
+		var y=view.camera.lift(Data.elevation(h))
+		var delta=view.camera.lift(Data.elevation(h+1))-y
 		check(is_finite(y) and delta>=17.9 and delta<=34.1,"Ruch pionowy kamery przy %d m" % h)
-	camera.free()
+	view.free()
 
 func _return_flight(gear,levels,target,climb,descent,pull_up):
 	var space=Sim.new({"act":1,"gear":gear,"levels":levels,"record":5800,"cleared":6})
@@ -183,14 +194,13 @@ func _marker():
 	var errors=0
 	for zoom in [0.0,0.2,0.5,0.9,1.0]:
 		view.origin=543.0-zoom*187
-		view.scale_x=34.0-zoom*8
 		for scale_dist in [1.0,1.4]:
 			view.dist_scale=scale_dist
-			view.warning_range=clampf((13+zoom*94)*5,110,540)
+			view.hud.warning_range=clampf((13+zoom*94)*5,110,540)
 			var last=0.0
 			for i in range(-5400,5401):
 				var d=i/10.0
-				var pin=view._pin_position(view.f.x+d)
+				var pin=view.hud.pin_position(view, view.f.x + d)
 				if pin.x<last-.0001 or pin.x>1208.0 or pin.x<72.0 or pin.y>730 or pin.y<525:errors+=1
 				if pin.distance_to(Vector2(914,724))<57+67 or pin.distance_to(Vector2(1184,722))<89+67:errors+=1
 				if absf(d)<=4.0 and absf(view._target_x(view.f.x+d)-pin.x)>0.001:errors+=1

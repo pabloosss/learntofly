@@ -2,14 +2,15 @@ extends RefCounted
 
 # Wszystkie warstwy korzystają z jednej współrzędnej trasy. Punkty profilu,
 # odcień zbocza i gatunek drzewa zależą od miejsca, nie od pozycji gracza.
-const DATA = preload("res://Data.gd")
+const World = preload("res://world/World.gd")
 const Mill = preload("res://Windmill.gd")
-const DENSITY = DATA.TRACK_PIXELS
+const DENSITY = World.TRACK_PIXELS
 # Obiekty na jednym zboczu dzielą z nim przesunięcie kamery.
 const FARM = .19
 const GROVE = .31
 const VERGE = .48
-const CENTER = 500.0
+const Camera = preload("res://view/camera/FlightCamera.gd")
+const CENTER = Camera.CRUISE_X
 const STEP = 24.0
 # Kadr 16:9 dodaje po trzy odcinki siatki po bokach widoku 1280 × 800.
 const SIDE_STEPS = 3
@@ -66,13 +67,13 @@ func _init():
 		faces.append_array(PackedInt32Array([k-2,k-1,k,k,k-1,k+1]))
 
 func locate(v):
-	position_m = DATA.track_m(v.f.x,v.dist_scale)
+	position_m = World.track_m(v.f.x,v.dist_scale)
 	offset = v.origin-CENTER
 	# Zmieniamy parę brzegów w głębi pustyni, kiedy oba akweny są
 	# daleko poza kadrem wszystkich warstw, również przy locie wstecz.
-	south = v.f.act==2 and position_m>(DATA.SEA_END+DATA.SOUTH_SEA)*.5
-	start = DATA.SOUTH_SEA if south else DATA.SEA_START
-	end = DATA.ICE_SHORE if south else DATA.SEA_END
+	south = v.f.act==2 and position_m>(World.SEA_END+World.SOUTH_SEA)*.5
+	start = World.SOUTH_SEA if south else World.SEA_START
+	end = World.ICE_SHORE if south else World.SEA_END
 	# Z bliska plany przesuwają się w dół razem z kamerą. W miarę wznoszenia
 	# patrzymy coraz dalej, więc ich ruch maleje płynnie do 35% tempa.
 	# Nie zmieniamy skali, położenia wzdłuż trasy ani poziomu kolizji.
@@ -81,7 +82,7 @@ func locate(v):
 	horizon = 512.0+lift*.105
 
 func project(m:float, rate:float):
-	return CENTER + (offset+(m-position_m)*DENSITY)*rate
+	return World.screen_x(m,position_m,CENTER+offset*rate,DENSITY*rate)
 
 func meter(x:float, rate:float):
 	return position_m+((x-CENTER)/rate-offset)/DENSITY
@@ -92,12 +93,12 @@ func _cells(spacing:float,rate:float,pad:float=240.0):
 	return range(floori(meter(VIEW_LEFT-pad,rate)/spacing),ceili(meter(VIEW_RIGHT+pad,rate)/spacing)+1)
 
 func _sea_at(m:float,width:float):
-	var near=maxf(DATA.OASIS,start-width) if south else start-width
+	var near=maxf(World.OASIS,start-width) if south else start-width
 	return smoothstep(near,start+width,m)-smoothstep(end-width,end+width,m)
 
 func _tone(m:float,j:int)->Color:
-	if south and m>DATA.OASIS:
-		if m<start:return GARDEN[j].lerp(SAND[j],smoothstep(DATA.OASIS+55,start-35,m))
+	if south and m>World.OASIS:
+		if m<start:return GARDEN[j].lerp(SAND[j],smoothstep(World.OASIS+55,start-35,m))
 		return SAND[j].lerp(FROST[j],smoothstep(start+50,end-120,m))
 	if m<355:return MEADOW[j]
 	if m<610:return MEADOW[j].lerp(WHEAT[j],smoothstep(355,610,m))
@@ -537,7 +538,7 @@ func _outposts(v):
 func _verge(v):
 	# Drzewa i płot stoją na bliższym stoku. Sam tor lotu, rampa
 	# i linia brzegu zostają przypięte do fizycznego poziomu ziemi.
-	var ground=v.FLOOR_Y+lift*.626
+	var ground=v.camera.FLOOR_Y+lift*.626
 	if ground>1170:return
 	if south:
 		for i in _cells(39,VERGE):
@@ -562,7 +563,7 @@ func _verge(v):
 				v._blit("orchard",x-125*size,ground-115*size,211*size,97*size)
 			elif v._rand(11+i)>.51:
 				v._blit("poplar",x+17*size,ground-26-148*size,76*size,151*size)
-	ground=v.FLOOR_Y+lift*.626
+	ground=v.camera.FLOOR_Y+lift*.626
 	if ground<899:
 		_fence(v,ground)
 	for i in _cells(19,VERGE):
@@ -617,9 +618,9 @@ func _fence(v,_ground):
 		v._line(3,-cap+4,3,-2,Color("#ffe188"),2.1)
 		v._reset()
 
-func bounds(v,x_min:float=0.0,x_max:float=1280.0):
-	var left=v._target_x(DATA.map_m(start,v.dist_scale))
-	var right=v._target_x(DATA.map_m(end,v.dist_scale))
+func bounds(_v,x_min:float=0.0,x_max:float=1280.0):
+	var left=project(start,1.0)
+	var right=project(end,1.0)
 	return Vector2(clampf(left,x_min,x_max),clampf(right,x_min,x_max))
 
 func _surface(v):
@@ -631,7 +632,7 @@ func _surface(v):
 		# Każdy punkt podłoża zabiera ze sobą swój kolor, również po nawrocie.
 		for i in SAMPLES:
 			var x=VIEW_LEFT+i*STEP
-			var m=position_m+(x-v.origin)/v.scale_x
+			var m=meter(x,1.0)
 			points[i*2]=Vector2(x,y)
 			points[i*2+1]=Vector2(x,y+233)
 			fill[i*2]=_tone(m,5)
@@ -642,14 +643,14 @@ func _surface(v):
 		v.draw_polygon(pts,PackedColorArray([wave,wave,deep,deep]))
 	if wet.y-wet.x>2:
 		v._line(wet.x,y+3,wet.y,y+3,Color("#dcfff6ac"),4)
-	var start_m=position_m+(VIEW_LEFT-v.origin)/v.scale_x
-	var last_m=position_m+(VIEW_RIGHT-v.origin)/v.scale_x
+	var start_m=meter(VIEW_LEFT,1.0)
+	var last_m=meter(VIEW_RIGHT,1.0)
 	# Pas trawy zajmuje do 329 px, czyli niemal trzy odcinki podłoża.
-	var pad=ceili(329.0/(3*v.scale_x))
+	var pad=ceili(329.0/(3*DENSITY))
 	for i in range(floori(start_m/3)-pad,ceili(last_m/3)+1):
 		var m=i*3.0
-		var x=v._target_x(DATA.map_m(m,v.dist_scale))
-		var width=3*v.scale_x
+		var x=project(m,1.0)
+		var width=3*DENSITY
 		var water=m+1.5>start and m+1.5<end
 		var bank=absf(m-start)<4.0 or absf(m-end)<4.0
 		var upper=_tone(m,5)
@@ -695,7 +696,7 @@ func _surface(v):
 			v._line(dx+4,h+7,dx+27*v._rand(i+44),h+7,Color(deep if water else lower,.48),1.9)
 		v._reset()
 	for m in [start,end]:
-		var x=v._target_x(DATA.map_m(m,v.dist_scale))
+		var x=project(m,1.0)
 		if x<VIEW_LEFT-220 or x>VIEW_RIGHT+220:continue
 		if south and m==end:
 			v._move_canvas(x,y)
