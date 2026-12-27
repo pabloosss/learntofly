@@ -24,7 +24,7 @@ func ramp():
 		var v=View.new()
 		v.f=run.f
 		v.dist_scale=1.0
-		v.ramp_length=v.RAMP_LENGTH+82.0*rank
+		v.ramp_length=v.RAMP_LENGTH+v.RAMP_LENGTH_STEP*rank
 		v._pan(0.0,0.0,0.0,true)
 		var prev=0.0
 		for i in roundi(Data.RAMP_TIME/DT):

@@ -53,10 +53,12 @@ var impact=preload("res://BossImpact.gd").new()
 var landscape=preload("res://FlightLandscape.gd").new()
 var panel=preload("res://FlightPanel.gd").new()
 var sky=preload("res://FlightSky.gd").new()
-const RAMP_LENGTH=1210.0
+const RAMP_LENGTH=1540.0
+const RAMP_LENGTH_STEP=150.0
+const RAMP_DROP=680.0
 const BOTTOM=.71
 var ramp_length=RAMP_LENGTH
-var ramp_drop=534.0
+var ramp_drop=RAMP_DROP
 var rail_pitch=.55
 var rail_dip=115.0
 const CRUISE_X=500.0
@@ -326,14 +328,14 @@ func _draw():
 		rise*=1.0-smoothstep(.22,.75,f.crash)*(1.0-smoothstep(208,376,rise))
 	# Tor jest dłuższy od kadru. Na zjeździe śledzimy deskę, a na
 	# wylocie tempo przewijania odpowiada prędkości startowej.
-	ramp_length=RAMP_LENGTH+82.0*f.get("run_level",0)
-	ramp_drop=534.0+2.7*(f.start_h-9.0)
+	ramp_length=RAMP_LENGTH+RAMP_LENGTH_STEP*f.get("run_level",0)
+	ramp_drop=RAMP_DROP+10.0*(f.start_h-9.0)
 	var camera=_pan(x0,u,dt,cut)
 	rail_pitch=clampf(f.get("takeoff_slope",.55),-.08,1.05)
 	rail_dip=clampf(.50*(1.0-BOTTOM)*ramp_length*rail_pitch,64,158)
 	var roll=camera.y
 	if running:
-		rise+=(ramp_drop+212.0-(FLOOR_Y+rise-elevation))*pow(1.0-roll,2)
+		rise+=(ramp_drop+212.0-(FLOOR_Y+rise-elevation))*pow(1.0-roll,2.8)
 	ground=FLOOR_Y+rise
 	ppm=elevation/height if height>.001 else 34.0
 	var px=camera.x
