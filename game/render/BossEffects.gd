@@ -247,22 +247,26 @@ func _chip(v, idx:int):
 		3:
 			v._poly([-16,3,-7,-7,10,-10,21,-4,10,5,4,3,1,8,-10,8],CREAM,INK,2.2)
 			v._line(-20,6,9,-4,Color("#688e99"),2)
-		4,11,12: # krople z rozbitej fali
+		4: # krople z rozbitej fali
 			v._dot(0,0,10,Color("#42d3f0"),INK,2.2)
 			v._dot(-3,-4,3.8,CREAM)
 			v._dot(11,-12,4,Color("#bdfcff"),INK,1.3)
 		5,6:
 			v._poly([-14,1,-6,-10,13,-8,16,2,2,11],Color("#dd7e38"),INK,2.5)
 			v._poly([-11,0,-5,-8,11,-7,0,3],Color("#ffe397"))
-		10: # kawałki pancerza kraba
-			v._poly([-14,-5,2,-11,15,-2,9,9,-9,8],Color("#dc4b3c"),INK,2.4)
-			v._poly([-11,-4,1,-9,8,-4,-5,1],Color("#f9845a"))
-		13: # pióra pingwinów
-			v._poly([-19,3,-6,-7,13,-8,20,-2,6,6,-9,8],Color("#2f3b58"),INK,2.2)
-			v._line(-13,2,12,-4,CREAM,2)
-		14: # kępki futra
-			v._poly([-16,6,-10,-8,-3,-2,3,-12,8,-2,17,-6,11,9],Color("#dcecf1"),INK,2.2)
-			v._line(-8,3,7,2,Color("#a4c5da"),2.4)
+		10: # grudki piasku
+			v._poly([-13,-6,-2,-11,12,-7,15,4,3,11,-11,7],Color("#e5b45e"),INK,2.4)
+			v._poly([-10,-5,-1,-9,8,-6,-3,1],Color("#ffdf94"))
+			v._dot(17,-10,3,Color("#ffdf94"),INK,1.3)
+		11: # drzazgi z kadłuba
+			v._poly([-21,-3,-12,-7,16,-6,22,0,13,3,18,7,-14,6],Color("#a66b43"),INK,2.4)
+			v._line(-13,-2,11,-2,Color("#d99c5e"),2.4)
+		12: # stalowe kształtowniki
+			v._poly([-17,-8,15,-10,16,-4,3,-3,4,5,17,5,16,11,-15,11,-16,5,-4,5,-5,-2,-17,-2],Color("#dc4b3c"),INK,2.2)
+			v._line(-12,-5,10,-7,Color("#ff9a7a"),2)
+		14: # kawałki poszycia stacji
+			v._poly([-15,-9,13,-11,17,3,5,10,-13,7],Color("#e2622f"),INK,2.4)
+			v._poly([-11,-6,10,-8,3,-2,-10,0],Color("#ff9a52"))
 		_:
 			v._poly([-9,-7,14,-14,8,7,-5,14,-14,3],Color("#4ebada"),INK,2.1)
 			v._poly([-8,-6,12,-12,-2,4,-12,2],Color("#b9f5ff"))

@@ -17,9 +17,9 @@ const FACES=[
 	Vector3(128,125,124), Vector3(130,132,129), Vector3(127,132,126),
 	Vector3(110,111,109), Vector3(122,130,120), Vector3(124,130,122),
 	Vector3(123,122,120), Vector3(112,124,111), Vector3(115,128,114),
-	Vector3(119,134,118), Vector3(128,126,122), Vector3(110,108,106),
-	Vector3(124,142,118), Vector3(124,120,116), Vector3(128,122,116),
-	Vector3(130,114,110)
+	Vector3(119,134,118), Vector3(130,146,126), Vector3(128,132,124),
+	Vector3(130,132,126), Vector3(126,146,122), Vector3(130,148,126),
+	Vector3(130,138,126)
 ]
 
 static var portrait_points = PackedVector2Array()
@@ -220,7 +220,7 @@ func _encounter(v, dx,reveal):
 	v._blit("goal_note",-202,-47,404,96)
 	v._text(enemy.name,0,-13,30,v.panel.IVORY,v.hand,1)
 	if repeat:
-		v._text("Pokonany  ·  "+v._m(ceili(absf(dx))),0,24,25,green,v.hand,1)
+		v._text("Cel pokonany  ·  "+v._m(ceili(absf(dx))),0,24,25,green,v.hand,1)
 	elif missed:
 		v._text("Cel za tobą!  Zawróć",0,25,25,danger,v.hand,1)
 	else:

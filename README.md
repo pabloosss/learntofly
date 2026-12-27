@@ -10,16 +10,16 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 ## Wersja 40 • Przeciwnicy w Akcie II
 
-Trasa na biegun ma sześciu własnych przeciwników. Zasady są takie jak na farmie. Cele pokonuje się po kolei, za słaby cios kończy lot, ale zostawia ślad na następną próbę. Do zdobycia bieguna trzeba rozbić wszystkich.
+Trasa na biegun ma sześć własnych przeszkód. To obiekty, bez twarzy i oczu. Zasady są takie jak na farmie. Cele pokonuje się po kolei, za słaby cios kończy lot, ale zostawia ślad na następną próbę. Do zdobycia bieguna trzeba rozbić wszystkich.
 
-| Celnik Krab | Prezes Rekin | Bosman Rozdym | Agent Pingwin | Wujek Yeti | Generał Mróz |
+| Zamek z piasku | Wrak statku | Platforma wiertnicza | Góra lodowa | Stacja polarna | Lodowa twierdza |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| ![Celnik Krab](game/art/foe10.webp) | ![Prezes Rekin](game/art/foe11.webp) | ![Bosman Rozdym](game/art/foe12.webp) | ![Agent Pingwin](game/art/foe13.webp) | ![Wujek Yeti](game/art/foe14.webp) | ![Generał Mróz](game/art/foe15.webp) |
+| ![Zamek z piasku](game/art/foe10.webp) | ![Wrak statku](game/art/foe11.webp) | ![Platforma wiertnicza](game/art/foe12.webp) | ![Góra lodowa](game/art/foe13.webp) | ![Stacja polarna](game/art/foe14.webp) | ![Lodowa twierdza](game/art/foe15.webp) |
 | Plaża, 500 m | Ocean, 1 900 m | Ocean, 3 200 m | Kry lodowe, 6 800 m | Fiordy, 12 200 m | Lodowiec, 21 000 m |
 
-W zakładce **Wyprawa** portrety stoją na mapie między przystankami. Kliknięcie pokazuje dystans, wysokość, siłę i nagrodę. Nieznany cel jest cieniem, dopóki nie podlecisz bliżej. Polowanie na morsa pozostaje osobnym lotem bez przeciwników trasy. Progi i nagrody są w [balansie](BALANS.md#cele-aktu-ii).
+W zakładce **Wyprawa** ich obrazki stoją na mapie między przystankami. Kliknięcie pokazuje dystans, wysokość, siłę i nagrodę. Nieznany cel jest cieniem, dopóki nie podlecisz bliżej. Polowanie na morsa pozostaje osobnym lotem bez przeciwników trasy. Progi i nagrody są w [balansie](BALANS.md#cele-aktu-ii).
 
-Dawne zapisy działają. Trasa Aktu II zaczyna się w nich od Celnika Kraba, a zdobyty wcześniej biegun pozostaje zdobyty.
+Dawne zapisy działają. Trasa Aktu II zaczyna się w nich od zamku z piasku, a zdobyty wcześniej biegun pozostaje zdobyty.
 
 ## Wersja 39 • Nowe menu
 

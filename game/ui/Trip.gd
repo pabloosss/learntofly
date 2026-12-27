@@ -99,7 +99,7 @@ func _goal_card(i: int = -1) -> void:
 	var p = _card(Rect2(28,478,430,360))
 	_target = p
 	var hunt = goal.foe.get("index",0)==7
-	heading(p,"Pokonany" if i>=0 and i<beaten else "Dalszy cel" if i>beaten else "Następny cel",Vector2(22,10),390)
+	heading(p,"Cel pokonany" if i>=0 and i<beaten else "Dalszy cel" if i>beaten else "Następny cel",Vector2(22,10),390)
 	UI.label(u,p,goal.name,Rect2(20,56,390,56),44,UI.WARN if not goal.foe.is_empty() else UI.TEAL,"marker","left")
 	if goal.foe.is_empty():
 		pair(p,Rect2(22,112,384,42),"Dystans",u.num(goal.x)+" m")

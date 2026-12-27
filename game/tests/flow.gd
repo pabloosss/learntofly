@@ -197,7 +197,7 @@ func run():
 	var short=u.Sim.new(u.s,u.Sim.BASE,{})
 	short.f.x=World.POLAR_GOAL
 	short._check_finish()
-	check(short.f.over and not short.finish and "Generał Mróz" in short.report,"Biegun mimo pominiętego przeciwnika")
+	check(short.f.over and not short.finish and "Lodowa twierdza" in short.report,"Biegun mimo pominiętego przeciwnika")
 	u.s.south=6
 	fly()
 	check(u.s.finished and u.s.epilogue and u.result.distance==World.POLAR_GOAL,"Finał polarny")

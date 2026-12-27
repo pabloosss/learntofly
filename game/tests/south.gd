@@ -53,7 +53,7 @@ func _route() -> void:
 			var before = Enemies.POLAR[i-1]
 			for key in ["power","cash","xp","bp","h","radar"]:check(foe[key]>before[key],"%s nie rośnie dla %s"%[key,foe.name])
 		for boss in Enemies.BOSSES:check(absf(foe.x-boss.x)>400,"%s za blisko morsa"%foe.name)
-		# Rekin i rozdymka stoją w wodzie, pozostali na lądzie lub lodzie.
+		# Wrak i platforma stoją w wodzie, pozostali na lądzie lub lodzie.
 		check(World.over_water(2,foe.x,1.0)==(foe.index in [11,12]),"Złe podłoże "+foe.name)
 		last = foe.x
 
@@ -62,21 +62,21 @@ func _campaign() -> void:
 	s.oasis_done = true
 	s.cleared = 7
 	u.Acts.travel(s,2)
-	check(u.target().name=="Celnik Krab" and not Route.goal(u).known,"Pierwszy cel zdradzony przed lotem")
+	check(u.target().name=="Zamek z piasku" and not Route.goal(u).known,"Pierwszy cel zdradzony przed lotem")
 	var r = strike(60)
 	check(s.south==0 and s.south_damage==60 and s.damage==0 and r.damage==60,"Ślad po słabym ciosie")
 	check(u.target().power==50 and u.target().full_power==110,"Osłabiony cel")
 	check(Route.goal(u).known,"Znany cel po spotkaniu")
 	var cash = s.cash
 	r = strike(50)
-	check(s.south==1 and s.south_damage==0 and s.cleared==7,"Pokonany krab")
+	check(s.south==1 and s.south_damage==0 and s.cleared==7,"Pokonany zamek")
 	check(r.hits==1 and not r.boss and s.cash-cash>=250 and s.kills==[0,0,0] and s.hearts==0,"Nagroda za cel trasy")
 	check(SaveSlots.valid(s),"Zapis po pierwszym zwycięstwie")
 	# Powracający cel nie płaci drugi raz i nie przesuwa kolejki.
 	u.go("flight")
-	check(u.sim.f.revisit.index==10 and u.sim.f.next==1,"Powrót pokonanego kraba")
+	check(u.sim.f.revisit.index==10 and u.sim.f.next==1,"Powrót pokonanego zamku")
 	u.sim._hit(u.sim.f.revisit)
-	check(u.sim.bonus_cash==0 and u.sim.f.revisit.is_empty() and u.sim.f.next==1 and not u.sim.f.over,"Druga nagroda za tego samego kraba")
+	check(u.sim.bonus_cash==0 and u.sim.f.revisit.is_empty() and u.sim.f.next==1 and not u.sim.f.over,"Druga nagroda za ten sam zamek")
 	# Dwa cele w jednym locie.
 	u.sim.f.power = 999
 	u.sim._hit(Enemies.POLAR[1].merged({"power":1},true))
@@ -95,7 +95,7 @@ func _hunt() -> void:
 	var r = strike(9000)
 	check(r.boss and s.kills[0]==1 and s.south==3 and s.south_damage==90,"Mors zaliczony jako cel trasy")
 	s.boss_id = -1
-	check(u.target().name=="Agent Pingwin" and u.target().power==390,"Powrót na trasę po polowaniu")
+	check(u.target().name=="Góra lodowa" and u.target().power==390,"Powrót na trasę po polowaniu")
 
 func _maps() -> void:
 	for state in [[0,0.0],[3,7000.0],[6,24000.0]]:

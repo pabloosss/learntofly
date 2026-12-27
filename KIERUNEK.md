@@ -70,7 +70,7 @@ W obu aktach kosmos zaczyna się na wysokości 4 000 m. Podczas wznoszenia gracz
 
 Po lądowaniu w oazie kurczak wraca na farmę z całym sprzętem i postępami postaci. Rozbieg bierze na tej samej rampie. Lecąc nad pierwszymi krainami, gracz widzi skutki zwycięstw, bo pokonani bossowie nie blokują już drogi. Za oazą czekają ocean i lądolód. Celem długoterminowym jest biegun południowy. Około roku regularnej gry to założenie do zweryfikowania. Nie wprowadzamy obowiązkowego czekania na datę w kalendarzu.
 
-- **Przeciwnicy na trasie** wyznaczają kolejne etapy: Celnik Krab na plaży, Prezes Rekin i Bosman Rozdym na oceanie, Agent Pingwin na krach, Wujek Yeti w fiordach i Generał Mróz na lodowcu. Do zdobycia bieguna trzeba pokonać wszystkich.
+- **Przeciwnicy na trasie** wyznaczają kolejne etapy: zamek z piasku na plaży, wrak statku i platforma wiertnicza na oceanie, góra lodowa na krach, stacja polarna w fiordach i lodowa twierdza na lodowcu. Są to same obiekty, bez twarzy i oczu. Do zdobycia bieguna trzeba pokonać wszystkich.
 - **Zadania codzienne** dają mały cel na pojedynczą sesję. Przykładem jest długi lot z zapasem paliwa na powrót.
 - **Kontrakty** skłaniają do zmiany wyposażenia. Jedno ze zleceń wymaga dwóch lotów bez zamontowanego dopalacza.
 - **Swobodne loty** dają EXP i środki na dalszy rozwój także wtedy, gdy gracz nie poprawił rekordu.

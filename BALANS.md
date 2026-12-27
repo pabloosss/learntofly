@@ -50,12 +50,12 @@ Zasady kolejności, śladów po ciosach i zachowanej prędkości są wspólne z 
 
 | Cel | Odcinek | Dystans (m) | Wysokość (m) | Siła | Premia ($) | EXP | PB | Dzień w symulacji |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Celnik Krab | Plaża | 500 | 120 | 110 | 250 | 40 | 10 | 5 |
-| Prezes Rekin | Ocean | 1 900 | 180 | 200 | 900 | 120 | 15 | 23 |
-| Bosman Rozdym | Ocean | 3 200 | 260 | 320 | 2 200 | 250 | 20 | 33 |
-| Agent Pingwin | Kry lodowe | 6 800 | 360 | 480 | 5 000 | 500 | 30 | 56 |
-| Wujek Yeti | Fiordy | 12 200 | 520 | 650 | 10 000 | 1 000 | 40 | 66 |
-| Generał Mróz | Lodowiec | 21 000 | 1 400 | 900 | 25 000 | 2 500 | 100 | 87 |
+| Zamek z piasku | Plaża | 500 | 120 | 110 | 250 | 40 | 10 | 5 |
+| Wrak statku | Ocean | 1 900 | 180 | 200 | 900 | 120 | 15 | 23 |
+| Platforma wiertnicza | Ocean | 3 200 | 260 | 320 | 2 200 | 250 | 20 | 33 |
+| Góra lodowa | Kry lodowe | 6 800 | 360 | 480 | 5 000 | 500 | 30 | 56 |
+| Stacja polarna | Fiordy | 12 200 | 520 | 650 | 10 000 | 1 000 | 40 | 66 |
+| Lodowa twierdza | Lodowiec | 21 000 | 1 400 | 900 | 25 000 | 2 500 | 100 | 87 |
 
 Bot dociera do bieguna w dniu 87. Bez przeciwników na trasie i ich premii ten sam bot potrzebuje 99 dni. Gracz, który sam wybiera zakupy i steruje, uzyska inny wynik.
 

@@ -77,7 +77,7 @@ func _hit(enemy: Dictionary, contact: Dictionary = {}) -> void:
 	if f.series:
 		report = "Seria trafień ×%d! Ostatni cel to %s." % [hits, enemy.name]
 	else:
-		report = "%s pokonany! Siła %d / %d. Premia %d $." % [enemy.name, f.power, enemy.power, enemy.cash]
+		report = "Rozbity cel: %s! Siła %d / %d. Premia %d $." % [enemy.name, f.power, enemy.power, enemy.cash]
 		bonus_cash += enemy.cash
 		bonus_xp += enemy.xp
 		bonus_bp += enemy.bp
@@ -124,7 +124,7 @@ func _check_contacts(enemy, previous, previous_y, previous_angle, dt) -> void:
 		if not collision.is_empty():
 			_hit(enemy, collision)
 		elif previous < enemy.x and f.x >= enemy.x and f.y > enemy.h:
-			report = "Za wysoko! %s został na trasie. Zniż lot klawiszem D." % enemy.name
+			report = "Za wysoko! %s nadal stoi na trasie. Zniż lot klawiszem D." % enemy.name
 
 
 func _check_finish() -> void:

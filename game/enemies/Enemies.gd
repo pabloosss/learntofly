@@ -24,12 +24,12 @@ const BOSSES = [
 # jest osobnym lotem bez nich. Numer celu wskazuje też plik ilustracji.
 # size to wysokość sylwetki w pikselach świata, radar to minimalny zasięg karty.
 const POLAR = [
-	{"index":10, "name":"Celnik Krab", "x":500, "h":120, "power":110, "cash":250, "xp":40, "bp":10, "size":900, "radar":420, "biome":"Plaża"},
-	{"index":11, "name":"Prezes Rekin", "x":1900, "h":180, "power":200, "cash":900, "xp":120, "bp":15, "size":900, "radar":900, "biome":"Ocean"},
-	{"index":12, "name":"Bosman Rozdym", "x":3200, "h":260, "power":320, "cash":2200, "xp":250, "bp":20, "size":900, "radar":1300, "biome":"Ocean"},
-	{"index":13, "name":"Agent Pingwin", "x":6800, "h":360, "power":480, "cash":5000, "xp":500, "bp":30, "size":940, "radar":2000, "biome":"Kry lodowe"},
-	{"index":14, "name":"Wujek Yeti", "x":12200, "h":520, "power":650, "cash":10000, "xp":1000, "bp":40, "size":960, "radar":2600, "biome":"Fiordy"},
-	{"index":15, "name":"Generał Mróz", "x":21000, "h":1400, "power":900, "cash":25000, "xp":2500, "bp":100, "size":1000, "radar":3200, "biome":"Lodowiec"}
+	{"index":10, "name":"Zamek z piasku", "x":500, "h":120, "power":110, "cash":250, "xp":40, "bp":10, "size":900, "radar":420, "biome":"Plaża"},
+	{"index":11, "name":"Wrak statku", "x":1900, "h":180, "power":200, "cash":900, "xp":120, "bp":15, "size":900, "radar":900, "biome":"Ocean"},
+	{"index":12, "name":"Platforma wiertnicza", "x":3200, "h":260, "power":320, "cash":2200, "xp":250, "bp":20, "size":900, "radar":1300, "biome":"Ocean"},
+	{"index":13, "name":"Góra lodowa", "x":6800, "h":360, "power":480, "cash":5000, "xp":500, "bp":30, "size":940, "radar":2000, "biome":"Kry lodowe"},
+	{"index":14, "name":"Stacja polarna", "x":12200, "h":520, "power":650, "cash":10000, "xp":1000, "bp":40, "size":960, "radar":2600, "biome":"Fiordy"},
+	{"index":15, "name":"Lodowa twierdza", "x":21000, "h":1400, "power":900, "cash":25000, "xp":2500, "bp":100, "size":1000, "radar":3200, "biome":"Lodowiec"}
 ]
 
 static func route(act: int) -> Array:
