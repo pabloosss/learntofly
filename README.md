@@ -8,6 +8,12 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 36 • lot, badania i zgodność zapisów
+
+Gra korzysta z dotychczasowych trzech zapisów. Po nieudanym zapisie zakupów, wyposażenia lub badań wraca poprzedni stan. Po przerwaniu lotu sesja jest zamykana. Poprawiono też położenie smugi koguta przy tafli wody.
+
+[Audyt v36 i mapa kodu](AUDYT_v36.md) opisują podział modułów, wyniki porównania z v35 i pomiary czasu CPU. Oba akty mają testy odtwarzające ten sam lot przy 30, 60, 120, 144 i 240 FPS.
+
 ## Wersja 35 • Przystań i ładownia
 
 W [przystani](game/ui/Port.gd) kliknij nazwę części, żeby zmienić model, albo licznik modułów obok, żeby przejść do badań tej konstrukcji. Każdy wiersz pokazuje tier, własne PN i trzy gałęzie po trzy moduły. Zielona ramka oznacza, że możesz coś zbadać lub kupić. Przed startem [plan wyprawy](game/ui/PolarReport.gd) pokazuje trasę, rekord i następny cel. Po locie zobaczysz zarobki, zdobyte PN i skrzynki.
@@ -315,7 +321,7 @@ W Akcie I morze rozciąga się od 2 120 do 3 890 m. Latarnie na obu brzegach pom
 
 ### Zapis
 
-Gra zachowuje dotychczasowe zakupy za PB i zdobyte odznaki ze starszego zapisu. Zapisuje postać i warsztat po rozliczeniu próby i po zmianie wyposażenia. W Windows używa folderu `%APPDATA%\JeszczeDolece` i pliku `kurczak-v1.sav`. Poprzedni zapis zostaje w pliku z końcówką `.bak`. W wersji Web dane przechowuje przeglądarka, więc otwieraj ten sam plik w tym samym profilu. Przeniesienie pliku, zmiana profilu albo usunięcie danych przeglądarki może odciąć dostęp do zapisu. Wersje Web i Windows mają oddzielne zapisy.
+Gra zachowuje dotychczasowe zakupy za PB i zdobyte odznaki ze starszego zapisu. Zapisuje postać i warsztat po rozliczeniu próby i po zmianie wyposażenia. W Windows trzy sloty w folderze `%APPDATA%\JeszczeDolece` mają nazwy `kurczak-v1.sav`, `kurczak-v1-2.sav` i `kurczak-v1-3.sav`. Poprzedni zapis zostaje w pliku z końcówką `.bak`. W wersji Web dane przechowuje przeglądarka, więc otwieraj ten sam plik w tym samym profilu. Przeniesienie pliku, zmiana profilu albo usunięcie danych przeglądarki może odciąć dostęp do zapisu. Wersje Web i Windows mają oddzielne zapisy.
 
 ### Zakres wydania
 
@@ -325,6 +331,7 @@ To samodzielna wersja z lokalnym ekwipunkiem i osiągnięciami. Wspólne loty LA
 
 | Dokument | Zawartość |
 | --- | --- |
+| [AUDYT_v36.md](AUDYT_v36.md) | Mapa modułów, testy obu aktów, zgodność zapisów oraz pomiary CPU |
 | [MODELE.md](MODELE.md) | Galeria modeli 2D, pobieranie SVG, punkty mocowania i edycja |
 | [BALANS.md](BALANS.md) | Wszystkie części, ceny, statystyki, 30 ulepszeń, siła i nagrody przeciwników |
 | [SPRZET.md](SPRZET.md) | Ceny i działanie wyposażenia w obu grach, zakres testów i najważniejsze różnice |
@@ -357,7 +364,7 @@ Pojedynczą próbę możesz uruchomić bez Pythona po zaimportowaniu gry.
 godot --headless --path game --script res://tests/impacts.gd --fixed-fps 144
 ```
 
-W trzech wariantach [testu kampanii](game/tests/balance.gd) przy ręcznym kroku 1/60 s kurczak ukończył Akt I odpowiednio po 27, 26 i 31 lotach w obu wersjach. Testy obejmują oba zakończenia, obroty w obu kierunkach, 19 modeli skrzydeł, 19 napędów, wszystkie poziomy rampy, lot wstecz, odbicia i powrót z kosmosu. Testy widoku sprawdzają przejścia między krainami, znaczniki wszystkich dziesięciu bossów, granice trafień i piętra nieba do 8 100 m. Próba sprzętu obejmuje osobny lot z każdą z 64 pozycji. Test ruchu tła sprawdza tempo przewijania przy 30, 60, 120 i 144 klatkach na sekundę. Dodatkowe próby sprawdzają odzyskanie sterowności po przeciągnięciu, przejście przez ±180°, prowadzenie kamery, pauzę i odbicie od wody. Testy zderzeń obejmują dolot z obu stron oraz trzy pełne loty od farmy do morsów. Test oazy sprawdza zakończenie i pominięcie animacji, pojedynczy zapis nagród oraz przelot nad Faraonem. Test finału Aktu II korzysta z przygotowanego zapisu.
+[Test kampanii](game/tests/balance.gd) przy ręcznym kroku 1/60 s kończy Akt I po 27, 26 i 31 lotach w trzech wariantach sterowania. [Testy sprzętu](game/tests/equipment.gd) obejmują 67 pozycji farmy, a [test badań](game/tests/research.gd) przechodzi przez 73 modele i 657 modułów przystani. Osobne próby sprawdzają oba finały, przejścia między krainami, obrysy dziesięciu celów, działanie szafki, losowanie oraz cofanie operacji po błędzie zapisu. Szczegóły i zakres pomiarów zawiera [raport v36](AUDYT_v36.md).
 
 ## Eksport
 
