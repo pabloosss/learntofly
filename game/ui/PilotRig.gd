@@ -15,6 +15,7 @@ const HINGE = Vector2(253,98)
 const SHOULDER = Vector2(112,173)
 const WRIST = Vector2(224,220)
 
+var _wheel_roll = 0.0
 var _car: String
 var _canopy: String
 var _engine: String
@@ -55,7 +56,7 @@ func setup(u) -> void:
 	_cargo = u.gear(3).id
 	_turns = Model.ENDS.has(_canopy)
 	# Pozycja toru to y=228 w lokalnym układzie modelu podwozia.
-	var chassis_scale = Vector2(1.48, 1.21)
+	var chassis_scale = Vector2(1.32, 1.32)
 	_hull = Rect2(Vector2(360, TABLE_Y) - Vector2(220,228)*chassis_scale, Model.CELL*chassis_scale)
 	_deck = _hull.position.y + Model.FOOT_Y[_car] * chassis_scale.y
 	_height = 1.02 if _turns else 1.28
@@ -195,6 +196,8 @@ func _gesture() -> Vector4:
 
 func _process(dt: float) -> void:
 	_time += dt
+	if _action=="equip0" and _age<.8:
+		_wheel_roll += dt*360.0*pow(1.0-_age/.8,2.0)
 	_age += dt
 	_idle += dt
 	var gaze = Vector2.RIGHT
@@ -232,6 +235,7 @@ func _process(dt: float) -> void:
 	_lag = lerpf(_lag,deg_to_rad(_current.z),1.0-exp(-8.0*dt))
 	_pose(_current,_gaze,blink)
 	if _turns:_wing.queue_redraw()
+	queue_redraw()
 
 func _paint_wing() -> void:
 	Model.paint(_wing, _canopy, Rect2(Vector2.ZERO, Model.CELL*(720.0/Model.CELL.x)), _time*3.6)
@@ -268,7 +272,8 @@ func _draw() -> void:
 	if _cargo != "none_load":
 		_brace(Vector2(599,_deck-56), Vector2(567,_deck+21), 14)
 
-	Model.paint(self, _car, _hull)
+	# Podwozie stoi na stole. Po zmianie części koła jeszcze chwilę się toczą.
+	Model.Vehicles.paint(self, _car, _hull, _time if is_processing() else -1.0, _wheel_roll)
 	if _engine != "none_boost":
 		Model.paint(self, _engine, Rect2(Vector2(7,_deck-148), Model.CELL*.58))
 	if _cargo != "none_load":

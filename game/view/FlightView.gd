@@ -26,6 +26,8 @@ var enemy={}
 var equip=[]
 var attached=false
 var motion=true
+var wheels=preload("res://render/VehicleMotion.gd").new()
+var kicked_at=-1.0
 var pilot_motion=preload("res://render/PilotMotion.gd").new()
 
 # Wygładzamy kadr, a każdy plan tła rzutujemy z faktycznej pozycji.
@@ -340,8 +342,7 @@ func _release():
 	var q=1.0-52.0*smoothstep(.0,.42,age)/camera.ramp_length
 	var x=camera.ramp_lip-(1.0-q)*camera.ramp_length
 	var y=camera.rail(q)
-	_move_canvas(x,y,camera.slope(q),zoom)
-	_vehicle(equip[0])
+	_vehicle(equip[0],Vector2(x,y),camera.slope(q),age)
 	_reset()
 	if age>.46:return
 	for i in 12:
@@ -352,9 +353,26 @@ func _release():
 		var r=3+9*t
 		_oval(px,py,r,r*.75,Color(1.0,.95,.81,.72*sin(PI*t)*(1.0-t)))
 
-func _vehicle(id):
-	var corner=Vector2(-220,-228)*Camera.CAR_SCALE
-	Model.paint(self,id,Rect2(corner,Model.CELL*Camera.CAR_SCALE))
+func _vehicle(id: String, center: Vector2, angle: float, released = -1.0) -> float:
+	var frame=Transform2D(angle,Vector2(zoom,zoom),0.0,center)
+	var r=Rect2(Vector2(-220,-228)*Camera.CAR_SCALE, Model.CELL*Camera.CAR_SCALE)
+	if not motion:
+		Model.Vehicles.paint(self,id,r,-1,0,0,0,frame)
+		return 0.0
+	if f.get("kicked",false) and kicked_at<0:kicked_at=clock
+	var kick=0.0 if kicked_at<0 else 1.0-smoothstep(.035,.31,clock-kicked_at)
+	var travel=wheels.distance(camera,f.ramp,f.get("run_speed",16.0))
+	var speed=smoothstep(.05,.87,f.ramp)
+	# Docisk w dolinie i odciążenie na progu nie zmieniają położenia osi.
+	var spring=5.0*smoothstep(.53,.79,f.ramp)*(1.0-smoothstep(.86,1.0,f.ramp))+2.0*kick
+	if released>=0:
+		var retreat=52.0*smoothstep(0,.42,released)
+		travel-=retreat/(Camera.CAR_SCALE*zoom*maxf(.6,cos(angle)))
+		spring=-6.0*sin(24*released)*exp(-9*released)
+		speed=1.0-smoothstep(0,.26,released)
+	if id in Model.Vehicles.RUNNERS:spring=0.0
+	Model.Vehicles.paint(self,id,r,clock,travel,speed,spring,frame,kick)
+	return spring
 
 func _wing(id):
 	var origin_w=Vector2(-224,-300)*WING_SCALE
@@ -546,11 +564,10 @@ func _hero(u):
 		return
 	if u<1:
 		var angle=camera.slope(u)
-		_move_canvas(x,y,angle,zoom)
 		var id=equip[0]
-		_vehicle(id)
+		var spring=_vehicle(id,actor,angle)
 		# Podeszwa trafia w pokład, koła w tor, także na końcu rampy.
-		var deck=Vector2(-7,Model.FOOT_Y.get(id,165)-228)*Camera.CAR_SCALE
+		var deck=Vector2(-7,Model.FOOT_Y.get(id,165)+spring-228)*Camera.CAR_SCALE
 		var p=actor+deck.rotated(angle)*zoom
 		var stance=lerp_angle(angle+.04*sin(clock*16),-f.angle,smoothstep(.83,1.0,u))
 		var crouch=.22*smoothstep(.56,.82,u)-.29*smoothstep(.86,1.0,u)

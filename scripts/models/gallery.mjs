@@ -1,4 +1,4 @@
-// node scripts/models/gallery.mjs work/v9/gallery.html
+// node scripts/models/gallery.mjs work/v27/gallery.html
 // Samodzielna przeglądarka modeli. Dane, grafika, fonty i licencje są w jednym pliku.
 import fs from 'node:fs'
 import {dirname} from 'node:path'
@@ -20,7 +20,9 @@ for(const [i,group] of groups.entries())for(const item of group){
   assert(drawings[item.id])
   item.group=i
 }
-assert.equal(groups.flat().length,64)
+// Zachowaj indeksy atlasu i zapisów. Sortuj tylko kopię na potrzeby książki.
+const catalogue=groups.flatMap((group,i)=>i===0?[...group].sort((a,b)=>a.price-b.price):group)
+assert.equal(catalogue.length,67)
 const fonts=['Bangers-Regular','PatrickHand-Regular','Caveat_700Bold'].map((file,i)=>
   `@font-face{font-family:f${i};src:url(data:font/ttf;base64,${read('fonts/'+file+'.ttf','base64')}) format('truetype');font-display:swap}`
 ).join('')
@@ -58,13 +60,48 @@ function gallery(items,drawings,titles) {
   }
   const grid=$('#grid'), current=$('#current'), next=$('#next'), prev=$('#prev')
   let index=-1, group=-1, folded=false, timer=0, activeCard=null
-  const last=[10,13,38,61]
+  const last=['barrel','napkin','powder','bomb'].map(id=>items.findIndex(part=>part.id===id))
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const tabs=titles.map((title,i)=>{
     const total=items.filter(it=>it.group===i).length
     const tab=button($('nav'),title,()=>select(last[i]))
     tab.innerHTML=`${title}<span>${total}</span>`
     return tab
   })
+  // Każdy ruch powstaje w układzie 440 × 260. Koła pokonują tę samą
+  // drogę, niezależnie od ich średnicy i odświeżania wyświetlacza.
+  function mechanism(node) {
+    const [x,y,r]=node.dataset.pivot.split(',').map(Number)
+    const rest=node.getAttribute('transform')||''
+    const move=(dx,dy,a=0)=>node.setAttribute('transform',
+      `translate(${dx} ${dy}) rotate(${a*180/Math.PI} ${x} ${y}) ${rest}`)
+    const swing=(amplitude,rate)=>t=>move(0,0,amplitude*Math.sin(t*rate))
+    const phase=x*.043
+    switch(node.dataset.motion){
+      case 'wheel': return t=>move(0,0,t*180/r)
+      case 'reel': return t=>move(0,0,-t*180/(r||45))
+      case 'piston': return t=>move(11*Math.cos(t*180/38),11*Math.sin(t*180/38))
+      case 'needle': return swing(.75,3.8)
+      case 'beacon': return t=>node.style.opacity=.25+.75*((1+Math.cos(6*t))*.5)**4
+      case 'shine': return t=>node.style.opacity=.15+.85*((1+Math.cos(4*t+phase))*.5)**3
+      case 'flex': return t=>node.style.filter=`brightness(${1+.17*Math.sin(5*t)}) hue-rotate(${11*Math.sin(5*t)}deg)`
+      case 'eggs': return t=>move(0,-5*Math.max(0,Math.sin(t*6+phase))**2,.045*Math.sin(t*6+phase))
+      case 'ore': return t=>move(0,-3*Math.max(0,Math.sin(t*9+phase))**2)
+      case 'engine': return t=>move(.6*Math.sin(t*22),1.25*Math.sin(t*20))
+      case 'drop': return t=>{const u=(t*.82)%1;move(0,19*u*u);node.style.opacity=Math.sin(Math.PI*u)}
+      case 'bubbles': return t=>{const u=(t*.82)%1;move(-22*u,-30*u);node.style.opacity=Math.sin(Math.PI*u)}
+      case 'duck': return t=>move(1.7*Math.sin(t*3),2.6*Math.sin(t*5),.09*Math.sin(t*3.5))
+      case 'flag': return t=>move(0,0,.09*Math.sin(t*6)+.025*Math.sin(t*13))
+      case 'sprig': return swing(.19,5.6)
+      case 'bell': return swing(.16,9)
+      case 'letter': return swing(.085,5.3)
+      case 'runner': return swing(.035,7)
+      case 'scoop': return swing(.14,6.1)
+      case 'spoiler': return swing(.052,4.3)
+      case 'straw': return swing(.11,6.6)
+      case 'vane': return swing(.065,5.1)
+    }
+  }
   function renderPicture(it) {
     const key=folded?'parasol_folded':it.id
     const svg=picture(key)
@@ -75,18 +112,24 @@ function gallery(items,drawings,titles) {
     $('#fold').textContent=folded?'Rozłóż parasolkę':'Złóż parasolkę'
     $('#save').href='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
     $('#save').download=key+'.svg'
-    if(!tips[key]||matchMedia('(prefers-reduced-motion: reduce)').matches)return
-    const pin=current.querySelector('.pin')
-    let lastFrame=-1
+    if(reduced.matches)return
+    const parts=Array.from(current.querySelectorAll('g[data-motion]'),mechanism).filter(Boolean)
+    const pin=tips[key]?current.querySelector('.pin'):null
+    if(!pin&&!parts.length)return
+    let elapsed=0, previous=performance.now(), lastRotor=0
     function spin(time) {
-      if(time-lastFrame>30) {
-        pin.innerHTML=rotor(key,time*.0044)
-        lastFrame=time
+      elapsed+=Math.max(0,Math.min(time-previous,50))*.001
+      previous=time
+      for(const draw of parts)draw(elapsed)
+      if(pin&&time-lastRotor>30) {
+        pin.innerHTML=rotor(key,staticAngle+elapsed*4.4)
+        lastRotor=time
       }
       timer=requestAnimationFrame(spin)
     }
-    timer=requestAnimationFrame(spin)
+    spin(previous)
   }
+  reduced.addEventListener('change',()=>renderPicture(items[index]))
   function select(num) {
     index=(num+items.length)%items.length
     const it=items[index]
@@ -94,11 +137,16 @@ function gallery(items,drawings,titles) {
     if(it.group!==group){
       group=it.group
       grid.replaceChildren()
+      grid.classList.toggle('vehicles',group===0)
       tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===group)))
       items.forEach((part,i)=>{
         if(part.group!==group)return
         const thumb=button(grid,part.name,()=>select(i))
         thumb.dataset.id=part.id
+        if(['barrel','kettle','reaper'].includes(part.id)){
+          thumb.classList.add('new')
+          thumb.setAttribute('aria-label',part.name+' • nowy pojazd')
+        }
         thumb.innerHTML=picture(part.id)+`<span>${part.name}</span>`
       })
     }
@@ -136,7 +184,7 @@ function gallery(items,drawings,titles) {
 
 const html=`<!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Katalog części • Jeszcze dolecę!</title>
+<title>Katalog części • Jeszcze dolecę! v27</title>
 <style>
 ${fonts}
 *{box-sizing:border-box}
@@ -197,11 +245,13 @@ h3{font:35px f2,cursive;transform:rotate(-2deg);color:var(--teal)}
 #grid button{font:clamp(15px,1.42vw,19px)/1.03 f1,sans-serif;background:#fffef5;border-radius:4px;padding:5px 3px 7px;border:2px solid #c9b99188;box-shadow:0 2px #b19d7240;display:flex;flex-direction:column;align-items:center}
 #grid svg{width:100%;max-height:clamp(50px,7.5vh,80px);margin-bottom:3px}
 #grid span{display:flex;flex:1;align-items:center;justify-content:center}
+#grid .new{position:relative}
+#grid .new:before{content:'Nowy';position:absolute;left:-4px;top:-6px;background:#ffcd56;color:#5a331f;transform:rotate(-6deg);font:14px/1 f0,sans-serif;letter-spacing:.5px;padding:3px 6px;border-radius:2px;box-shadow:0 2px #8e633865}
 #grid button:hover{transform:rotate(-2deg);border-color:#dfa04c}
 #grid button[aria-pressed=true]{border-color:#087878;box-shadow:0 2px var(--teal);background:#d7f0dc;color:#145850;transform:rotate(-1deg)}
 footer{color:#fff7d9;text-shadow:0 1px 3px #532302;padding:26px 0 20px;font-size:19px}
 @media(min-width:801px){.book{min-height:min(655px,83vh)}}
-@media(max-width:980px){#grid{gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:980px){#grid{gap:7px;grid-template-columns:repeat(3,minmax(0,1fr))}#grid.vehicles{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:12px}}
 @media(max-width:800px){
  main{max-width:580px;width:95%;margin:12px auto}header{flex-direction:column;align-items:center;height:auto;gap:9px}
  h1{font-size:33px}h1 img{width:83px}
@@ -214,6 +264,7 @@ footer{color:#fff7d9;text-shadow:0 1px 3px #532302;padding:26px 0 20px;font-size
  section{border:0;border-top:2px dashed #b19d7277}.shelf{margin-bottom:9px}h3{font-size:29px}
  footer{font-size:16px;justify-content:center}footer span:last-child{display:none}
 }
+@media(max-width:500px){#grid.vehicles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:370px){nav span{display:none}#grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body><main>
@@ -233,10 +284,10 @@ footer{color:#fff7d9;text-shadow:0 1px 3px #532302;padding:26px 0 20px;font-size
 </article>
 <section aria-labelledby="shelf"><div class="shelf"><h3 id="shelf"></h3></div><div id="grid"></div></section>
 </div>
-<footer><span>Jeszcze dolecę! &nbsp; • &nbsp; Warsztat kurczaka &nbsp; / &nbsp; v9</span><span>← &nbsp; → &nbsp; Zmieniaj części strzałkami</span></footer>
+<footer><span>Jeszcze dolecę! &nbsp; • &nbsp; Warsztat kurczaka &nbsp; / &nbsp; v27</span><span>← &nbsp; → &nbsp; Zmieniaj części strzałkami</span></footer>
 </main>
 <script type="text/plain" id="licenses">${read('fonts/OFL.txt','utf8')}</script>
-<script>(${gallery.toString()})(${[groups.flat(),drawings,titles].map(x=>JSON.stringify(x).replaceAll('<','\\u003c')).join(',')})</script>
+<script>(${gallery.toString()})(${[catalogue,drawings,titles].map(x=>JSON.stringify(x).replaceAll('<','\\u003c')).join(',')})</script>
 </body></html>`
 const file=process.argv[2]
 assert(file,'Podaj nazwę docelowego pliku HTML')

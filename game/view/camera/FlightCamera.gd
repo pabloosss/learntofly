@@ -5,6 +5,7 @@ extends RefCounted
 const World = preload("res://world/World.gd")
 const Model = preload("res://render/GearModel.gd")
 const CAR_SCALE = .535
+const PILOT_SCALE = .64
 const RAMP_LENGTH=1540.0
 const RAMP_LENGTH_STEP=220.0
 const OVERVIEW_SCALE=.27
@@ -101,7 +102,7 @@ func frame(v, dt: float, cut: bool) -> float:
 	var height = maxf(0.0, f.y)
 	v.dist_scale = maxf(1.0, f.scale_dist)
 	var x0 = World.track_m(f.x, v.dist_scale)
-	v.zoom=.64
+	v.zoom=PILOT_SCALE
 	var elevation=World.elevation(height)
 	v.rise=follow_height(lift(elevation),dt,cut or running)
 	# Tor jest dłuższy od kadru. Na zjeździe śledzimy deskę, a na
@@ -117,7 +118,7 @@ func frame(v, dt: float, cut: bool) -> float:
 	# Najpierw pokaż cały profil w tej samej skali dla każdego poziomu.
 	# Zanim pojawi się strefa wybicia, kamera wraca już do skali lotu.
 	overview=1.0-smoothstep(.22,.67,u)
-	track_zoom=lerpf(1.0,OVERVIEW_SCALE,overview)
+	track_zoom=track_scale(u)
 	v.rise=lerpf(v.rise,32.0,overview)
 	v.ground=FLOOR_Y+v.rise
 	rail_height=(v.ground-lerpf(World.elevation(f.start_h),87.0,overview))/track_zoom
@@ -139,6 +140,9 @@ func frame(v, dt: float, cut: bool) -> float:
 		v.zoom*=sqrt(track_zoom)
 	v.actor=Vector2(px,py)
 	return roll
+
+static func track_scale(u: float) -> float:
+	return lerpf(OVERVIEW_SCALE,1.0,smoothstep(.22,.67,u))
 
 func _ramp_progress(u,speed):
 	var end_speed=clampf(speed*World.TRACK_PIXELS*World.RAMP_TIME/ramp_length,.42,2.1)

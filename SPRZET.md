@@ -4,11 +4,11 @@
 
 | Kategoria | Learn to Fly 2 | Jeszcze dolecę! | Najtańszy płatny element w obu grach |
 | --- | ---: | ---: | --- |
-| [Pojazdy](BALANS.md#pojazdy) | 10 | 13 | The Plank za 25 $ / Skrzynka po jajach za 35 $ |
+| [Pojazdy](BALANS.md#pojazdy) | 10 | 16 | The Plank za 25 $ / Skrzynka po jajach za 35 $ |
 | [Skrzydła](BALANS.md#skrzydła) | 17 | 19 | Kite za 15 $ / Torba na chleb za 45 $ |
 | [Napędy](BALANS.md#dopalacze) | 15 | 19 | Air Balloon za 35 $ / Gazowana oranżada za 65 $ |
 | [Ładunki i gadżety](BALANS.md#gadżety-i-ładunki) | 9 | 13 | Sand za 25 $ / Worek kukurydzy za 40 $ |
-| **Razem ze startowymi** | **51** | **64** | **46 i 60 pozycji z ceną powyżej zera** |
+| **Razem ze startowymi** | **51** | **67** | **46 i 63 pozycji z ceną powyżej zera** |
 
 Liczby obejmują wszystkie wpisy w tabelach sprzętu, także puste miejsca i przedmioty wymagające odblokowania. W SWF trzy kategorie mają pozycję „None”, a startowym ładunkiem jest Snow. Osobną pozycją w cenie 0 $ jest The Brick. W Jeszcze dolecę! zaczynasz z Deską z płotu, Papierem po maśle, bez napędu i z Pustym hakiem. Ulepszenia rampy, baku i sklep za punkty bonusowe są poza tym zestawieniem.
 
@@ -66,7 +66,7 @@ Kwoty w nawiasach podano w dolarach gry. Ceny pochodzą z tabel sprzętu i nie p
 
 W dostarczonym `secure_Learn2Fly.swf` sprawdzono tablice nazw, cen i parametrów oraz funkcje odpowiedzialne za skok, szybowanie, wirniki, zapłon i zderzenia. W Jeszcze dolecę! odpowiadają im [katalog](game/progression/Catalog.gd) i [symulacja](game/flight/FlightSession.gd).
 
-[Test sprzętu](game/tests/equipment.gd) wykonuje osobny lot dla każdego z 64 wpisów. Zmienia jedną pozycję w zestawie startowym. Nie ma przeszkód, premii ani asysty. Osobne próby sprawdzają też wybicie, skręt, opór ponad limitem, paliwo, ponowne użycie napędu, siłę przy 100 km/h i jednorazowe efekty gadżetów. Test nie obejmuje wszystkich kombinacji wyposażenia ani ręcznego rozegrania każdego z 51 wariantów SWF.
+[Test sprzętu](game/tests/equipment.gd) wykonuje osobny lot dla każdego z 67 wpisów. Zmienia jedną pozycję w zestawie startowym. Nie ma przeszkód, premii ani asysty. Osobne próby sprawdzają też wybicie, skręt, opór ponad limitem, paliwo, ponowne użycie napędu, siłę przy 100 km/h i jednorazowe efekty gadżetów. Test nie obejmuje wszystkich kombinacji wyposażenia ani ręcznego rozegrania każdego z 51 wariantów SWF.
 
 Uruchom z katalogu projektu po zaimportowaniu gry w Godocie.
 

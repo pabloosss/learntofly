@@ -1,5 +1,6 @@
 extends Control
 
+const Vehicles = preload("res://render/VehicleMotion.gd")
 const Catalog = preload("res://progression/Catalog.gd")
 ## Część w katalogu i na planie lotu. W powietrzu FlightView korzysta
 ## z tej samej funkcji paint() we współrzędnych obracanej postaci.
@@ -18,7 +19,8 @@ const ENDS = {
 const FOOT_Y = {
 	"plank":165, "box":111, "scoot":181, "cart":104, "ski":161,
 	"race":111, "mower":161, "sled":110, "tractor":147, "rail":91,
-	"drag":154, "express":143, "omega_car":161
+	"drag":154, "express":143, "omega_car":161,
+	"barrel":92, "kettle":96, "reaper":104
 }
 static var cells = {}
 var model_id=""
@@ -66,20 +68,26 @@ static func paint(c,id:String,r:Rect2,phase=0.0,flight=false):
 	prepare()
 	if not cells.has(id):return
 	var cell=cells[id]
+	if cell.x == 0:
+		Vehicles.paint(c,id,r)
+		return
 	c.draw_texture_rect_region(ATLASES[cell.x],r,region(cell.y))
 	if ENDS.has(id):_rotor(c,id,r,phase,flight)
 
 func choose(id:String):
 	model_id=id
 	spin=0
-	set_process(animate and ENDS.has(id))
+	set_process(animate and (ENDS.has(id) or FOOT_Y.has(id)))
 	queue_redraw()
 
 func _process(dt):
-	spin=fposmod(spin+dt*4.4,TAU)
+	spin+=dt
 	queue_redraw()
 
 func _draw():
 	var dim=CELL*minf(size.x/CELL.x,size.y/CELL.y)
 	var frame=Rect2((size-dim)*.5,dim)
-	paint(self,model_id,frame,spin)
+	if animate and FOOT_Y.has(model_id):
+		Vehicles.paint(self,model_id,frame,spin,spin*180.0,.38)
+	else:
+		paint(self,model_id,frame,spin*4.4)

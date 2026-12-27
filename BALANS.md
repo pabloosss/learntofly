@@ -106,9 +106,12 @@ Rozbieg trwa 2,15 s. Aktywne pojazdy nagradzają naciśnięcie **E** od 68% rozb
 | Wózek pocztowy | 800 | pasywny | 42 | 0 |
 | Kosiarka turbo | 1 350 | aktywny | 40 | 26 |
 | Ślizgacz z wanny | 2 200 | pasywny | 55 | 0 |
+| Bolid z beczki | 2 950 | aktywny | 52 | 15 |
 | Ciągnik bez kabiny | 3 700 | aktywny | 49 | 32 |
 | Wagonik z kopalni | 5 900 | pasywny | 69 | 0 |
+| Ciuchcia z czajnika | 7 600 | pasywny | 77 | 0 |
 | Kurnik GT | 9 700 | aktywny | 65 | 41 |
+| Kombajn odrzutowy | 12 300 | aktywny | 74 | 46 |
 | Bocian Express | 15 200 | pasywny | 88 | 0 |
 | Omega • Proca | 19 600 | aktywny | 88 | 54 |
 

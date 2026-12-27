@@ -54,7 +54,7 @@ func run():
 	u.s.cash=1000000
 	var maxed = u.s.duplicate(true)
 	for slot in u.kit.size():
-		u.equip(slot,u.kit[slot].size()-1)
+		u.equip(slot,u.Equipment.part_order(slot).back())
 		check(u.s==maxed, "Zakup z zamkniętego katalogu Omega")
 	for i in Catalog.COSTS.size():
 		var before_cash = u.s.cash
@@ -104,7 +104,7 @@ func run():
 			check(u.last_page==j,"Niewłaściwa strona katalogu")
 			catalog_pages+=1
 			await process_frame
-	check(catalog_pages==22,"Liczba stron katalogu")
+	check(catalog_pages==23,"Liczba stron katalogu")
 	for screen in ["expeditions","tasks","contracts","bosses","enchant","ready","work"]:
 		u.go(screen)
 		await process_frame
@@ -129,5 +129,5 @@ func run():
 	check(u.SaveSlots.valid(data) and data==u.s and not u.SaveSlots.valid({"version":1}),"Format zapisu")
 	u.queue_free()
 	await process_frame
-	if errors==0:print("PASS  •  pierwsza gra, zakupy, 22 strony katalogu, pojedynek, oba finały i zapis")
+	if errors==0:print("PASS  •  pierwsza gra, zakupy, 23 strony katalogu, pojedynek, oba finały i zapis")
 	quit(1 if errors>0 else 0)

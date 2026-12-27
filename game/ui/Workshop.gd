@@ -166,7 +166,7 @@ func _work(u) -> void:
 	scene.setup(u)
 
 func _catalog_order(items: Array, slot: int) -> Array:
-	var order = range(items.size())
+	var order = Equipment.part_order(slot)
 	if slot == 1:
 		order.sort_custom(func(a, b): return WING_ORDER.find(items[a].id) < WING_ORDER.find(items[b].id))
 	return order

@@ -38,15 +38,26 @@ static func equip(state: Dictionary, slot: int, index: int, omega: bool) -> Purc
 	state.gear[slot] = index
 	return Purchase.EQUIPPED if owned else Purchase.BOUGHT
 
-# Pierwsze rzędy konstruktora to części. Następne to poziomy rampy i baku.
-static func row_limit(row: int, omega: bool) -> int:
+# Indeks w zapisie i atlasie jest stały. Nowe pojazdy trafiają pomiędzy
+# starsze modele wyłącznie w książce i na liście zakupów za budżet.
+static func part_order(slot: int) -> Array:
+	var parts: Array = Catalog.KIT[slot]
+	var order = range(parts.size())
+	if slot == 0:
+		order.sort_custom(func(a, b): return parts[a].price < parts[b].price)
+	return order
+
+# Plus i minus w konstruktorze przechodzą po cenach. Zwracamy indeks zapisu.
+static func step_index(row: int, current: int, change: int, omega: bool) -> int:
 	if row >= Catalog.KIT.size():
-		return max_level(row - Catalog.KIT.size())
-	var parts = Catalog.KIT[row]
-	var last = parts.size() - 1
-	while last > 0 and locked(parts[last], omega):
-		last -= 1
-	return last
+		return clampi(current + change, 0, max_level(row - Catalog.KIT.size()))
+	var order = part_order(row)
+	if not omega:
+		order = order.filter(func(i): return not locked(Catalog.KIT[row][i], omega))
+	var pos = order.find(current)
+	if pos < 0:
+		return order.back() if change < 0 else current
+	return order[clampi(pos + change, 0, order.size() - 1)]
 
 static func cost_at_level(index: int, level: int) -> int:
 	var total = 0

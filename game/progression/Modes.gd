@@ -33,9 +33,8 @@ func change_part(u,i,change):
 	var state=sheet(u.s)
 	var list=state.gear if i<4 else state.levels
 	var index=i if i<4 else i-4
-	var last=Equipment.row_limit(i, u.progress.omega(u.s))
 	var old=list[index]
-	list[index]=clampi(old+change,0,last)
+	list[index]=Equipment.step_index(i, old, change, u.progress.omega(u.s))
 	var fee = Equipment.total_cost(state) - state.budget
 	if fee > 0:
 		list[index]=old

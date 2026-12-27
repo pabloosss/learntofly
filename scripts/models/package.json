@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "name": "jeszcze-dolece-modele",
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.100"
+  }
+}

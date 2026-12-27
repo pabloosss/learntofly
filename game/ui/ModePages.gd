@@ -40,11 +40,12 @@ func builder(u):
 		var setting=i>=4
 		var n=state.levels[i-4] if setting else state.gear[i]
 		var item={} if setting else u.kit[i][n]
-		var last=Equipment.row_limit(i, u.progress.omega(u.s))
+		var next=Equipment.step_index(i, n, 1, u.progress.omega(u.s))
 		u.workshop._dash(page,y,33,1073)
 		u.txt(page,tabs[i],Rect2(36,y,154,70),31,"hand",u.BLUE)
 		var cost=0 if setting else item.price
 		if setting:
+			var last=Equipment.max_level(i-4)
 			cost = Equipment.cost_at_level(i-4, n)
 			u.bar(page,Rect2(313,y+18,245,34),n,last)
 			u.txt(page,"%d / %d"%[n,last],Rect2(612,y,120,70),27,"body",u.TEAL)
@@ -54,8 +55,8 @@ func builder(u):
 			u.workshop._row(u,page,item.info,Rect2(370,y+36,395,30),22,"body",u.TEAL)
 		u.workshop._row(u,page,u.money(cost),Rect2(761,y,117,70),27,"body",u.INK,"right")
 		if n>0:u.btn(page,"−",Rect2(193,y+8,68,56),u.modes.change_part.bind(u,i,-1),35,"tab")
-		if n<last:
-			var diff=Equipment.next_price(state,i-4) if setting else u.kit[i][n+1].price-cost
+		if next!=n:
+			var diff=Equipment.next_price(state,i-4) if setting else u.kit[i][next].price-cost
 			u.btn(page,"+  "+u.money(diff),Rect2(907,y+8,163,56),u.modes.change_part.bind(u,i,1),30,"buy" if free>=diff else "tab")
 	u.workshop._dash(page,609,33,1073)
 	u.btn(page,"Zdejmij części",Rect2(35,631,221,61),u.modes.reset_parts.bind(u),31,"box")

@@ -8,6 +8,14 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 27 • Garaż kurczaka
+
+W warsztacie wybierz **Pojazd** i najedź na kartę, żeby obejrzeć model w ruchu. Podczas zjazdu koła obracają się zgodnie z drogą przebytą po rampie. W skrzynce podskakują jajka, z czajnika bucha para, a w Bocian Expressie korbowód porusza się razem z kołami.
+
+Do [garażu z 16 pojazdami](grafika/pojazdy.svg) trafiły trzy modele. **Bolid z beczki** kosztuje 2 950 $, **Ciuchcia z czajnika** 7 600 $, a **Kombajn odrzutowy** 12 300 $. W bolidzie i kombajnie wciśnij **E** na zielonym polu. Ciuchcia rozpędza się automatycznie. [Pełny cennik i premie](BALANS.md#pojazdy).
+
+W warsztacie i trybach z budżetem pojazdy są ułożone według ceny. Zapisy zachowują numery kupionych części. Ceny i parametry starszych pojazdów pozostają bez zmian.
+
 ## Wersja 26 • Lot na wirniku
 
 W warsztacie wybierz **Skrzydła → Wirniki**. Śmigłowiec jest na czwartej stronie. Na piątej, pod przyciskiem **Specjalne**, są Ważka, Omega • Orzeł i Helikopter ratunkowy. Katalog otwiera się na stronie założonej części. Nowa kolejność dotyczy tylko widoku książki. Dotychczasowe zapisy zachowują numery części i ulepszenia.
@@ -20,7 +28,7 @@ Na [farmie](game/ui/FarmTitle.gd) kurczak zerka na drogowskazy, śledzi bociany 
 
 Podczas [lotu](game/render/PilotMotion.gd) pęd powietrza odgina grzebień, przy pikowaniu kurczak podciąga nogi, a przy przeciągnięciu macha skrzydłami. Na [karcie wyników](game/ui/ResultPilot.gd) cieszy się z rekordu, kończy ślizg albo wstaje po kraksie. Animacje pozostawiają fizykę, kolizje i sterowanie bez zmian.
 
-Dodatkowe ruchy można wyłączyć w **Ustawienia → Gra → Dodatkowe animacje kurczaka i menu**.
+Dodatkowe ruchy można wyłączyć w **Ustawienia → Gra → Animacje postaci, pojazdów i menu**.
 
 ## Wersja 24 • Menu na farmie i warsztat
 
@@ -183,7 +191,7 @@ W Akcie I morze rozciąga się od 2 120 do 3 890 m. Latarnie na obu brzegach pom
 
 ## Warsztat i nagrody
 
-- Warsztat ma **13 pojazdów, 19 skrzydeł i wirników, 19 opcji napędu oraz 13 gadżetów i ładunków** wraz z wyposażeniem początkowym i katalogiem Omega. Długość rozbiegu, wysokość rampy oraz bak mają po 10 poziomów.
+- Warsztat ma **16 pojazdów, 19 skrzydeł i wirników, 19 opcji napędu oraz 13 gadżetów i ładunków** wraz z wyposażeniem początkowym i katalogiem Omega. Długość rozbiegu, wysokość rampy oraz bak mają po 10 poziomów.
 - **35 wyzwań** daje gotówkę. Każdy próg można zaliczyć raz. **50 medali** daje punkty bonusowe (PB). Kliknij medal, by zobaczyć jego warunek. Pasek na ekranie wyników otwiera listę nowych nagród.
 - W **sklepie bonusowym** znajdziesz 12 pozycji. Osiem ma po trzy poziomy. Pozostałe odblokowują regulację rampy, katalog Omega, powtórki scen i wariometr. W Arcade ulepszenia parametrów za PB są wyłączone.
 - Za pierwszy lot w kosmos na wysokość **4 000 m** dostaniesz 50 PB. W teście powrotu do oazy sprawdził się zestaw Bocian Express, skrzydła Omega • Orzeł, napęd Omega • Plazma i Fragment meteorytu z trzema ulepszeniami na poziomie 10. Przytrzymaj spację i skieruj dziób **72° w górę**. Po osiągnięciu 4 020 m zanurkuj pod kątem 57° i naciśnij **S**, gdy wrócisz na wysokość 1 200 m.

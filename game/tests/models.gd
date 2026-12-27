@@ -47,10 +47,16 @@ func run():
 			check(item.id not in ids,item.id+" – powtórzone ID")
 			ids.append(item.id)
 			check(Models.cells.get(item.id)==Vector2i(slot,index),item.id+" – inna karta")
-			check(bounds.encloses(Models.region(index)),item.id+" – poza atlasem")
+			if slot == 0:
+				var density = texture.get_width() / 1760.0
+				for part in Models.Vehicles.Layout.PARTS[item.id]:
+					var src: Rect2 = part[1]
+					check(bounds.encloses(Rect2(src.position*density,src.size*density)),item.id+" – warstwa poza atlasem")
+			else:
+				check(bounds.encloses(Models.region(index)),item.id+" – poza atlasem")
 			check(Models.FOOT_Y.has(item.id)==(slot==0),item.id+" – mocowanie na torze")
 			check(Models.ENDS.has(item.id)==(item.art=="fan"),item.id+" – brak lub zbędna oś śmigła")
-	check(ids.size()==64 and Models.cells.size()==65,"Katalog oraz złożona parasolka")
+	check(ids.size()==67 and Models.cells.size()==68,"Katalog oraz złożona parasolka")
 	check(Models.cells.get("parasol_folded")==Vector2i(3,13),"Parasolka po złożeniu")
 	var u=Pilot.new()
 	root.add_child(u)
@@ -58,7 +64,9 @@ func run():
 	var before=u.s.duplicate(true)
 	var hovered=0
 	for slot in 4:
-		var items=Catalog.KIT[slot]
+		var items=Catalog.KIT[slot].duplicate()
+		if slot==0:
+			items.sort_custom(func(a,b):return a.price<b.price)
 		var per_page=4 if slot==1 else 3
 		for page in ceili(float(items.size())/per_page):
 			u.last_page=page
@@ -76,7 +84,7 @@ func run():
 				card.get_parent().mouse_exited.emit()
 				check(chosen.model_id==u.gear(slot).id,"Powrót do założonej części")
 				hovered+=1
-	check(hovered==64 and before==u.s,"Podgląd zmienił ekwipunek lub stan konta")
+	check(hovered==ids.size() and before==u.s,"Podgląd zmienił ekwipunek lub stan konta")
 	u.workshop._open_catalog(u,1)
 	for button in u.find_children("*","Button",true,false):
 		if button.text=="Wirniki":

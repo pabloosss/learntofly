@@ -20,7 +20,10 @@ const KIT = [
 	{"id": "rail", "name": "Wagonik z kopalni", "art": "crate", "price": 5900, "info": "+69 km/h  ·  automat", "desc": "Na zakrętach gubi śrubki. Tu ich nie ma.", "type": "pasywny", "launch": 69, "kick": 0},
 	{"id": "drag", "name": "Kurnik GT", "art": "car", "price": 9700, "info": "+65 km/h  ·  E daje +41", "desc": "Jeden dobry strzał ze sprzęgła i kogut znika.", "type": "aktywny", "launch": 65, "kick": 41},
 	{"id": "express", "name": "Bocian Express", "art": "car", "price": 15200, "info": "+88 km/h  ·  automat", "desc": "Bilet w jedną stronę. Miejsce przy oknie.", "type": "pasywny", "launch": 88, "kick": 0},
-	{"id": "omega_car", "name": "Omega • Proca", "art": "car", "price": 19600, "info": "+88 km/h  ·  E daje +54", "desc": "Załoga naciąga gumę do granic pastwiska. Wybij się na zielonym polu.", "type": "aktywny", "launch": 88, "kick": 54}
+	{"id": "omega_car", "name": "Omega • Proca", "art": "car", "price": 19600, "info": "+88 km/h  ·  E daje +54", "desc": "Załoga naciąga gumę do granic pastwiska. Wybij się na zielonym polu.", "type": "aktywny", "launch": 88, "kick": 54},
+	{"id": "barrel", "name": "Bolid z beczki", "art": "car", "price": 2950, "info": "+52 km/h  ·  E daje +15", "desc": "Wciśnij E na zielonym polu. Wylecisz jak korek!", "type": "aktywny", "launch": 52, "kick": 15},
+	{"id": "kettle", "name": "Ciuchcia z czajnika", "art": "car", "price": 7600, "info": "+77 km/h  ·  automat", "desc": "Gdy zagwiżdże, na herbatę będzie już za późno.", "type": "pasywny", "launch": 77, "kick": 0},
+	{"id": "reaper", "name": "Kombajn odrzutowy", "art": "car", "price": 12300, "info": "+74 km/h  ·  E daje +46", "desc": "Na zielonym polu wciśnij E, zanim je skosisz.", "type": "aktywny", "launch": 74, "kick": 46}
 ],
 [
 	{"id": "napkin", "name": "Papier po maśle", "art": "kite", "price": 0, "info": "+0 s  ·  limit 78 km/h", "desc": "Papier lekko koryguje tor lotu. Przytrzymaj strzałkę przez nieco ponad 3 s, żeby zrobić obrót.", "type": "szybowiec", "glide": 0, "cap": 78},
