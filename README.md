@@ -8,6 +8,51 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Plan rozwoju gry
+
+**Obecny priorytet to ukończenie i dopracowanie Aktu 1.** Poniższe ustalenia wyznaczają kierunek kolejnych prac. Rozbudowę Aktu 2 i funkcje sieciowe planujemy na później. Gra ma pozostać w pełni grywalna solo.
+
+### Akt 1 – Ciepłe kraje
+
+Zachowujemy prostą progresję inspirowaną *Learn to Fly 2*. Gracz kupuje sprzęt w sklepie, zdobywa ulepszenia, pokonuje bossów, odblokowuje osiągnięcia i podejmuje wyzwania. Kampania kończy się, gdy kogut dociera do ciepłych krajów. Gracz może w każdej chwili wrócić do Aktu 1, dalej rozwijać wyposażenie i bić rekordy, także po rozpoczęciu Aktu 2.
+
+### Akt 2 – Antarktyda
+
+Kogut ma dosyć tropikalnego upału i postanawia polecieć na Antarktydę. Gracz zaczyna od zera. Dostaje nowy warsztat, rampę, wyposażenie i mapę. Akt 2 ma własną ekonomię, kilkukrotnie dłuższe trasy i znacznie dłuższą progresję.
+
+Oba akty mają **niezależne postępy w ramach jednego profilu**. Rozpoczęcie Aktu 2 zachowuje dorobek Aktu 1. Osiągnięcia, kosmetyki, relikty i stałe bonusy są wspólne dla obu aktów.
+
+### Drzewka technologiczne w Akcie 2
+
+System badań czerpie inspirację z *World of Tanks*. Każdy pojazd ma własny poziom technologiczny (tier) i indywidualne drzewko z około 4–6 ulepszeniami. Każdy moduł też ma swój tier. Lepsza wersja modułu zawsze znajduje się na wyższym poziomie.
+
+Odblokowanie kolejnego pojazdu wymaga zbadania konkretnych modułów poprzedniej konstrukcji. Część ulepszeń jest opcjonalna. Drzewka mogą rozgałęziać się na różne linie pojazdów. Zamontowane moduły zmieniają wygląd, animacje i fizykę konstrukcji.
+
+**Przykładowa ścieżka badań**
+
+Deskorolka (tier I) → gumowe koła (tier II) → wzmocniona deska (tier II) → odblokowanie roweru (tier II).
+
+Rower ma własne drzewko, które może prowadzić do motoroweru lub roweru wyścigowego. Oba pojazdy należą do tieru III.
+
+Podobny system badań obejmie pojazdy startowe, szybowce, napędy i pozostałe wyposażenie.
+
+### Ekonomia Aktu 2
+
+- **Punkty nauki (PN)** gracz zdobywa osobno dla każdej używanej konstrukcji i wydaje na badania w jej drzewku.
+- **Wolne PN** są wspólne dla wszystkich konstrukcji.
+- **Pieniądze** służą do zakupu sprzętu. Gracz najpierw bada technologię za PN, a następnie kupuje ją za pieniądze.
+
+### Endgame i multiplayer
+
+Akt 2 będzie główną częścią długoterminowej rozgrywki. Planujemy w nim następujące funkcje.
+
+- **Rozwój gracza** obejmie metaprogresję, rozbudowę warsztatu i bazy, relikty, kosmetyki oraz prestiż.
+- **Wspólna gra** pozwoli na kooperację dla 2–4 graczy i rywalizację dla 2–8 graczy.
+- **Kampanie wieloosobowe** potrwają 5–10 dni. Wszyscy uczestnicy zaczną od zera.
+- **Rywalizacja** obejmie turnieje, sezony rankingowe, codzienne i tygodniowe wyzwania, rankingi Steam, rekordy znajomych oraz wyścigi z duchami.
+- **Tworzenie i udostępnianie poziomów** umożliwią edytor poziomów i Steam Workshop.
+- **Przedmioty** trafią do Steam Inventory z możliwością handlu między graczami.
+
 ## Wersja 27 • Garaż kurczaka
 
 W warsztacie wybierz **Pojazd** i najedź na kartę, żeby obejrzeć model w ruchu. Podczas zjazdu koła obracają się zgodnie z drogą przebytą po rampie. W skrzynce podskakują jajka, z czajnika bucha para, a w Bocian Expressie korbowód porusza się razem z kołami.
