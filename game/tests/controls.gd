@@ -33,9 +33,11 @@ func run():
 	u=Pilot.new()
 	root.add_child(u)
 	await process_frame
+	u.controls.restore([KEY_Q, KEY_D, KEY_S, KEY_SPACE, KEY_R])
 	for i in [3,6,9,12,15,2]:
 		u.s.gear=[1,2,i,0]
 		u.go("flight")
+		check(u.view.controls.keys == u.controls.keys,"HUD nie otrzymał zmienionych klawiszy")
 		await process_frame
 		tick(40)
 		key(true)

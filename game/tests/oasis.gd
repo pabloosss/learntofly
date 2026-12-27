@@ -19,6 +19,7 @@ class Pilot extends "res://Main.gd":
 
 	func save_game():
 		saves.append(s.duplicate(true))
+		return true
 
 const STEP=1.0/60.0
 const ARRIVAL=preload("res://render/OasisArrival.gd")
@@ -78,6 +79,8 @@ func _attempt(u,variant):
 	check(u.s.cash==u.result.cash and u.s.xp==u.result.xp and u.s.bp==u.result.bp,"Niepoprawna wypłata za Faraona")
 	var awarded=u.s.duplicate(true)
 	var report=u.result.duplicate(true)
+	u._land(true)
+	check(u.saves.size()==1 and u.s==awarded and u.result==report,"Ponowne zgłoszenie mety wypłaciło nagrody")
 	_space(u)
 	check(u.page=="flight","Spacja z końcówki lotu od razu przewinęła scenkę")
 	for i in 30:u._physics_process(STEP)

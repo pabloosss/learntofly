@@ -154,9 +154,10 @@ func _coin(u,p,i,x,y,scale_factor=1.0):
 
 func _medal_info(u,p,i,pressed=false):
 	var m=Progression.MEDALS[i]
+	var before = u.s.duplicate(true) if pressed and i==49 else {}
 	if pressed and u.progress.unlock_secret(u.s, i):
 		preload("res://progression/Loot.gd").reward(u.s,"silver")
-		u.save_game()
+		if not u._commit_change(before):return
 		u.go("medals",49)
 		u.sound("buy")
 		return

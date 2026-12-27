@@ -5,6 +5,16 @@ const Catalog = preload("res://progression/Catalog.gd")
 const Models=preload("res://render/GearModel.gd")
 const Workshop=preload("res://ui/Workshop.gd")
 
+# Układ książki na farmie, niezależny od indeksów zapisu i sortowania w UI.
+const LOAD_PAGES = [
+	["none_load", "parasol", "spring"],
+	["can"],
+	["cornbag", "potato", "brick"],
+	["anvil", "diesel", "meteor"],
+	["omega_load"],
+	["pow", "bomb"]
+]
+
 class Pilot extends "res://Main.gd":
 	func _ready():
 		saving=false
@@ -67,17 +77,20 @@ func run():
 		var items=Catalog.KIT[slot].duplicate()
 		if slot==0:
 			items.sort_custom(func(a,b):return a.price<b.price)
+		var order=Workshop.WING_ORDER if slot==1 else items.map(func(item):return item.id)
 		var per_page=4 if slot==1 else 3
-		for page in ceili(float(items.size())/per_page):
+		var pages=LOAD_PAGES.size() if slot==3 else ceili(float(items.size())/per_page)
+		for page in pages:
+			var expected=LOAD_PAGES[page] if slot==3 else order.slice(page*per_page,(page+1)*per_page)
 			u.last_page=page
 			u.go("catalog",slot)
 			var cards=get_models(u)
-			check(cards.size()==1+mini(per_page,items.size()-page*per_page),"Liczba kart na stronie")
+			check(cards.size()==1+expected.size(),"Liczba kart na stronie %d, sekcja %d"%[page,slot])
+			if cards.size()!=1+expected.size():continue
 			var chosen=cards[0]
 			for i in range(1,cards.size()):
 				var card=cards[i]
-				var pos=per_page*page+i-1
-				var id=Workshop.WING_ORDER[pos] if slot==1 else items[pos].id
+				var id=expected[i-1]
 				check(card.model_id==id,"Identyfikator miniatury "+id)
 				card.get_parent().mouse_entered.emit()
 				check(chosen.model_id==id,"Podgląd "+id)

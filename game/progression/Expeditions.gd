@@ -181,25 +181,27 @@ func settle(u, r: Dictionary) -> String:
 	if boxes>0:rewards.insert(0,"Skrzynki +%d • Ekwipunek"%boxes)
 	return "  ·  ".join(rewards)
 
-func _commit(u, page: String, arg: int = 0) -> void:
-	u.save_game()
-	u.go(page, arg)
-
 func allocate(u, i: int, n: int) -> void:
+	if i < 0 or i >= STATS.size() or n <= 0:return
 	if unspent_points(u) < n:
 		u.note("Zdobądź kolejny poziom, aby dostać punkt.")
 		return
+	var before = u.s.duplicate(true)
 	u.s.stats[i] += n
-	_commit(u, "player")
+	if u._commit_change(before):u.go("player")
 
 func refund(u) -> void:
+	var before = u.s.duplicate(true)
 	u.s.stats.fill(0)
-	_commit(u, "player")
+	if u._commit_change(before):u.go("player")
 
 func toggle_selection(u, key: String, i: int, page: String) -> void:
+	if key not in ["boss_id","contract"] or i < 0:return
+	if i >= (Enemies.BOSSES.size() if key=="boss_id" else JOBS.size()):return
 	if u.s.act == 2:
+		var before = u.s.duplicate(true)
 		u.s[key] = -1 if u.s[key] == i else i
-		_commit(u, page)
+		if u._commit_change(before):u.go(page)
 
 func improve(u, slot: int) -> void:
 	if u.s.act != 2 or u.duo != 0:
@@ -215,11 +217,12 @@ func improve(u, slot: int) -> void:
 	if u.s.cash < cost:
 		u.note("Brakuje %s." % u.money(cost - u.s.cash))
 		return
+	var before = u.s.duplicate(true)
 	u.s.cash -= cost
 	if old >= 10:
 		u.s.hearts -= 1
 	u.s.ench[item.id] = old + 1
-	_commit(u, "enchant", slot)
+	if u._commit_change(before):u.go("enchant", slot)
 
 func completed(s: Dictionary) -> int:
 	var done = 0

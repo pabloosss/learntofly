@@ -212,16 +212,17 @@ func _medal(s,r,i):
 
 func buy(u,i):
 	var s=u.s
-	if s.act!=1:return
+	if s.act!=1 or i<0 or i>=ITEMS.size():return
 	var level=s.perks[i]
 	if level>=ITEMS[i][2].size():return
 	var cost=ITEMS[i][2][level]
 	if s.bp<cost:
 		u.note("Brakuje %d PB. Zdobądź kolejne medale."%(cost-s.bp))
 		return
+	var before = s.duplicate(true)
 	s.bp-=cost
 	s.perks[i]+=1
-	u.save_game()
+	if not u._commit_change(before):return
 	u.sound("buy")
 	u.go("bonus",i)
 

@@ -30,6 +30,7 @@ func choose(u,name,budget=0):
 		u.go("build")
 
 func change_part(u,i,change):
+	var before = u.s.duplicate(true)
 	var state=sheet(u.s)
 	var list=state.gear if i<4 else state.levels
 	var index=i if i<4 else i-4
@@ -39,16 +40,15 @@ func change_part(u,i,change):
 	if fee > 0:
 		list[index]=old
 		u.note("Brakuje "+u.money(fee)+". Obniż poziom innej części albo wybierz tańszy model.")
-	elif old!=list[index]:
-		u.save_game()
+	elif old!=list[index] and u._commit_change(before):
 		u.go("build")
 
 func reset_parts(u):
+	var before = u.s.duplicate(true)
 	var state=sheet(u.s)
 	state.gear=[0,0,0,0]
 	state.levels=[0,0,0]
-	u.save_game()
-	u.go("build")
+	if u._commit_change(before):u.go("build")
 
 func launch(u,mods):
 	if mode=="series":

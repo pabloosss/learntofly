@@ -24,7 +24,8 @@ static func travel(s: Dictionary, target: int) -> void:
 	if not s.oasis_done or target == s.act or target not in [1,2]:return
 	var next: Dictionary = s.other_camp
 	s.other_camp = camp(s)
-	s.merge(next,true)
+	for key in LOCAL:
+		s[key] = next[key]
 	s.act = target
 	s.epilogue = false
 
@@ -69,12 +70,14 @@ static func stars(s: Dictionary) -> int:
 
 static func expand(u, index: int) -> void:
 	var s: Dictionary = u.s
+	if index < 0 or index >= BASE.size():return
 	if not s.oasis_done or u.page!="base" or s.base_levels[index]>=3:return
 	if stars(s)<1:
 		u.note("Zdobądź gwiazdkę za dystans, moduły lub polowanie.")
 		return
+	var before = s.duplicate(true)
 	s.base_levels[index]+=1
-	u.save_game()
+	if not u._commit_change(before):return
 	u.sound("buy")
 	u.go("base")
 
