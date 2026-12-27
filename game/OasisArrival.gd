@@ -98,9 +98,9 @@ func _beach(v,t,pan):
 	v._blit("oa_hills",-180+pan*.32,191,719,198)
 	v._blit("oa_hills",746+pan*.32,232,580,158)
 	v._grad(379,221,Color("#008ebf"),Color("#45efcf"))
-	v._line(0,380,1280,380,Color("#14729b"),4)
+	v._line(-72,380,1352,380,Color("#14729b"),4)
 	for i in 42:
-		var x=fposmod(v._rand(i+9)*1430+sin(2*t+i)*17+pan*.57,1430)-90
+		var x=fposmod(v._rand(i+9)*1430+sin(2*t+i)*17+pan*.57,1540)-130
 		var y=391+v._rand(i+129)*128+3*sin(3*t+i)
 		var a=19+fposmod(i*12.3,34)
 		var col=Color(1,1,.96,.91 if x>820 and x<1030 else .58)
@@ -120,7 +120,7 @@ func _beach(v,t,pan):
 		v._oval(x,y,126,69,Color("#ffd36a"))
 	v._grad(620,189,Color("#ffd36a"),Color("#ffb950"))
 	for i in 68:
-		var x=fposmod(i*137.1+pan,1330)-20
+		var x=fposmod(i*137.1+pan,1470)-95
 		var y=567+v._rand(i+210)*229
 		v._oval(x,y,4+fmod(i*5.7,11),3,Color("#eca047") if i%2 else Color("#ffee9b"))
 	_palm(v,1204+pan*.8,117,-.92,t+3)
@@ -286,4 +286,4 @@ func paint(v,t:float):
 		_fronds(v,t,pan)
 		_title(v,t)
 	if t<.46:
-		v._box(0,0,1280,800,Color(1,.98,.85,1-smoothstep(0,.23,absf(t-.23))))
+		v._box(-72,0,1424,800,Color(1,.98,.85,1-smoothstep(0,.23,absf(t-.23))))

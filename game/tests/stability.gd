@@ -7,6 +7,9 @@ const Sim=preload("res://Sim.gd")
 class Pilot extends "res://FlightView.gd":
 	var run
 	var ticks=0
+	# Ten sam odcinek wznoszenia przy każdej częstotliwości fizyki.
+	var first_tick=ceili(215.0*Engine.physics_ticks_per_second/60.0)
+	var end_tick=ceili(295.0*Engine.physics_ticks_per_second/60.0)
 	var draws=0
 	var rewinds=0
 	var old_clock=-1.0
@@ -28,7 +31,7 @@ class Pilot extends "res://FlightView.gd":
 
 	func _draw():
 		super._draw()
-		if ticks>=215 and ticks<295:
+		if ticks>=first_tick and ticks<end_tick:
 			draws+=1
 			if clock<old_clock-.000001:rewinds+=1
 		old_clock=clock
@@ -39,7 +42,7 @@ class Pilot extends "res://FlightView.gd":
 		observe.call_deferred()
 
 	func observe():
-		if ticks>=215 and ticks<295:
+		if ticks>=first_tick and ticks<end_tick:
 			if count>0:worst=maxf(worst,absf(prev-actor.y))
 			prev=actor.y
 			count+=1
@@ -53,7 +56,7 @@ func go():
 	v.record_step(v.run.f)
 	v.size=Vector2(1280,800)
 	root.add_child(v)
-	while v.ticks<295:await process_frame
+	while v.ticks<v.end_tick:await process_frame
 	var ok=v.rewinds==0 and v.draws>0 and v.draws<=v.count and v.worst<.5
 	print("Wznoszenie • klatki %d • rysowania %d • cofnięcia %d • skok %.4f px"%[v.count,v.draws,v.rewinds,v.worst])
 	v.set_physics_process(false)
@@ -71,10 +74,12 @@ func go():
 	ok=ok and v.actor==point
 	state.over=true
 	for i in 3:
-		state.crash+=1.0/60
+		var before=state.t+state.crash
+		state.crash+=1.0/Engine.physics_ticks_per_second
 		v.record_step(state)
 		await process_frame
-		ok=ok and is_equal_approx(v.clock,state.t+state.crash)
+		# Klatka może wypaść między dwoma krokami końcowej animacji.
+		ok=ok and v.clock>=before-.000001 and v.clock<=state.t+state.crash+.000001
 	v.free()
 	if not ok:push_error("Drgania, nieciągłość pozy lub zatrzymana animacja końca lotu")
 	quit(0 if ok else 1)

@@ -10,7 +10,11 @@ const GROVE = .361
 const VERGE = .56
 const CENTER = 500.0
 const STEP = 24.0
-const SAMPLES = 57
+# Kadr 16:9 dodaje po trzy odcinki siatki po bokach widoku 1280 × 800.
+const SIDE_STEPS = 3
+const VIEW_LEFT = -SIDE_STEPS*STEP
+const VIEW_RIGHT = 1280.0-VIEW_LEFT
+const SAMPLES = 57+2*SIDE_STEPS
 # Kolejno od horyzontu po wierzch i spód ziemi.
 const MEADOW = [Color("#9bcabd"),Color("#63a997"),Color("#7fcb4a"),Color("#b6de48"),Color("#66bc40"),Color("#98d747"),Color("#27825a")]
 const WHEAT = [Color("#aac7ad"),Color("#98b786"),Color("#cdd980"),Color("#ffda5b"),Color("#fbb649"),Color("#abcf4e"),Color("#4f9450")]
@@ -33,7 +37,26 @@ var fill := PackedColorArray()
 var line := PackedVector2Array()
 var edge := PackedColorArray()
 
+# Gdy kamera przesuwa się o ułamek odstępu próbek, zmieniamy macierz
+# przesunięcia całego grzbietu. Relief i kolory pozostają w jego siatce.
+class Ridge:
+	var first=0
+	var polar=-1.0
+	var south=false
+	var vertices=PackedVector2Array()
+	var colors=PackedColorArray()
+	var line=PackedVector2Array()
+	var rim=PackedColorArray()
+	func _init(n:int):
+		vertices.resize(2*n)
+		colors.resize(2*n)
+		line.resize(n)
+		rim.resize(n)
+
+var ridges:Array[Ridge]=[]
+
 func _init():
+	for j in 5:ridges.append(Ridge.new(SAMPLES))
 	points.resize(2*SAMPLES)
 	fill.resize(2*SAMPLES)
 	line.resize(SAMPLES)
@@ -65,7 +88,7 @@ func meter(x:float, rate:float):
 # Margines obejmuje cały rysunek, jego losowe przesunięcie i animację.
 # Kotwice młynów nie są już obliczane z widoczności sąsiedniej stodoły.
 func _cells(spacing:float,rate:float,pad:float=240.0):
-	return range(floori(meter(-pad,rate)/spacing),ceili(meter(1280.0+pad,rate)/spacing)+1)
+	return range(floori(meter(VIEW_LEFT-pad,rate)/spacing),ceili(meter(VIEW_RIGHT+pad,rate)/spacing)+1)
 
 func _sea_at(m:float,width:float):
 	var near=maxf(DATA.OASIS,start-width) if south else start-width
@@ -102,26 +125,30 @@ func _ridge(v,j:int,rate:float,y:float,amp:float,width:float,drop:float,seed:flo
 	# Przesuwamy siatkę razem ze wzgórzem. Nawet przy dużej prędkości
 	# załamania linii nie przeskakują pomiędzy próbkami ekranu.
 	var span=STEP/(DENSITY*rate)
-	var gold=Color("#ffdd85").lerp(Color("#dcf5ff"),v.polar)
-	var shade=Color("#315866").lerp(Color("#637bba"),v.polar)
-	var first=floori(meter(0,rate)/span)-1
-	for i in SAMPLES:
-		var m=(first+i)*span
-		var x=project(m,rate)
-		var col=_tone(m,j)
-		var crest=y+_profile(m,rate,amp,width,drop,seed)
-		line[i]=Vector2(x,crest)
-		# Szerokie plamy światła bez ruchomej tekstury. Położenie
-		# i barwa zbocza są przypisane do jego własnej siatki.
-		var sun=.5+.3*cos(m*rate*.136+seed)+.2*sin(m*rate*.136*2.1)
-		col=col.lerp(gold,sun*.18)
-		edge[i]=col.lerp(gold,.49 if j<3 else .61)
-		points[i*2]=line[i]
-		points[i*2+1]=Vector2(x,crest+440)
-		fill[i*2]=col
-		fill[i*2+1]=col.lerp(shade,.52)
-	RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),faces,points,fill)
-	v.draw_polyline_colors(line,edge,1.5 if j<3 else 3.0,true)
+	var first=floori(meter(VIEW_LEFT,rate)/span)-1
+	var band=ridges[j]
+	if band.first!=first or band.polar!=v.polar or band.south!=south:
+		band.first=first
+		band.polar=v.polar
+		band.south=south
+		var gold=Color("#ffdd85").lerp(Color("#dcf5ff"),v.polar)
+		var shade=Color("#315866").lerp(Color("#637bba"),v.polar)
+		for i in SAMPLES:
+			var m=(first+i)*span
+			var crest=_profile(m,rate,amp,width,drop,seed)
+			var phase=m*rate*.136
+			var sun=.5+.3*cos(phase+seed)+.2*sin(phase*2.1)
+			var col=_tone(m,j).lerp(gold,sun*.18)
+			band.line[i]=Vector2(i*STEP,crest)
+			band.rim[i]=col.lerp(gold,.49 if j<3 else .61)
+			band.vertices[i*2]=band.line[i]
+			band.vertices[i*2+1]=Vector2(i*STEP,crest+440)
+			band.colors[i*2]=col
+			band.colors[i*2+1]=col.lerp(shade,.52)
+	v._move_canvas(project(first*span,rate),y)
+	RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),faces,band.vertices,band.colors)
+	v.draw_polyline_colors(band.line,band.rim,1.5 if j<3 else 3.0,true)
+	v._reset()
 
 func paint(v):
 	locate(v)
@@ -225,7 +252,7 @@ func _headlands(v):
 	if horizon>1050:return
 	for m in [3950,4046,4190,4334,4465]:
 		var x=project(m,.151)
-		if x< -345 or x>1625:continue
+		if x<VIEW_LEFT-345 or x>VIEW_RIGHT+345:continue
 		var s=.75 if m==3950 else (.90 if m==4465 else 1.0)
 		var y=horizon+25
 		v._blit("arch" if m==3950 or m==4190 else "chalk",x-325*s,y-220*s,650*s,220*s)
@@ -250,12 +277,12 @@ func _water(v):
 	# Zatoka zaczyna się i kończy za wzgórzami. Jej ostatni fragment
 	# odjeżdża poza kadr razem z klifami, niezależnie od kierunku lotu.
 	if south:
-		if meter(1280,.123)<start-220 or meter(0,.123)>end+370:return
-	elif meter(1280,.123)<1430 or meter(0,.123)>4620:return
+		if meter(VIEW_RIGHT,.123)<start-220 or meter(VIEW_LEFT,.123)>end+370:return
+	elif meter(VIEW_RIGHT,.123)<1430 or meter(VIEW_LEFT,.123)>4620:return
 	var blue=Color("#38d8d8").lerp(Color("#457896"),v.polar)
 	var deep=Color("#0d5aa2").lerp(Color("#254869"),v.polar)
 	for i in SAMPLES:
-		var x=i*STEP
+		var x=VIEW_LEFT+i*STEP
 		var opacity=_bay(meter(x,.123))
 		line[i]=Vector2(x,horizon)
 		edge[i]=Color(blue.lightened(.42),opacity)
@@ -283,7 +310,7 @@ func _water(v):
 			var m=(i+.70*v._rand(seed))*distance
 			var x=project(m,rate)
 			var a=_bay(meter(x,.123))
-			if a<.01 or x< -246 or x>1526:continue
+			if a<.01 or x<VIEW_LEFT-246 or x>VIEW_RIGHT+246:continue
 			var y=horizon+16+depth*39+21*v._rand(seed+48)+sin(v.clock*1.6+seed)*(depth+1)
 			var size=scale_x*(.62+.51*v._rand(seed+38))
 			var alpha=(.52+.16*sin(v.clock+seed))*a
@@ -302,7 +329,7 @@ func _water(v):
 	if south:return
 	for m in [2270,2601,2744,3046,3158,3376,3455,3718]:
 		var x=project(m,.074)
-		if x< -269 or x>1549:continue
+		if x<VIEW_LEFT-269 or x>VIEW_RIGHT+269:continue
 		var z=.57+.62*v._rand(m+4)
 		var y=horizon+2.0
 		v._blit("isle",x-216*z,y-84*z,432*z,88*z,Color("#dce8e7"))
@@ -337,7 +364,7 @@ func _harbour(v):
 	# współrzędną poziomą niezależnie od kierunku lotu.
 	for m in [1685,1815,1934,2077,2490,2895,3194,3620,3820]:
 		var x=project(m,.123)
-		if x< -270 or x>1550:continue
+		if x<VIEW_LEFT-270 or x>VIEW_RIGHT+270:continue
 		var light=m==2077 or m==3820
 		var town=m==1815 or m==1934
 		var y=horizon+11
@@ -379,7 +406,7 @@ func _fields(v):
 		v._blit("fir",x+51-50*second,z-149*second,100*second,153*second,Color("#b8d5ea"))
 	for m in [-137,12,175,339,504,740]:
 		var x=project(m,FARM)
-		if x<=-220 or x>=1510:continue
+		if x<=VIEW_LEFT-220 or x>=VIEW_RIGHT+230:continue
 		y=_farm_y(m)+38
 		_shade(v,x,y,252)
 		if m in [12,339,740]:
@@ -390,13 +417,13 @@ func _fields(v):
 		v._blit("orchard",x+63,y-42,108,49)
 	for m in [84,286,437,558,678,835]:
 		var x=project(m,FARM)
-		if x<=-164 or x>=1444:continue
+		if x<=VIEW_LEFT-164 or x>=VIEW_RIGHT+164:continue
 		y=_farm_y(m)+34
 		_shade(v,x,y,179)
 		v._mill(x,y+3,.66 if m<430 else .89)
 	for m in [1505,1632,1742,1905,1972]:
 		var x=project(m,FARM)
-		if x< -208 or x>1450:continue
+		if x<VIEW_LEFT-208 or x>VIEW_RIGHT+170:continue
 		y=_farm_y(m)+35
 		_shade(v,x,y,155)
 		v._blit("cottage",x-73,y-103,150,108)
@@ -422,13 +449,13 @@ func _dunes(v):
 	for m in [4450,4550,4685,4900,5100,5260,5580,5690]:
 		var x=project(m,FARM)
 		y=_farm_y(m)+41
-		if x< -180 or x>1550:continue
+		if x<VIEW_LEFT-180 or x>VIEW_RIGHT+270:continue
 		_shade(v,x,y-3,296)
 		v._blit("mesa",x-154,y-128,309,131,Color("#f9dcc4"))
 	for m in [5792,6035,6190 if south else 6314]:
 		var x=project(m,FARM)
 		y=_farm_y(m)+39
-		if x< -240 or x>1650:continue
+		if x<VIEW_LEFT-240 or x>VIEW_RIGHT+370:continue
 		_shade(v,x,y-3,406)
 		v._blit("palace",x-202,y-214,404,217)
 	for i in _cells(31,FARM):
@@ -488,7 +515,7 @@ func _groves(v):
 	for m in [5820,5960,6100,6240,6380]:
 		if south and m>start-45:continue
 		var x=project(m,GROVE)
-		if x< -624 or x>1904:continue
+		if x<VIEW_LEFT-624 or x>VIEW_RIGHT+624:continue
 		v._blit("spring",x-610,water_y-17,1220,74)
 		for j in 3:
 			var size=.61+.24*v._rand(m+j)
@@ -587,20 +614,20 @@ func _fence(v,_ground):
 		v._line(3,-cap+4,3,-2,Color("#ffe188"),2.1)
 		v._reset()
 
-func bounds(v):
+func bounds(v,x_min:float=0.0,x_max:float=1280.0):
 	var left=v._target_x(DATA.map_m(start,v.dist_scale))
 	var right=v._target_x(DATA.map_m(end,v.dist_scale))
-	return Vector2(clampf(left,0,1280),clampf(right,0,1280))
+	return Vector2(clampf(left,x_min,x_max),clampf(right,x_min,x_max))
 
 func _surface(v):
 	var y=v.ground-10
-	var wet=bounds(v)
+	var wet=bounds(v,VIEW_LEFT,VIEW_RIGHT)
 	var wave=Color("#2fcbd2").lerp(Color("#53889c"),v.polar)
 	var deep=Color("#1f62a2").lerp(Color("#264368"),v.polar)
-	if wet.x>0 or wet.y<1280:
+	if wet.x>VIEW_LEFT or wet.y<VIEW_RIGHT:
 		# Każdy punkt podłoża zabiera ze sobą swój kolor, również po nawrocie.
 		for i in SAMPLES:
-			var x=i*STEP
+			var x=VIEW_LEFT+i*STEP
 			var m=position_m+(x-v.origin)/v.scale_x
 			points[i*2]=Vector2(x,y)
 			points[i*2+1]=Vector2(x,y+233)
@@ -612,8 +639,8 @@ func _surface(v):
 		v.draw_polygon(pts,PackedColorArray([wave,wave,deep,deep]))
 	if wet.y-wet.x>2:
 		v._line(wet.x,y+3,wet.y,y+3,Color("#dcfff6ac"),4)
-	var start_m=position_m-v.origin/v.scale_x
-	var last_m=start_m+1280/v.scale_x
+	var start_m=position_m+(VIEW_LEFT-v.origin)/v.scale_x
+	var last_m=position_m+(VIEW_RIGHT-v.origin)/v.scale_x
 	for i in range(floori(start_m/3)-1,ceili(last_m/3)+1):
 		var m=i*3.0
 		var x=v._target_x(DATA.map_m(m,v.dist_scale))
@@ -664,7 +691,7 @@ func _surface(v):
 		v._reset()
 	for m in [start,end]:
 		var x=v._target_x(DATA.map_m(m,v.dist_scale))
-		if x< -220 or x>1500:continue
+		if x<VIEW_LEFT-220 or x>VIEW_RIGHT+220:continue
 		if south and m==end:
 			v._move_canvas(x,y)
 			v._poly([0,0,131,-3,93,12,76,45,24,64,-6,57,-19,35,3,21],Color("#a6d9eb"))
@@ -708,11 +735,11 @@ func _fieldwork(v,far:bool):
 	if y0>860:return
 	var rate=.099 if far else FARM
 	var spacing=39.0 if far else 28.0
-	if meter(-430,rate)>980:return
+	if meter(VIEW_LEFT-430,rate)>980:return
 	var cache=farmland[1 if far else 0]
 	var count=5 if far else 3
-	var first=floori(meter(-300,rate)/spacing+.75)
-	var last=ceili(meter(1580,rate)/spacing+.75)
+	var first=floori(meter(VIEW_LEFT-300,rate)/spacing+.75)
+	var last=ceili(meter(VIEW_RIGHT+300,rate)/spacing+.75)
 	for key in range(floori(float(first)/count),ceili(float(last)/count)+1):
 		var anchor=(key*count-.75)*spacing
 		if anchor>950:break
@@ -785,7 +812,7 @@ func _orchards(v):
 	# zakrętu są stałe w przestrzeni, również podczas lotu wstecz.
 	for m in [-137,12,175,339,504,740,1505,1632,1742,1905]:
 		var x=project(m,FARM)
-		if x< -273 or x>1583:continue
+		if x<VIEW_LEFT-273 or x>VIEW_RIGHT+303:continue
 		var y=_farm_y(m)+38
 		v._blit("cart_path",x-174,y-4,418,238)
 

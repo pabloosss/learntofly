@@ -10,13 +10,19 @@ config/features=PackedStringArray("4.4", "GL Compatibility")
 config/icon="res://bird/0.png"
 
 [display]
-window/size/viewport_width=1280
-window/size/viewport_height=800
-window/size/window_width_override=1152
-window/size/window_height_override=720
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/mode=3
+window/size/mode.web=0
+window/dpi/allow_hidpi=true
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
 window/energy_saving/keep_screen_on=true
+
+[physics]
+common/physics_ticks_per_second=144
+common/max_physics_steps_per_frame=12
+common/physics_jitter_fix=0.0
 
 [rendering]
 renderer/rendering_method="gl_compatibility"

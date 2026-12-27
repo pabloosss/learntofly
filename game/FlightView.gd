@@ -1,5 +1,6 @@
 extends Control
-## Canvas-only view. Coordinates are expressed in the 1280 × 800 game viewport.
+## Obszar sterowania 1280 × 800 jest pośrodku ekranu 1920 × 1080.
+## Skala 1,35 daje 96 dodatkowych pikseli po obu stronach świata.
 var f = {}
 var art = {}
 static var _cache = {}
@@ -118,15 +119,16 @@ func _dot(x,y,r,col,edge=CLEAR,width=1.6):
 	if edge.a>0:
 		draw_circle(Vector2(x,y),r,edge,false,width,true)
 
+# Skalowanie gotowego obrysu eliminuje setki obliczeń sin/cos w klatce.
+static var unit_circle=PackedVector2Array()
 func _oval(x,y,w,h,col):
-	var arr=PackedVector2Array()
-	for j in 28:
-		var b=j*TAU/28.0
-		arr.append(Vector2(x+cos(b)*w,y+sin(b)*h))
-	draw_colored_polygon(arr,col)
+	if unit_circle.is_empty():
+		for i in 28:unit_circle.append(Vector2.from_angle(i*TAU/28.0))
+	var tr=Transform2D(Vector2(w,0),Vector2(0,h),Vector2(x,y))
+	draw_colored_polygon(tr*unit_circle,col)
 
 func _grad(y,ht,from_col:Color,to_col:Color):
-	var pts=PackedVector2Array([Vector2(0,y),Vector2(1280,y),Vector2(1280,y+ht),Vector2(0,y+ht)])
+	var pts=PackedVector2Array([Vector2(-72,y),Vector2(1352,y),Vector2(1352,y+ht),Vector2(-72,y+ht)])
 	draw_polygon(pts,PackedColorArray([from_col,from_col,to_col,to_col]))
 
 func _text(s,x,y,sz,col=DARK,font:Font=null,align=0):
@@ -226,7 +228,7 @@ func _rig(pitch:float,t:float,dt:float,reset:bool):
 	var a=clampf((t-DATA.RAMP_TIME)/.29,0.0,1.0)
 	deployment=.31+.69*(1.0-pow(1.0-a,3))+.09*sin(PI*a)
 
-# Symulacja działa w 60 Hz. Widok przechowuje tylko dwa ostatnie stany.
+# Symulacja działa w 144 Hz. Widok przechowuje tylko dwa ostatnie stany.
 # Pozycję kurczaka, kamery i wszystkie plany próbkujemy w tej samej chwili.
 # Bez kopiowania tekstur, słowników celów i listy gości w LAN.
 var earlier={}
@@ -251,6 +253,10 @@ func freeze_motion():
 	queue_redraw()
 
 func _sample_motion(fraction:float):
+	if not earlier.is_empty() and latest.over and earlier.over:
+		var ending=latest.duplicate()
+		ending.crash=lerpf(earlier.crash,latest.crash,fraction)
+		return ending
 	if earlier.is_empty() or latest.over or latest.next!=earlier.next or latest.soft!=earlier.soft or latest.submerged!=earlier.submerged:
 		return latest
 	var sample=latest.duplicate()
@@ -269,7 +275,6 @@ func _process(_dt):
 	if earlier.is_empty():return
 	var part=clampf(Engine.get_physics_interpolation_fraction(),0.0,1.0)
 	if part<=drawn_fraction:return
-	if latest.over and drawn_fraction>=0.0:return
 	drawn_fraction=part
 	f=_sample_motion(part)
 	queue_redraw()
@@ -445,7 +450,7 @@ func _bunting(a,b,span):
 
 func _track(length):
 	var lip=ramp_lip
-	if lip< -130 or lip>length+1480/track_zoom or _rail(0)*track_zoom>960:return
+	if lip*track_zoom< -195 or lip>length+1530/track_zoom or _rail(0)*track_zoom>960:return
 	var scale_track=Vector2.ONE*track_zoom
 	draw_set_transform(Vector2.ZERO,0,scale_track)
 	var beam=Color("#69452f")
@@ -457,7 +462,7 @@ func _track(length):
 	for j in spans+1:
 		var t=float(j)/spans
 		var x=l+length*t
-		if x< -165 or x*track_zoom>1360:continue
+		if (x+140)*track_zoom< -88 or x*track_zoom>1380:continue
 		var y=_rail(t)
 		var lower=(ground-7)/track_zoom
 		if y>lower:continue
@@ -483,7 +488,7 @@ func _track(length):
 		_dot(x,y+47,4,Color("#dfce98"),DARK)
 		_box(x-23,lower-12,46,16,Color("#8b8072"),DARK,2)
 	# Chorągiewka w miejscu startu i obrotowy rękaw na progu.
-	if l> -130:
+	if l*track_zoom> -199:
 		draw_set_transform(Vector2(l,y0)*track_zoom,_slope(0),scale_track)
 		_box(-118,0,120,31,wood,beam,3)
 		_line(-118,4,0,4,Color("#ffe3a2"),6)
@@ -515,7 +520,7 @@ func _track(length):
 	var n=ceili(length/37.0)
 	for i in n:
 		var a=l+length*i/n
-		if a< -51 or a*track_zoom>1286:continue
+		if (a+38)*track_zoom< -76 or a*track_zoom>1356:continue
 		var b=l+length*(i+1)/n
 		var y=_rail(float(i)/n)
 		var y2=_rail(float(i+1)/n)
@@ -532,7 +537,7 @@ func _track(length):
 	_reset()
 
 func _flag(x:float,s:String,col:Color):
-	if x< -208 or x>1335 or ground>975:return
+	if x< -280 or x>1407 or ground>975:return
 	_move_canvas(x,ground,-.018)
 	_line(0,-168,0,0,Color("#574638"),4)
 	_dot(0,-173,5,Color("#e2b451"),DARK)
@@ -547,7 +552,7 @@ func _target_x(meters):
 func _course():
 	# Odstęp chorągiewek zmienia się w miejscu oazy. Oba rodzaje
 	# oznaczeń mogą być w tym samym kadrze podczas przekraczania granicy.
-	var left=DATA.track_m(f.x,dist_scale)-(origin+212)/scale_x
+	var left=DATA.track_m(f.x,dist_scale)-(origin+284)/scale_x
 	var far_tick=100.0 if dist_scale<=1 else pow(10.0,ceil(log(dist_scale*75)/log(10)))
 	var tick=100.0 if left<=DATA.OASIS else far_tick
 	var mark=maxf(tick,ceil(DATA.map_m(left,dist_scale)/tick)*tick)
@@ -556,7 +561,7 @@ func _course():
 	for j in 11:
 		if mark>=f.goal:break
 		var px=_target_x(mark)
-		if px>1335:break
+		if px>1407:break
 		if absf(px-record_x)>=160 and absf(px-enemy_x)>=161 and mark!=DATA.OASIS:
 			_flag(px,_m(mark),Color("#477887"))
 		if mark>=DATA.OASIS:tick=far_tick

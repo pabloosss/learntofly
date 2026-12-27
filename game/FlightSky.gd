@@ -14,7 +14,28 @@ var dots = PackedVector3Array()
 var was_in_space = false
 var entered = -10.0
 
+# Stałe indeksy siatek. Co klatkę zmieniają się tylko pozycje i kolory.
+var curtains=PackedInt32Array()
+var glow_faces=PackedInt32Array()
+var belt_faces=PackedInt32Array()
+var belt_uv=PackedVector2Array()
+var curtain_x=range(-88,1370,16)
+const CURTAIN_COLORS=[Color("#6af8b9"),Color("#73dbff"),Color("#e79dff")]
+
 func _init():
+	for i in range(1,curtain_x.size()):
+		var k=i*3
+		curtains.append_array(PackedInt32Array([k-3,k-2,k,k,k-2,k+1,k-2,k-1,k+1,k+1,k-1,k+2]))
+	for i in range(1,49):
+		for j in range(1,7):
+			var k=i*7+j
+			glow_faces.append_array(PackedInt32Array([k-8,k-7,k-1,k-1,k-7,k]))
+	for i in 57:
+		belt_uv.append(Vector2(i/56.0,0))
+		belt_uv.append(Vector2(i/56.0,1))
+		if i>0:
+			var k=i*2
+			belt_faces.append_array(PackedInt32Array([k-2,k-1,k,k,k-1,k+1]))
 	# Stable near and far reference points, kept separate from simulation RNG.
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 71946
@@ -116,22 +137,19 @@ func _aurora(v,opacity):
 	for layer in 3:
 		var pts=PackedVector2Array()
 		var cols=PackedColorArray()
-		var faces=PackedInt32Array()
-		var hue=[Color("#6af8b9"),Color("#73dbff"),Color("#e79dff")][layer]
-		for i in range(-8,1300,16):
+		var hue=CURTAIN_COLORS[layer]
+		var base=192+33*layer+260*(1.0-exp(-v.rise/8200.0))
+		for i in curtain_x:
 			var u=(i+v.travel*.025)*.006+v.clock*.45+layer*.4
-			var y=192+33*layer+52*sin(u*.58)+31*cos(u*1.6)+260*(1.0-exp(-v.rise/8200.0))
+			var y=base+52*sin(u*.58)+31*cos(u*1.6)
 			# Keep adjoining strips connected as the wave bends.
-			var k=pts.size()
 			pts.append(Vector2(i,-22))
 			pts.append(Vector2(i,y))
 			pts.append(Vector2(i,y+10))
 			cols.append(Color(hue,0.0))
 			cols.append(Color(hue,opacity*(.29+.082*cos(2.4*u)+.065*sin(6.7*u))))
 			cols.append(Color(hue,0.0))
-			if k>0:
-				faces.append_array(PackedInt32Array([k-3,k-2,k,k,k-2,k+1,k-2,k-1,k+1,k+1,k-1,k+2]))
-		RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),faces,pts,cols)
+		RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),curtains,pts,cols)
 	var my=133+190*(1.0-exp(-v.rise/11500.0))
 	v._blit("sky_glow",842,my-182,364,364,Color(.63,.78,1,.26*opacity))
 	v._blit("crescent",975,my-49,98,98,Color(1,1,.95,opacity))
@@ -139,9 +157,9 @@ func _aurora(v,opacity):
 func _flock(v,opacity):
 	var ink=Color(v.DARK,opacity)
 	for j in 3:
-		var bx=fposmod(1104-v.travel*.133-v.clock*21+j*59+80,2710)-80
+		var bx=fposmod(1104-v.travel*.133-v.clock*21+j*59+130,2710)-130
 		var by=179+23*j+sin(v.clock*3+j)*6+v.rise*.133
-		if by>840:continue
+		if by>840 or bx>1390:continue
 		v._move_canvas(bx,by,.06,.84-j*.08)
 		var sy=sin(5.15*v.clock+j*.94)*11-4
 		v._poly([-26,2,-14,0,-10,-4,-3,-5,2,-2,18,3,7,2,2,5,-11,4],Color("#fffef1",opacity),ink,1.0)
@@ -163,13 +181,13 @@ func _horizon(v,night,low):
 	var rate=.031
 	var d=v.travel*rate
 	if v.rise*rate<710:
-		for i in range(floori((d-703)/706),floori((d+1390)/706)+1):
+		for i in range(floori((d-856)/706),floori((d+1464)/706)+1):
 			var k=i*23+792
 			var x=i*706-d-107+260*v._rand(k)
 			var w=465+210*v._rand(k+1)
 			var h=179+126*v._rand(k+4)
 			var y=446-h+v.rise*rate+v._rand(k+2)*36
-			if x+w>0 and x<1280 and y<800:
+			if x+w> -72 and x<1352 and y<800:
 				v._blit("tower" if i%2==0 else "bank",x,y,w,h,Color(tower_tint,.74-.26*night))
 	var clarity=(.84+.13*smoothstep(0,2300,v.rise))*(1.0-.88*v.sea)
 	var color=Color.WHITE.lerp(Color("#ffad8b"),v.desert*.91).lerp(Color("#5472ad"),night)
@@ -179,10 +197,10 @@ func _horizon(v,night,low):
 		if y>800:continue
 		var width=1250+395*j
 		var dist=v.travel*speed+671*j
-		var first=floori(dist/width)
+		var first=floori((dist-72)/width)
 		var x=width*first-dist
 		var alpha=clarity*(.62+.19*j)
-		while x<1280:
+		while x<1352:
 			v._blit("alps" if j==0 else "spurs",x,y,width,277,Color(color,alpha))
 			x+=width
 		if y+277<800:
@@ -200,13 +218,13 @@ func _horizon(v,night,low):
 		if baseline>897:continue
 		var pts=PackedVector2Array()
 		var tint=low.lerp(ridge,.56+.26*j).lerp(Color("#355882"),night*.85)
-		for x in range(-12,1308,12):
+		for x in range(-84,1380,12):
 			var q=(x+v.travel*speed)/(147.0-21*j)+j*8
 			var valley=.71*sin(q)+.32*sin(q*2.7+1.9)+.12*sin(q*5.2)
 			var edge=baseline+relief*(28+6*j)*valley
 			pts.append(Vector2(x,edge))
-		pts.append(Vector2(1296,985))
-		pts.append(Vector2(-12,985))
+		pts.append(Vector2(1368,985))
+		pts.append(Vector2(-84,985))
 		v.draw_colored_polygon(pts,Color(tint,.64+.16*j))
 
 
@@ -222,12 +240,12 @@ func _deck(v,altitude,night):
 	for j in 3:
 		var rate=[.018,.046,.091][j]
 		var width=[780,1020,1350][j]
-		var x=fposmod(294*j-v.travel*rate,width)-width
+		var x=fposmod(294*j-v.travel*rate+72,width)-width-72
 		var height=(165+62*j)*(1.0-high*.58)
 		var y=base+(69+high*10)*j-.37*height
 		if y>800:continue
 		var tint=distant.lerp(close,.5*j)
-		while x<1280:
+		while x<1352:
 			v._blit("cloudbank",x,y,width,height,Color(tint,a))
 			x+=width
 		if y+height<800:
@@ -243,9 +261,9 @@ func _flyby(v,key,span,rate,phase,level,drift,angle,scale,opacity):
 	if opacity<.002:return
 	var size=v.art[key].get_size()/1.6*scale
 	var edge=size.length()*.54
-	var x=fposmod(phase-v.travel*rate+v.clock*drift,span)-edge
+	var x=fposmod(phase-v.travel*rate+v.clock*drift+72,span)-edge-72
 	var y=315+(v.rise-_lift(v,level))*rate+10*sin(.65*v.clock)
-	if x>1280+edge or y< -edge or y>800+edge:return
+	if x>1352+edge or y< -edge or y>800+edge:return
 	v._move_canvas(x,y,angle)
 	v._blit(key,-.5*size.x,-.5*size.y,size.x,size.y,Color(1,1,1,opacity))
 	v._reset()
@@ -294,7 +312,7 @@ func _cloud_layer(v,band,flow,space_x,space_y,start,sizes,alpha,seed_id,wisp=fal
 		var spacing=space_x*rate/mean
 		var margin=(153 if wisp else 171)*size*1.05+2
 		var ox=v.travel*rate-spacing*v._rand(row+seed_id)
-		for col in range(ceili((ox-margin)/spacing-.35),floori((1280+ox+margin)/spacing)+1):
+		for col in range(ceili((ox-72-margin)/spacing-.35),floori((1352+ox+margin)/spacing)+1):
 			var k=seed_id+row*7907+col*13
 			var x=(col+.35*v._rand(k+5))*spacing-ox
 			var jitter=(v._rand(k+1)-.5)*space_y*(.48 if wisp else .34)
@@ -304,7 +322,7 @@ func _cloud_layer(v,band,flow,space_x,space_y,start,sizes,alpha,seed_id,wisp=fal
 			var scale=size*(.95+.10*v._rand(k+3))
 			var width=(306 if wisp else 342)*scale
 			var height=(41 if wisp else 156)*scale*(.68+.37*v._rand(k+6))
-			if x< -width*.5 or x>1280+width*.5 or y< -height*.5 or y>800+height*.5:continue
+			if x< -72-width*.5 or x>1352+width*.5 or y< -height*.5 or y>800+height*.5:continue
 			var a=alpha*(1.0-smoothstep(band.z,band.w,level))*(.73+.27*v._rand(k+4))
 			if band.y>0:a*=smoothstep(band.x,band.y,level)
 			if a<.002:continue
@@ -320,7 +338,7 @@ func _stars(v,a):
 	for i in range(48,dots.size()):
 		var p=dots[i]
 		var depth=.0015+.014*p.z*p.z
-		var x=fposmod(p.x*1344-v.travel*depth,1344)-32
+		var x=fposmod(p.x*1488-v.travel*depth,1488)-104
 		var y=fposmod(p.y*860+v.rise*depth,860)-30
 		var intensity=(.43+.46*p.z+.089*sin(v.clock*1.7+i))*a
 		if p.z>.935:
@@ -344,10 +362,10 @@ func _earth(v,h):
 	# The bottom edge extends below the viewport, including the sides.
 	var surface=PackedVector2Array()
 	var colors=PackedColorArray()
-	for x in range(-10,1300,15):
+	for x in range(-85,1375,15):
 		surface.append(Vector2(x,center.y-sqrt(radius*radius-pow(x-640,2))))
 		colors.append(Color(Color("#42d3f6"),opacity))
-	for x in [1300,-10]:
+	for x in [1360,-85]:
 		surface.append(Vector2(x,950))
 		colors.append(Color(sea,opacity))
 	v.draw_polygon(surface,colors)
@@ -361,20 +379,16 @@ func _earth(v,h):
 func _halo(v,center,radius,opacity):
 	var vertices=PackedVector2Array()
 	var colors=PackedColorArray()
-	var indices=PackedInt32Array()
 	var heights=[-40,-15,0,9,38,77,137]
 	var intensity=[0,.36,.95,.53,.27,.12,0]
 	var n=heights.size()
-	var spread=asin(minf(.95,668.0/(radius-40)))
+	var spread=asin(minf(.95,738.0/(radius-40)))
 	for i in 49:
 		var normal=Vector2.from_angle(lerpf(-spread,spread,i/48.0)-PI*.5)
 		for j in n:
 			vertices.append(center+normal*(radius+heights[j]))
 			colors.append(Color(ICE.lerp(Color("#318dee"),smoothstep(0,70,heights[j])),opacity*intensity[j]))
-			if i>0 and j>0:
-				var k=i*n+j
-				indices.append_array(PackedInt32Array([k-n-1,k-n,k-1,k-1,k-n,k]))
-	RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),indices,vertices,colors)
+	RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),glow_faces,vertices,colors)
 
 func _belt(v,center,radius,key,offset,a,scale):
 	# A pair of adjacent texture tiles; angles are continuous at the seam.
@@ -384,19 +398,12 @@ func _belt(v,center,radius,key,offset,a,scale):
 	while x<1050:
 		if x+span> -1050:
 			var vertices=PackedVector2Array()
-			var uv=PackedVector2Array()
-			var indices=PackedInt32Array()
 			for i in 57:
 				var u=i/56.0
 				var normal=Vector2.from_angle((x+span*u)/radius-PI*.5)
 				vertices.append(center+normal*(radius-2))
 				vertices.append(center+normal*(radius-deep))
-				uv.append(Vector2(u,0))
-				uv.append(Vector2(u,1))
-				if i>0:
-					var j=i*2
-					indices.append_array(PackedInt32Array([j-2,j-1,j,j,j-1,j+1]))
-			RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),indices,vertices,PackedColorArray([Color(1,1,1,a)]),uv,PackedInt32Array(),PackedFloat32Array(),v.art[key].get_rid())
+			RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),belt_faces,vertices,PackedColorArray([Color(1,1,1,a)]),belt_uv,PackedInt32Array(),PackedFloat32Array(),v.art[key].get_rid())
 		x+=span
 
 func _orbit(v,h):

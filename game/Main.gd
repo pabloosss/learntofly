@@ -44,7 +44,30 @@ func initial():
 		"owned":["plank","napkin","none_boost","none_load"],"voyages":0,"motion":true,"audio":true,
 		"skip":false,"assist":true,"started":false,"finished":false,"epilogue":false}
 
+# Na ekranach 144 Hz i szybszych klatki prezentuje synchronizacja pionowa.
+# Na wolniejszych nie blokujemy pętli gry na 60 Hz. W Web zegarem jest przeglądarka.
+func _display_rate():
+	if OS.has_feature("web") or DisplayServer.get_name()=="headless":return
+	var hz=DisplayServer.screen_get_refresh_rate(get_window().current_screen)
+	var sync=hz>=143.5
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if sync else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps=0 if sync else 144
+
+func _fullscreen():
+	if OS.has_feature("web"):return
+	var window=get_window()
+	if window.mode==Window.MODE_FULLSCREEN:
+		var usable=DisplayServer.screen_get_usable_rect(window.current_screen)
+		var unit=mini(100,floori(.90*minf(usable.size.x/16.0,usable.size.y/9.0)))
+		window.mode=Window.MODE_WINDOWED
+		window.size=Vector2i(16,9)*maxi(1,unit)
+		window.position=usable.position+(usable.size-window.size)/2
+	else:
+		window.mode=Window.MODE_FULLSCREEN
+	_display_rate()
+
 func _ready():
+	_display_rate()
 	team.name="Team"
 	get_tree().root.add_child.call_deferred(team)
 	saving=not ("--test-profile" in OS.get_cmdline_user_args())
@@ -585,6 +608,9 @@ func _land(show_arrival=false):
 
 func _unhandled_key_input(ev):
 	if not ev is InputEventKey or not ev.pressed or ev.echo:return
+	if ev.keycode==KEY_F11:
+		_fullscreen()
+		return
 	if page=="saves":
 		match ev.keycode:
 			KEY_ESCAPE:
@@ -619,7 +645,3 @@ func _unhandled_key_input(ev):
 					if not is_instance_valid(pause_layer) and ev.keycode==KEY_SPACE and sim.f.ramp>=1:queued_press=true
 		KEY_E:
 			if page=="flight" and not is_instance_valid(pause_layer):queued_kick=true
-		KEY_F11:
-			if not OS.has_feature("web"):
-				var window=get_window()
-				window.mode=Window.MODE_WINDOWED if window.mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN

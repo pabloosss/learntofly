@@ -8,6 +8,10 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 18 • Full HD i 144 Hz
+
+Gra na Windowsie uruchamia się na pełnym ekranie. **F11** przełącza między oknem a pełnym ekranem. W rozdzielczości **1920 × 1080** po bokach widać więcej trasy. Fizyka wykonuje 144 kroki na sekundę. Liczba wyświetlanych klatek zależy od komputera i ustawień monitora, a w wersji HTML także od przeglądarki.
+
 ## Wersja 14 • zderzenia, przylot do oazy i długa wyprawa
 
 **Uderzenie w bossa.** Za słaby cios odrzuca kurczaka do tyłu. Pod napisem „BĘC!” zobaczysz, ile siły zabrakło. Przy mocnym uderzeniu przeciwnik rozpada się na kawałki, a kurczak leci dalej. Wysokość trafienia jest liczona dokładnie w miejscu przecięcia celu, także przy nurkowaniu i powrocie z drugiej strony.

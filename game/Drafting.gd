@@ -21,10 +21,10 @@ static func polygon(c,points,fill,edge=Color.TRANSPARENT,width=1.6):
 static func plank(c,rng,row):
 	var top=row*151-22
 	var tone=Color(["#b66536","#ac6035","#b97241","#b2683a","#b46e3e","#ab6036"][row])
-	quad(c,Rect2(0,top,1280,149),tone.lightened(.08),tone.darkened(.17))
-	c.draw_rect(Rect2(0,top-3,1280,5),Color("#482925"))
-	c.draw_rect(Rect2(0,top+2,1280,3),Color("#ffcc7e88"))
-	c.draw_rect(Rect2(0,top+145,1280,3),Color("#48292569"))
+	quad(c,Rect2(-72,top,1424,149),tone.lightened(.08),tone.darkened(.17))
+	c.draw_rect(Rect2(-72,top-3,1424,5),Color("#482925"))
+	c.draw_rect(Rect2(-72,top+2,1424,3),Color("#ffcc7e88"))
+	c.draw_rect(Rect2(-72,top+145,1424,3),Color("#48292569"))
 	var knot=Vector2([418,1203,190,1159,68,682][row],top+55+30*sin(row*5.7))
 	for n in 24:
 		var y=top+6+rng.randf()*133
@@ -81,7 +81,7 @@ static func table(c,screen):
 	for row in 6:plank(c,rng,row)
 	# Patyna ciemnieje przy krawędzi. W środku zostaje ciepłe światło.
 	for i in 11:
-		c.draw_rect(Rect2(i*7,i*7,1280-14*i,800-14*i),Color("#40181409"),false,14)
+		c.draw_rect(Rect2(-72+i*7,i*7,1424-14*i,800-14*i),Color("#40181409"),false,14)
 	if screen in ["intro","ending","archive","ready","catalog","results"]:
 		c.draw_set_transform(Vector2(-35,470),-.24)
 		quad(c,Rect2(-80,-5,463,509),Color("#246382"),Color("#184560"))
