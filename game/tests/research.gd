@@ -4,6 +4,7 @@ extends SceneTree
 const Gear = preload("res://progression/PolarGear.gd")
 const Slots = preload("res://saves/SaveSlots.gd")
 const Acts = preload("res://progression/Acts.gd")
+const Cards = preload("res://ui/ResearchCards.gd")
 const Lab = preload("res://progression/Research.gd")
 const Equipment = preload("res://progression/Equipment.gd")
 var s := Slots.initial()
@@ -40,7 +41,7 @@ func _initialize():
 		check(not lab.act(self,args[0],args[1],args[2]).is_empty(), "Dostęp do zablokowanego węzła")
 	check(s == unchanged, "Odmowa zmieniła stan")
 	s.lab.pn.plank = 3
-	var first = lab.page(self,0,0).nodes[0]
+	var first = Cards.page(s,0,0).nodes[0]
 	check(first.cost == 5 and first.price == 18, "Pierwszy moduł")
 	check(lab.act(self,0,0,0).is_empty() and s.lab.free == 0 and s.lab.pn.plank == 0, "Własne PN przed wolnymi")
 	check(not lab.act(self,0,0,0).is_empty() and s.lab.fitted.is_empty(), "Zakup bez gotówki")
@@ -66,7 +67,7 @@ func visit(slot:int, index:int, seen:Dictionary):
 		return
 	seen[index] = true
 	count += 1
-	var d = lab.page(self,slot,index)
+	var d = Cards.page(s,slot,index)
 	var item = Gear.KIT[slot][index]
 	var before = s.cash
 	if not d.owned:
@@ -74,7 +75,7 @@ func visit(slot:int, index:int, seen:Dictionary):
 		check(lab.act(self,slot,index,-1).is_empty(), "Badanie modelu")
 	check(lab.act(self,slot,index,-1).is_empty(), "Montaż modelu")
 	check(s.cash == before - (0 if d.owned else item.price) and s.gear[slot] == index, "Koszt modelu")
-	d = lab.page(self,slot,index)
+	d = Cards.page(s,slot,index)
 	for line in d.branches:
 		for n in line:
 			var key = Gear.module_key(item.id,n)

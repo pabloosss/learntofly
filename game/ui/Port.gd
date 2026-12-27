@@ -5,6 +5,7 @@ extends RefCounted
 const UI=preload("res://ui/FarmUI.gd")
 const World=preload("res://world/World.gd")
 const Enemies=preload("res://enemies/Enemies.gd")
+const Cards = preload("res://ui/ResearchCards.gd")
 const Names=preload("res://ui/ResearchStyle.gd")
 const INK=Color("#112636")
 const SEA=Color("#145269")
@@ -70,7 +71,7 @@ static func assembly(root,u):
 	for i in 4:
 		var index=u.s.gear[i]
 		var gear=u.gear(i)
-		var data=u.research.page(u,i,index)
+		var data=Cards.page(u.s,i,index)
 		var y=166+107*i
 		var b=UI.button(u,root,Rect2(25,y,233,99),u.workshop._open_catalog.bind(u,i),"",28,PAPER)
 		b.name="Part%d"%i
@@ -85,6 +86,7 @@ static func assembly(root,u):
 		root._hint(b,"Zmień   •   "+u.workshop._name(u,gear)+"   •   "+gear.info)
 		var lab=UI.button(u,root,Rect2(260,y,90,99),u.open_research.bind(i,index),"",29,SEA)
 		lab.name="Lab%d"%i
+		_mark_research(root,u,i,data)
 		var mounted=data.nodes.filter(func(n):return n.state=="owned").size()
 		UI.label(u,lab,"%d/9"%mounted,Rect2(5,5,80,52),35,PAPER,"marker")
 		UI.label(u,lab,"%s PN"%u.num(data.pn),Rect2(7,51,76,38),22,ICE)
@@ -101,21 +103,22 @@ static func assembly(root,u):
 	UI.label(u,tree,"Drzewko badań",Rect2(73,1,246,43),32,INK,"marker")
 	UI.label(u,tree,"Wolne PN    "+u.num(u.s.lab.free),Rect2(73,39,246,32),23,DEEP)
 	root._hint(tree,"Pokaż wszystkie konstrukcje i wymagane badania")
-	update_research(root,u)
 	_route(root,u)
 
 static func update_research(root,u):
 	for i in 4:
-		var b:Button=root.get_node("Lab%d"%i)
-		var d=u.research.page(u,i,u.s.gear[i])
-		var plan=d.nodes.any(func(n):return n.state=="research" and n.cost<=d.free+d.pn)
-		var buy=d.nodes.any(func(n):return n.state=="buy" and n.price<=u.s.cash)
-		var border=MINT if plan or buy else UI.INK
-		b.add_theme_stylebox_override("normal",UI.plate(SEA,13,4,3,border))
-		var help_text="Możesz kupić moduł" if buy else "Stać Cię na badanie" if plan else "Sprawdź wymagania"
-		var hint=help_text+"   •   "+u.gear(i).name
-		if root._hints.has(b):root._hints[b]=hint
-		else:root._hint(b,hint)
+		_mark_research(root,u,i,Cards.page(u.s,i,u.s.gear[i]))
+
+static func _mark_research(root,u,i:int,d:Dictionary):
+	var b:Button=root.get_node("Lab%d"%i)
+	var plan=d.nodes.any(func(n):return n.state=="research" and n.cost<=d.free+d.pn)
+	var buy=d.nodes.any(func(n):return n.state=="buy" and n.price<=u.s.cash)
+	var border=MINT if plan or buy else UI.INK
+	b.add_theme_stylebox_override("normal",UI.plate(SEA,13,4,3,border))
+	var help_text="Możesz kupić moduł" if buy else "Stać Cię na badanie" if plan else "Sprawdź wymagania"
+	var hint=help_text+"   •   "+u.gear(i).name
+	if root._hints.has(b):root._hints[b]=hint
+	else:root._hint(b,hint)
 
 static func _route(root,u):
 	u.meta.refresh_day(u.s)

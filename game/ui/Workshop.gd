@@ -313,8 +313,8 @@ func _catalog_item(u, book, slot: int, index: int, y: int, height: int) -> Butto
 	var action=u.go.bind("bonus",9) if locked else u.equip.bind(slot,index)
 	if u.s.act==2 and not locked and not u.Polar.available(u.s,item):
 		action=u.open_research.bind(slot,index)
-		var data = u.research.page(u,slot,index)
-		status="Zbadaj  •  %d PN"%data.part.cost if data.part.state=="research" else "Zobacz wymagania  ›"
+		var offer = u.research.offer(u.s,slot,index)
+		status="Zbadaj  •  %d PN"%offer.cost if offer.state=="research" else "Zobacz wymagania  ›"
 		color=BLUE
 	var b = u.btn(book, "", Rect2(529, y, 476, height), action)
 	if worn:

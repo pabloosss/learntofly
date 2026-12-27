@@ -1,6 +1,7 @@
 extends Control
 
 ## Wspólny blat kreślarski w przystani. Jednostki odpowiadają kadrowi 1600 × 900.
+const Cards = preload("res://ui/ResearchCards.gd")
 const UI = preload("res://ui/FarmUI.gd")
 const TAB = ["Pojazdy","Skrzydła","Dopalacze","Gadżety"]
 const ICON = ["car","glider","rocket","crate"]
@@ -108,7 +109,7 @@ func setup(game,category:int,overview:bool):
 	u=game
 	slot=category
 	parts=u.kit[slot]
-	for i in parts.size():data.append(u.research.page(u,slot,i))
+	for i in parts.size():data.append(Cards.page(u.s,slot,i))
 	var back=area(self,Rect2(18,16,215,67),u.go.bind("work") if overview else u.open_tree.bind(slot,u.study_index))
 	back.draw.connect(func():
 		var tint=GOLD if back.is_hovered() else PAPER
