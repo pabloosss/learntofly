@@ -8,7 +8,7 @@ Poziom postaci wynosi `1 + floor(√(EXP / 75))`. Pierwszy awans następuje przy
 
 - Punkty można dodać do zapasu paliwa, prędkości, siły nośnej, siły uderzenia albo zarobków z lotu. Rozdziela się je po jednym lub po pięć. „Rozdaj od nowa” bezpłatnie zwraca wszystkie przydzielone punkty.
 - Przy `p` punktach jedna cecha dostaje `0,24 × (√(1 + p / 20) − 1)` premii. Pierwszy punkt daje około 0,59%, dziesięć punktów daje 5,39%, a sto daje 34,79%.
-- Premie punktów, reliktów i ulepszeń założonych przedmiotów sumują się w obrębie cechy. Kolumna „Łącznie” uwzględnia też bazę i moduły. Sklep za PB jest rozliczany osobno.
+- Premie punktów, reliktów i ulepszeń założonych przedmiotów sumują się w obrębie cechy. Kolumna „Łącznie” uwzględnia też bazę i moduły. Zakupy ze sklepu za PB działają tylko w Akcie I. Po powrocie na farmę znów obowiązują, również w starszych zapisach.
 - Prędkość wpływa na wyjazd z rampy i limit skrzydeł. Siła nośna wpływa na czas szybowania. Premia zarobków obejmuje cztery składniki wyniku lotu. Wypłaty za trafienia i zadania mają stałą wartość.
 - W lokalnym pojedynku moduł zwraca podstawowe mnożniki i biały kolor. Nie przyznaje skrzynek, serc ani postępu zadań.
 
@@ -68,12 +68,25 @@ Przy pierwszym wczytaniu dawnego Aktu II wspólny warsztat trafia na farmę. Rek
 
 Wybierz **Badania**, żeby otworzyć [drzewko konstrukcji](game/ui/ResearchTree.gd). Każda kolumna odpowiada jednemu tierowi. Strzałki prowadzą od wymaganego modelu do jego następców. Po kliknięciu modelu otworzy się [widok modułów](game/ui/ResearchPage.gd). Kliknij część, by porównać premie tej konstrukcji przed montażem i po nim. Tabela pomija premie z bazy i innych części zestawu. Kliknij kartę konstrukcji po lewej, żeby wrócić do jej aktualnych parametrów, zbadać model, kupić go lub założyć.
 
-Pierwszy lot wykonasz na desce surfingowej z liściem palmowym. Syfon kokosowy i sieć muszelek znajdziesz w dwóch pozostałych kategoriach. Startowe mocowanie napędu i pusty hak również zdobywają PN. Cena konstrukcji w przystani wynosi 130% ceny na farmie po zaokrągleniu do 5 $. Rozbieg, rampa i bak kosztują o 40% więcej. Dystans daje 0,32 $ za metr oraz dodatkowe 0,06 $ za każdy metr powyżej kilometra, przed premiami i zaokrągleniem.
+Pierwszy lot wykonasz na desce surfingowej z liściem palmowym. Syfon kokosowy i sieć muszelek znajdziesz w dwóch pozostałych kategoriach. Startowe mocowanie napędu i pusty hak również zdobywają PN. Jeśli model jest dostępny w obu aktach, w przystani kosztuje 130% ceny z farmy po zaokrągleniu do 5 $. Rozbieg, rampa i bak kosztują o 40% więcej. Dystans daje 0,32 $ za metr oraz dodatkowe 0,06 $ za każdy metr powyżej kilometra, przed premiami i zaokrągleniem.
 
 1. Każda z czterech używanych konstrukcji osobno zdobywa punkty nauki. Liczba PN przed premią laboratorium to 6 plus 0,7 razy pierwiastek z dystansu w metrach. Pokonanie morsa dodaje 12 PN. Do wspólnej puli trafia dodatkowo około 18% wyniku jednej konstrukcji, co najmniej 1 PN.
-2. Dwa górne badania otwierają drogę do kolejnej konstrukcji. Wybierz jej kartę po prawej. Nowy projekt zużywa PN poprzednika. Jeśli punktów zabraknie, gra uzupełni różnicę z wolnych PN. Przed potwierdzeniem zobaczysz koszt.
-3. Zbadany moduł kupujesz za pieniądze. Od tej chwili działa na tej konstrukcji również po zmianie sprzętu i powrocie do niej. Samo badanie wystarczy do przejścia dalej. Dwa dolne moduły są opcjonalne.
-4. Przykładowo po latawcu możesz rozwijać wirniki od Wiatraczka albo szybowce przez Parasol ogrodowy. Katalog Omega nadal wymaga odblokowania w sklepie bonusowym.
+2. Każdy model ma trzy gałęzie po trzy moduły. Wybierz następcę i sprawdź, która gałąź do niego prowadzi. Zbadaj jej moduły od lewej do prawej. Pozostałe ścieżki pozostają dostępne. Wcześniejsze badania i zamontowane części zachowują ważność.
+3. Zbadany moduł możesz kupić za pieniądze, żeby uzyskać jego premię na tej konstrukcji. Do dalszych badań wystarczy sam projekt.
+4. Wybierz kartę następcy po prawej. Nowy projekt zużywa PN poprzednika. Jeśli punktów zabraknie, gra uzupełni różnicę z wolnych PN. Przed potwierdzeniem zobaczysz koszt. Sprzęt Omega podlega tym samym zasadom co inne modele.
+
+### Nowe gadżety w Akcie II
+
+| Zakładka | Gadżet | Działanie przed montażem modułów |
+|---|---|---|
+| Lot | Stateczniki | Opór −18% |
+| Lot | Balon termiczny | Nośność +30%, prędkość −8% |
+| Napęd | Wtrysk nitro | Ciąg dopalacza +28%, paliwo −12% |
+| Napęd | Bak kriogeniczny | Paliwo +55%, opór +6% |
+| Balast | Taran lodowy | Siła każdego uderzenia ×2,25, lot −12% |
+| Jednorazowe | Harpun | +260 siły przy pierwszym trafieniu w locie, lot −6% |
+
+Przycisk **Zdejmij** przywraca pusty zaczep. Jednorazowy ładunek wraca przed kolejnym lotem.
 
 ### Wspólna baza i prestiż
 

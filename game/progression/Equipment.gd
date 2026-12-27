@@ -15,7 +15,9 @@ static func next_price(state: Dictionary, index: int) -> int:
 	var cost: int = Catalog.COSTS[index][level]
 	return roundi(cost * 1.4) if state.get("act",1)==2 else cost
 
-static func locked(item: Dictionary, omega: bool) -> bool:
+static func locked(item: Dictionary, omega: bool, act: int=1) -> bool:
+	# W przystani nawet Omega wymaga wyłącznie badań i zakupu.
+	if act==2:return false
 	return not omega and item.id.begins_with("omega_")
 
 static func upgrade(state: Dictionary, index: int) -> Purchase:
@@ -32,7 +34,7 @@ static func equip(state: Dictionary, slot: int, index: int, omega: bool) -> Purc
 	var items = Polar.KIT if state.get("act",1)==2 else Catalog.KIT
 	var item = items[slot][index]
 	if not Polar.available(state,item):return Purchase.NEED_RESEARCH
-	if locked(item, omega):
+	if locked(item, omega, state.get("act",1)):
 		return Purchase.LOCKED
 	var owned = item.id in state.owned
 	if not owned:
@@ -45,11 +47,25 @@ static func equip(state: Dictionary, slot: int, index: int, omega: bool) -> Purc
 
 # Indeks w zapisie i atlasie jest stały. Nowe pojazdy trafiają pomiędzy
 # starsze modele wyłącznie w książce i na liście zakupów za budżet.
-static func part_order(slot: int) -> Array:
-	var parts: Array = Catalog.KIT[slot]
+const GROUPS=["Lot","Napęd","Balast","Jednorazowe"]
+
+static func category(part:Dictionary)->int:
+	if part.flat>0:return 3
+	if part.mass>1.:return 2
+	if part.id in ["can","nitro","dewar"]:return 1
+	return 0
+
+static func part_order(slot: int, items:Array=[]) -> Array:
+	var parts: Array = Catalog.KIT[slot] if items.is_empty() else items
 	var order = range(parts.size())
 	if slot == 0:
 		order.sort_custom(func(a, b): return parts[a].price < parts[b].price)
+	if slot==3:
+		order.sort_custom(func(a,b):
+			var ga=category(parts[a])
+			var gb=category(parts[b])
+			return ga<gb if ga!=gb else parts[a].price<parts[b].price
+		)
 	return order
 
 # Plus i minus w konstruktorze przechodzą po cenach. Zwracamy indeks zapisu.

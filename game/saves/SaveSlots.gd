@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Polar = preload("res://progression/PolarGear.gd")
 const Catalog = preload("res://progression/Catalog.gd")
 const Enemies = preload("res://enemies/Enemies.gd")
 
@@ -19,14 +20,15 @@ static func initial() -> Dictionary:
 		"owned":["plank","napkin","none_boost","none_load"],"voyages":0,"motion":true,"audio":true,
 		"skip":false,"assist":true,"started":false,"finished":false,"epilogue":false}
 
-static func _valid_kit(data: Dictionary) -> bool:
+static func _valid_kit(data: Dictionary, polar:bool=false) -> bool:
+	var kit = Polar.KIT if polar else Catalog.KIT
 	if not data.get("gear") is Array or not data.get("levels") is Array:
 		return false
 	if data.gear.size() != Catalog.KIT.size() or data.levels.size() != Catalog.COSTS.size():
 		return false
 	for i in data.gear.size():
 		var item = data.gear[i]
-		if not item is int or item < 0 or item >= Catalog.KIT[i].size():
+		if not item is int or item < 0 or item >= kit[i].size():
 			return false
 	for i in data.levels.size():
 		var level = data.levels[i]
@@ -63,7 +65,7 @@ static func _valid_camps(data: Dictionary) -> bool:
 	# Zapis v1 sprzed dwóch warsztatów przechodzi migrację dopiero po odczycie.
 	if not data.has("other_camp"):return not data.has("lab")
 	var camp = data.other_camp
-	if not camp is Dictionary or not _valid_kit(camp):return false
+	if not camp is Dictionary or not _valid_kit(camp,data.act==1):return false
 	if not data.get("oasis_done") is bool or (data.act==2 and not data.oasis_done):return false
 	if not camp.get("day") is int or camp.day<1 or not camp.get("cash") is int or camp.cash<0:return false
 	if not camp.get("owned") is Array or not _number(camp.get("ramp_angle")):return false
@@ -116,7 +118,7 @@ static func valid(data) -> bool:
 			if not row is Dictionary or not _number(row.get("distance")) or not row.get("gear") is Array:return false
 			for part in row.gear:
 				if not part is String:return false
-	if not _valid_kit(data) or not _valid_modes(data) or not _valid_camps(data):
+	if not _valid_kit(data,data.act==2) or not _valid_modes(data) or not _valid_camps(data):
 		return false
 	if not _numbers(data.get("best")) or data.best.size() != 4:
 		return false

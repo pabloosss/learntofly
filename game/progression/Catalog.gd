@@ -74,18 +74,18 @@ const KIT = [
 	{"id": "omega_engine", "name": "Omega • Plazma", "art": "jet", "price": 26300, "info": "Dozuj  ·  +52/s przez 18 s", "desc": "Używaj krótkimi seriami. Zapas ciągu wystarczy na lot ku gwiazdom.", "type": "dozowany", "mode": 1, "thrust": 52, "capacity": 18}
 ],
 [
-	{"id": "none_load", "name": "Pusty hak", "art": "none", "price": 0, "info": "Siła ×1  ·  lot −0%", "desc": "Nic nie ciąży. Łatwiej pobić rekord odległości.", "type": "gadżet", "mass": 1, "loss": 0, "flat": 0},
-	{"id": "cornbag", "name": "Worek kukurydzy", "art": "tank", "price": 40, "info": "Siła ×1.15  ·  lot −3%", "desc": "Lekki balast na pierwsze spotkanie ze słomą.", "type": "ładunek", "mass": 1.15, "loss": 3, "flat": 0},
-	{"id": "parasol", "name": "Parasolka", "art": "umbrella", "price": 95, "info": "+15% czasu szybowania", "desc": "Rozkłada się w powietrzu. Przydaje się przy biciu rekordów.", "type": "gadżet", "mass": 1, "loss": 0, "flat": 0},
-	{"id": "potato", "name": "Worek ziemniaków", "art": "tank", "price": 175, "info": "Siła ×1.3  ·  lot −6%", "desc": "Dwadzieścia kilo argumentów.", "type": "ładunek", "mass": 1.3, "loss": 6, "flat": 0},
-	{"id": "spring", "name": "Sprężyna z łóżka", "art": "spring", "price": 330, "info": "Jedno odbicie od ziemi", "desc": "Po przyziemieniu masz drugą szansę na lot.", "type": "gadżet", "mass": 1, "loss": 0, "flat": 0},
-	{"id": "brick", "name": "Paleta cegieł", "art": "tank", "price": 630, "info": "Siła ×1.5  ·  lot −10%", "desc": "Cegły z komina. Bociany już z niego nie korzystają.", "type": "ładunek", "mass": 1.5, "loss": 10, "flat": 0},
-	{"id": "can", "name": "Dodatkowy zbiornik", "art": "tank", "price": 1100, "info": "+35% paliwa", "desc": "Większy bak albo więcej impulsów.", "type": "gadżet", "mass": 1, "loss": 0, "flat": 0},
-	{"id": "pow", "name": "Petarda", "art": "rocket", "price": 1800, "info": "+75 siły na jedno trafienie", "desc": "Po wybuchu lecisz dalej z pustym hakiem.", "type": "gadżet", "mass": 1, "loss": 2, "flat": 75},
-	{"id": "anvil", "name": "Kowadło", "art": "tank", "price": 3200, "info": "Siła ×1.75  ·  lot −15%", "desc": "Solidny wybór na spotkanie z Krakenem.", "type": "ładunek", "mass": 1.75, "loss": 15, "flat": 0},
+	{"id": "none_load", "name": "Pusty hak", "art": "none", "price": 0, "info": "Bez obciążenia", "desc": "Zdejmij gadżet. Wolny hak nie dodaje premii ani nie skraca lotu.", "type": "gadżet", "mass": 1, "loss": 0, "flat": 0},
+	{"id": "cornbag", "name": "Worek kukurydzy", "art": "tank", "price": 40, "info": "Siła ×1,15  ·  lot −3%", "desc": "Lekki balast na pierwsze spotkanie ze słomą.", "type": "ładunek", "mass": 1.15, "loss": 3, "flat": 0},
+	{"id": "parasol", "name": "Parasolka", "art": "umbrella", "price": 95, "info": "+15% czasu szybowania", "desc": "Otwiera się przy opadaniu. Wydłuża szybowanie bez dodatkowego paliwa.", "type": "gadżet", "mass": 1, "loss": 0, "flat": 0},
+	{"id": "potato", "name": "Worek ziemniaków", "art": "tank", "price": 175, "info": "Siła ×1,3  ·  lot −6%", "desc": "Na kilka celów z rzędu. Balast działa przez cały lot.", "type": "ładunek", "mass": 1.3, "loss": 6, "flat": 0},
+	{"id": "spring", "name": "Sprężyna z łóżka", "art": "spring", "price": 330, "info": "Jedno dodatkowe odbicie", "desc": "Odbija od ziemi albo wody. Przydaje się po zbyt wczesnym nurkowaniu.", "type": "gadżet", "mass": 1, "loss": 0, "flat": 0},
+	{"id": "brick", "name": "Paleta cegieł", "art": "tank", "price": 630, "info": "Siła ×1,5  ·  lot −10%", "desc": "Cegły z komina. Bociany już z niego nie korzystają.", "type": "ładunek", "mass": 1.5, "loss": 10, "flat": 0},
+	{"id": "can", "name": "Dodatkowy zbiornik", "art": "tank", "price": 1100, "info": "+35% paliwa", "desc": "Więcej paliwa lub impulsów. Wymaga dopalacza. Nie zasila wirnika.", "type": "gadżet", "mass": 1, "loss": 0, "flat": 0},
+	{"id": "pow", "name": "Petarda", "art": "rocket", "price": 1800, "info": "+75 siły na jedno trafienie", "desc": "Zużywa się przy trafieniu. Odnawia się po locie. Skraca lot o 2%.", "type": "gadżet", "mass": 1, "loss": 2, "flat": 75},
+	{"id": "anvil", "name": "Kowadło", "art": "tank", "price": 3200, "info": "Siła ×1,75  ·  lot −15%", "desc": "Solidny wybór na spotkanie z Krakenem.", "type": "ładunek", "mass": 1.75, "loss": 15, "flat": 0},
 	{"id": "diesel", "name": "Silnik traktora", "art": "tank", "price": 6900, "info": "Siła ×2  ·  lot −20%", "desc": "Sam silnik. Traktor za bardzo ciążył.", "type": "ładunek", "mass": 2, "loss": 20, "flat": 0},
-	{"id": "bomb", "name": "Beczka prochu", "art": "rocket", "price": 10800, "info": "+165 siły na jedno trafienie", "desc": "Zapas prochu wystarczy na jednego przeciwnika.", "type": "gadżet", "mass": 1, "loss": 4, "flat": 165},
-	{"id": "meteor", "name": "Fragment meteorytu", "art": "tank", "price": 16500, "info": "Siła ×2.5  ·  lot −30%", "desc": "Cała siła spadającej gwiazdy. W zestawie kratery.", "type": "ładunek", "mass": 2.5, "loss": 30, "flat": 0},
+	{"id": "bomb", "name": "Beczka prochu", "art": "rocket", "price": 10800, "info": "+165 siły na jedno trafienie", "desc": "Jedno mocne trafienie na lot. Ciężar skraca szybowanie o 4%.", "type": "gadżet", "mass": 1, "loss": 4, "flat": 165},
+	{"id": "meteor", "name": "Fragment meteorytu", "art": "tank", "price": 16500, "info": "Siła ×2,5  ·  lot −30%", "desc": "Cała siła spadającej gwiazdy. W zestawie kratery.", "type": "ładunek", "mass": 2.5, "loss": 30, "flat": 0},
 	{"id": "omega_load", "name": "Omega • Kometa", "art": "tank", "price": 22200, "info": "Siła ×3  ·  lot −20%", "desc": "Kawałek komety. Starczy na kilka przeszkód po drodze.", "type": "ładunek", "mass": 3, "loss": 20, "flat": 0}
 ]
 ]

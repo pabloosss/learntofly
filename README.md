@@ -8,6 +8,14 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 33 • Trzy ścieżki badań
+
+**Akt I.** Tylko na farmie możesz otworzyć sklep bonusowy i korzystać z zakupów za PB. Po powrocie z przystani odzyskujesz ich działanie. Saldo PB i zakupy zostają w profilu.
+
+**Akt II.** W przystani otwórz **Badania** lub kliknij czerwony katalog, żeby przejść prosto do gadżetów. Każdy model ma **9 modułów w trzech gałęziach**. Na przykład w zaczepie ładunku Grot prowadzi do Sieci muszelek, Statecznik do Parasolki, a Akumulator do Dodatkowego zbiornika. Możesz rozwijać wszystkie trzy ścieżki. Sprzęt Omega zdobędziesz przez badania i zakup za gotówkę.
+
+**Gadżety.** W obu aktach znajdziesz zakładki **Lot**, **Napęd**, **Balast** i **Jednorazowe**. W każdej z nich ceny rosną od najniższej. W Akcie II do wyboru dochodzą stateczniki, balon termiczny, wtrysk nitro, bak kriogeniczny, harpun i taran lodowy. [Porównaj ich działanie](META.md#nowe-gadżety-w-akcie-ii).
+
 ## Wersja 32 • Kogut pamięta ostatni lot
 
 W **Warsztacie** złap koguta lewym przyciskiem myszy za tułów lub grzebień, unieś go i puść. Spróbuj dotknąć oka, dzioba, skrzydła, stopy albo ogona. Zatrzymaj kursor przy dziobie, a potem daj mu chwilę spokoju. Muszka ma niezły refleks.
@@ -42,13 +50,13 @@ W **Sklepie** wybierz skrzynkę, obejrzyj zawartość i szanse, a następnie pot
 
 W Akcie II otwórz **Przystań → Badania**. Wybierz pojazdy, skrzydła, dopalacze lub gadżety. Najedź na model, żeby podświetlić ścieżkę od pierwszego tieru i zobaczyć wymagania. Wybierz **Powiększ +**, aby przewijać tiery kółkiem myszy albo strzałkami w lewo i w prawo.
 
-Kliknij model, żeby zobaczyć jego **cztery moduły**. Strzałki pokazują, które dwa badania otwierają kolejne konstrukcje. Dolna para jest opcjonalna. Po kliknięciu modułu porównaj premie w kolumnach **Teraz** i **Po montażu**. Sam podgląd nic nie kosztuje. Przycisk **Drzewko** lub **Esc** wraca do pełnego widoku.
+Kliknij model, żeby zobaczyć moduły. Strzałki pokazują, która ścieżka prowadzi do danej konstrukcji. Po kliknięciu modułu porównaj premie w kolumnach **Teraz** i **Po montażu**. Sam podgląd nic nie kosztuje. Przycisk **Drzewko** lub **Esc** wraca do pełnego widoku.
 
 ## Wersja 28 • Z oazy na Antarktydę
 
 Po dotarciu do oazy wybierz **Na Antarktydę!** albo zostań w Akcie I. W warsztacie przycisk **Akty i baza** pozwala przełączać akty i wydawać gwiazdki. Każdy warsztat pamięta własne zakupy, wyposażenie, pieniądze, dzień, rekordy i ustawienia rampy.
 
-W **Przystani** zacznij od lotu na desce surfingowej z liściem palmowym. Potem otwórz **Badania**. Zbadaj dwa górne moduły wybranej konstrukcji, przejdź do następnej po prawej i zbadaj ją za PN. Za zakup zapłacisz pieniędzmi. Dolne moduły są opcjonalne. W każdej z czterech kategorii możesz rozwijać inną linię sprzętu.
+W **Przystani** zacznij od lotu na desce surfingowej z liściem palmowym. Potem otwórz **Badania**. Zbadaj trzy moduły w wybranej gałęzi, przejdź do wskazanej strzałką konstrukcji po prawej i zbadaj ją za PN. Za zakup zapłacisz pieniędzmi. W każdej z czterech kategorii możesz rozwijać inną linię sprzętu.
 
 **Cel to 24 km w jednym locie.** Po dotarciu na biegun możesz lecieć dalej po rekordy i kolejne stopnie prestiżu. W [opisie bazy, badań i wypraw](META.md) znajdziesz progi, premie i zasady zapisu.
 
@@ -66,11 +74,11 @@ Zachowujemy prostą progresję inspirowaną *Learn to Fly 2*. Gracz kupuje sprz�
 
 Kogut ma dosyć tropikalnego upału i postanawia polecieć na Antarktydę. Gracz zaczyna od zera. Dostaje nowy warsztat, rampę, wyposażenie i mapę. Akt 2 ma własną ekonomię, kilkukrotnie dłuższe trasy i znacznie dłuższą progresję.
 
-Oba akty mają **niezależne postępy w ramach jednego profilu**. Rozpoczęcie Aktu 2 zachowuje dorobek Aktu 1. Osiągnięcia, kosmetyki, relikty i stałe bonusy są wspólne dla obu aktów.
+Oba akty mają **niezależne postępy w ramach jednego profilu**. Rozpoczęcie Aktu 2 zachowuje dorobek Aktu 1. Osiągnięcia, kosmetyki, relikty i baza są wspólne dla obu aktów. Premie ze sklepu za PB działają tylko w Akcie I.
 
 ### Drzewka technologiczne w Akcie 2
 
-System badań czerpie inspirację z *World of Tanks*. Każdy pojazd ma własny poziom technologiczny (tier) i indywidualne drzewko z około 4–6 ulepszeniami. Każdy moduł też ma swój tier. Lepsza wersja modułu zawsze znajduje się na wyższym poziomie.
+System badań czerpie inspirację z *World of Tanks*. Każdy pojazd ma własny poziom technologiczny (tier) i indywidualne drzewko z dziewięcioma ulepszeniami. Każdy moduł też ma swój tier. Lepsza wersja modułu zawsze znajduje się na wyższym poziomie.
 
 Odblokowanie kolejnego pojazdu wymaga zbadania konkretnych modułów poprzedniej konstrukcji. Część ulepszeń jest opcjonalna. Drzewka mogą rozgałęziać się na różne linie pojazdów. Zamontowane moduły zmieniają wygląd, animacje i fizykę konstrukcji.
 
@@ -134,7 +142,7 @@ W [warsztacie](game/ui/Barn.gd) kliknij kartę po lewej, żeby otworzyć katalog
 | Tablica | Wyzwania, a w Akcie II również przejście do kontraktów |
 | Lustro | Postać, statystyki i wygląd |
 | Skrzynka | Skórki, relikty i skrzynki |
-| Czerwony katalog | Sklep bonusowy |
+| Czerwony katalog | Akt I • sklep bonusowy, Akt II • badania gadżetów |
 | Koło zębate lub Esc | Ustawienia, zapisy i powrót do menu głównego |
 
 ### Obraz i animacje
@@ -274,9 +282,9 @@ W Akcie I morze rozciąga się od 2 120 do 3 890 m. Latarnie na obu brzegach pom
 
 ## Warsztat i nagrody
 
-- Warsztat ma **16 pojazdów, 19 skrzydeł i wirników, 19 opcji napędu oraz 13 gadżetów i ładunków** wraz z wyposażeniem początkowym i katalogiem Omega. Długość rozbiegu, wysokość rampy oraz bak mają po 10 poziomów.
+- Warsztat ma **16 pojazdów, 19 skrzydeł i wirników, 19 opcji napędu oraz 13 gadżetów i ładunków w Akcie I lub 19 w Akcie II** wraz z wyposażeniem początkowym i katalogiem Omega. Długość rozbiegu, wysokość rampy oraz bak mają po 10 poziomów.
 - **35 wyzwań** daje gotówkę. Każdy próg można zaliczyć raz. **50 medali** daje punkty bonusowe (PB). Kliknij medal, by zobaczyć jego warunek. Pasek na ekranie wyników otwiera listę nowych nagród.
-- W **sklepie bonusowym** znajdziesz 12 pozycji. Osiem ma po trzy poziomy. Pozostałe odblokowują regulację rampy, katalog Omega, powtórki scen i wariometr. W Arcade ulepszenia parametrów za PB są wyłączone.
+- W **sklepie bonusowym** w Akcie I znajdziesz 12 pozycji. Osiem ma po trzy poziomy. Pozostałe odblokowują regulację rampy, katalog Omega, powtórki scen i wariometr. W Arcade ulepszenia parametrów za PB są wyłączone.
 - Za pierwszy lot w kosmos na wysokość **4 000 m** dostaniesz 50 PB. W teście powrotu do oazy sprawdził się zestaw Bocian Express, skrzydła Omega • Orzeł, napęd Omega • Plazma i Fragment meteorytu z trzema ulepszeniami na poziomie 10. Przytrzymaj spację i skieruj dziób **72° w górę**. Po osiągnięciu 4 020 m zanurkuj pod kątem 57° i naciśnij **S**, gdy wrócisz na wysokość 1 200 m.
 
 ## Tryby lotu

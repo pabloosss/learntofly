@@ -22,7 +22,7 @@ func acts(u) -> void:
 		var ribbon = u.btn(card,"Akt I   •   6 km" if i==0 else "Akt II   •   24 km",Rect2(16,190,224,53),u.switch_act.bind(i+1),32,"active" if active else "tab")
 		ribbon.rotation_degrees=-3.0
 		_line(u,card,"Ciepłe kraje" if i==0 else "Antarktyda",Rect2(12,245,518,60),52,BLUE,"hand")
-		var stats="Dzień %d    •    %s    •    Rekord %s m" % [u.progress.day(data) if active else maxi(1,data.day-s.perks[0]),u.money(data.cash),u.num(s.record if i==0 else s.polar)]
+		var stats="Dzień %d    •    %s    •    Rekord %s m" % [maxi(1,data.day-s.perks[0]) if i==0 else data.day,u.money(data.cash),u.num(s.record if i==0 else s.polar)]
 		if i==1 and not active and data.day==1 and not s.polar:
 			stats="Nowa przystań  •  Start od zera  •  Osobne zakupy"
 		_line(u,card,stats,Rect2(21,302,499,53),28,INK)
@@ -31,7 +31,7 @@ func acts(u) -> void:
 	var slip=u.paper(Rect2(88,649,1104,122),-.6,"yellow","tape")
 	u.pic(slip,"star",Rect2(30,25,70,69))
 	_line(u,slip,"Wspólna baza    •    Wolne gwiazdki  %d"%Acts.stars(s),Rect2(117,9,605,55),38,TEAL,"hand","left")
-	_line(u,slip,"Zachowujesz poziom, medale, relikty, skórki i stałe premie.",Rect2(117,59,612,49),25,INK,"body","left")
+	_line(u,slip,"Sklep za PB i jego premie działają tylko w Akcie I.",Rect2(117,59,612,49),25,INK,"body","left")
 	u.btn(slip,"Rozbuduj bazę",Rect2(765,24,301,74),u.go.bind("base"),40,"go")
 
 func base(u) -> void:

@@ -247,4 +247,46 @@ static func draw(c: CanvasItem, name: String, box: Rect2) -> void:
 				_p(c,[x,y,x+63,y-29,x+72,y-24,x+71,y-15,x+8,y+12,x,y+8],STEEL)
 				_l(c,[x+6,y+1,x+63,y-24],GLOW,3)
 				_p(c,[x+24,y-10,x+37,y-17,x+49,y-1,x+34,y+5],TEAL if i==0 else GOLD,3)
+		"Napinacz":
+			_bar(c,[12,56,35,16,85,42],STEEL,10)
+			_bar(c,[13,57,79,56],TEAL,8)
+			_wheel(c,Vector2(36,21),16,GOLD)
+			_wheel(c,Vector2(79,50),15,SILVER)
+			_dot(c,15,56,8,RUST)
+		"Dyfuzor":
+			_p(c,[8,36,29,18,89,12,70,42,93,65,28,58],BLUE)
+			_p(c,[8,36,28,35,70,42,93,65,28,58],TEAL)
+			_l(c,[23,26,66,21],ICE,4)
+			for i in 3:
+				var x=29+i*16
+				_bar(c,[x,38+i*2,x+7,56+i*2],GOLD,4)
+		"Zderzak":
+			_bar(c,[25,42,14,54,30,65,49,46],STEEL,9)
+			_p(c,[12,35,74,14,92,28,90,45,33,63,12,53],GOLD)
+			_p(c,[12,35,34,43,91,27,90,45,33,63,12,53],RUST)
+			for i in 3:
+				var x=40+i*17
+				_l(c,[x,44-i*5,x+6,53-i*5],NAVY,5)
+			_l(c,[30,33,69,21],GLOW,4)
+		"Ogniwo":
+			for x in [16,54]:
+				_p(c,[x+7,12,x+20,12,x+20,20,x+7,20],GOLD,3)
+				_p(c,[x,23,x+6,18,x+23,18,x+29,23,x+29,61,x+23,66,x+6,66,x,61],TEAL)
+				_p(c,[x+1,27,x+28,27,x+28,35,x+1,35],GOLD,2)
+				_l(c,[x+6,40,x+6,55],ICE,4)
+			_p(c,[54,26,34,47,45,47,40,64,62,40,49,40],GOLD,3)
+		"Chłodnica":
+			_bar(c,[9,38,20,38,20,18,76,18,76,55,91,55],GOLD,9)
+			_p(c,[14,18,79,18,86,24,86,61,14,61],DARK)
+			for i in 6:
+				var x=21+11*i
+				_l(c,[x,24,x,55],ICE if i%2==0 else TEAL,5)
+			_bar(c,[10,18,88,18],SILVER,6)
+			_bar(c,[10,61,88,61],STEEL,6)
+		"Grot":
+			_bar(c,[13,60,67,31],GOLD,9)
+			_p(c,[16,50,5,44,26,35,35,43,34,56,17,68],TEAL)
+			_p(c,[35,29,91,8,66,60,60,40,54,35],SILVER)
+			_p(c,[54,35,91,8,66,60,60,40],STEEL,3)
+			_l(c,[47,28,72,18],GLOW,4)
 	c.draw_set_transform(Vector2.ZERO)

@@ -29,7 +29,9 @@ func _case(u,heading,summary,style):
 	_ink(p,[Vector2(35,97),Vector2(725,94)],"#51647386")
 	_ink(p,[Vector2(36,101),Vector2(316,97)],"#516473b0",1.3)
 	var nav=u.paper(Rect2(821,38,426,81),1.0,"plain","")
-	for a in [["Wyzwania","challenges",10,151],["Medale","medals",166,126],["Sklep","bonus",298,114]]:
+	var tabs=[["Wyzwania","challenges",10,151],["Medale","medals",166,126],["Sklep","bonus",298,114]]
+	if u.s.act==2:tabs=[["Wyzwania","challenges",10,206],["Medale","medals",220,192]]
+	for a in tabs:
 		var active=u.page==a[1]
 		var b=u.btn(nav,a[0],Rect2(a[2],11,a[3],58),u.go.bind(a[1]),34,"active" if active else "text")
 		if active:

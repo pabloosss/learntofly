@@ -90,8 +90,8 @@ func empty_slot(item: Dictionary) -> bool:
 
 func attribute(slot: int, item: Dictionary) -> int:
 	match item.id:
-		"parasol", "spring": return 2
-		"can": return 0
+		"parasol", "spring", "winglets", "thermal": return 2
+		"can", "nitro", "dewar": return 0
 	return SLOT_STATS[slot]
 
 func effects(u,official=false) -> Dictionary:

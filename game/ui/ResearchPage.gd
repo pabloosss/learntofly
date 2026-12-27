@@ -11,6 +11,16 @@ var tiles=[]
 var model
 var panel:Control
 
+# Wiersz wyznacza moduł wymagany przez kolejny model. Indeksy zachowują
+# kolejność w pliku zapisu, dlatego położenie odczytujemy z gałęzi.
+const ROW_Y=152.
+const STEP=206.
+const START_X=326.
+const CARD_H=151.
+var following={}
+var graph:Control
+var span=0.
+
 func show_page(game,category:int):
 	setup(game,category,false)
 	name="Moduly"
@@ -18,48 +28,74 @@ func show_page(game,category:int):
 	item=parts[index]
 	d=data[index]
 	bits=u.Polar.mask(u.s,item.id)
-	_diagram()
+	for child in d.children:
+		var row=d.nodes[data[child].required].branch
+		following[row]=child
+	span=278. if following.is_empty() else 207.
+	graph=_layer(self,Rect2(0,0,1164,731))
+	graph.draw.connect(_routes)
 	_body_card()
-	for n in 4:_module(n)
-	for k in d.children.size():_successor(k,d.children[k])
+	for row in d.branches.size():
+		_branch(row)
+		if following.has(row):_successor(row,following[row])
 	var node=u.study_node
 	if node==-2:
 		node=-1
 		if d.owned:
-			for n in 4:
-				if d.nodes[n].state in ["research","buy"]:
-					node=n
-					break
+			for branch in d.branches:
+				for n in branch:
+					if d.nodes[n].state in ["research","buy"]:
+						node=n
+						break
+				if node>=0:break
 	_select(node)
 
-func _diagram():
-	var graph=_layer(self,Rect2(0,0,1164,731))
-	text_line(graph,"Tier "+ROMAN[d.tier],Rect2(31,130,313,53),40,GOLD,"center","marker")
-	text_line(graph,"Moduły",Rect2(402,125,465,52),39,PAPER,"left","marker")
-	var unlock=not d.children.is_empty()
-	text_line(graph,"Zbadaj oba, by przejść dalej" if unlock else "Główna linia badań",Rect2(403,172,476,34),24,SKY)
-	text_line(graph,"Opcjonalne",Rect2(402,438,476,50),34,PAPER,"left","marker")
-	if unlock:text_line(graph,"Tier "+ROMAN[d.tier+1],Rect2(943,130,203,53),38,GOLD,"center","marker")
-	graph.draw.connect(func():
-		for k in 2:
-			var y=319+270*k
-			var first=MINT if d.owned else EDGE
-			var second=MINT if d.nodes[k*2].state in ["buy","owned"] else EDGE
-			wire(graph,[Vector2(341,427),Vector2(370,427),Vector2(370,y),Vector2(401,y)],first)
-			wire(graph,[Vector2(607,y),Vector2(671,y)],second)
-		if unlock:
-			var line=MINT if d.nodes[1].state in ["buy","owned"] else EDGE
-			wire(graph,[Vector2(877,319),Vector2(941,319)],line)
-			if d.children.size()==2:
-				wire(graph,[Vector2(909,319),Vector2(909,589),Vector2(941,589)],line)
-				graph.draw_circle(Vector2(909,319),5,line)
-		else:
-			graph.draw_circle(Vector2(1045,389),50,EDGE,false,3,true)
-			check(graph,Vector2(1045,389),35)
-	)
-	if not unlock:
-		text_line(graph,"Ostatni model",Rect2(940,458,211,41),28,PAPER,"center")
-		text_line(graph,"w tej linii",Rect2(940,497,211,36),26,MUTED,"center")
+func _branch(row:int):
+	var y=ROW_Y+STEP*row
+	var last=START_X+3*span-34.
+	var studied=0
+	for n in d.branches[row]:
+		if d.nodes[n].state in ["buy","owned"]:studied+=1
+	text_line(graph,d.labels[row],Rect2(START_X,y-43,251,39),30,PAPER,"left","marker")
+	text_line(graph,"Zbadano   %d / %d"%[studied,d.branches[row].size()],Rect2(last-181,y-40,181,34),23,MINT if studied==d.branches[row].size() else MUTED,"right")
+	if following.has(row):
+		text_line(graph,"Tier "+ROMAN[d.tier+1],Rect2(950,y-43,200,39),28,GOLD,"center","marker")
+	elif not following.is_empty():
+		text_line(graph,"Opcjonalne",Rect2(963,y+49,172,49),26,MUTED,"center")
+	for col in d.branches[row].size():
+		_module(d.branches[row][col],Rect2(START_X+span*col,y,span-34.,CARD_H))
+
+func _fork(y:float) -> Array:
+	var center=ROW_Y+STEP+CARD_H*.5
+	var start=Vector2(278,center)
+	var end=Vector2(START_X-2,y)
+	if y==center:return [start,end]
+	return [start,Vector2(301,center),Vector2(301,y),end]
+
+func _routes():
+	var pick=-1 if chosen<0 else d.nodes[chosen].branch
+	for row in d.branches.size():
+		var y=ROW_Y+STEP*row+CARD_H*.5
+		var base=MINT if d.owned else EDGE
+		wire(graph,_fork(y),base)
+		var sequence=d.branches[row]
+		for col in sequence.size():
+			var n=sequence[col]
+			var next=START_X+(col+1)*span
+			var a=Vector2(next-34.,y)
+			var studied=d.nodes[n].state in ["buy","owned"]
+			var ink=MINT if studied else EDGE
+			if col==sequence.size()-1:
+				if not following.has(row):continue
+				next=950.
+			wire(graph,[a,Vector2(next-2,y)],ink)
+	# Połączenia wybranego modułu podświetlamy aż do karty konstrukcji.
+	if pick>=0:
+		var y=ROW_Y+STEP*pick+CARD_H*.5
+		wire(graph,_fork(y),GOLD,4.)
+		for col in d.branches[pick].find(chosen):
+			var next=START_X+(col+1)*span
+			wire(graph,[Vector2(next-34.,y),Vector2(next-2,y)],GOLD,4.)
 
 func _tile(b,n:int):
 	var selected=chosen==n
@@ -68,17 +104,17 @@ func _tile(b,n:int):
 	var blocked=part.state=="blocked"
 	var tint=Color("#225352") if owned else (SLATE if blocked else Color("#254c64"))
 	if selected:tint=Color("#59452a")
-	var edge=GOLD if selected else (MINT if owned else EDGE)
+	var edge=GOLD if selected else (MINT if owned else (SKY if not blocked else EDGE))
 	if b.is_hovered():
 		tint=tint.lightened(.08)
 		if not selected:edge=PAPER
-	plate(b,Rect2(Vector2(0,5),b.size),INK,INK)
+	plate(b,Rect2(Vector2(0,4),b.size),INK,INK)
 	plate(b,Rect2(Vector2.ZERO,b.size),tint,edge,4 if selected else 2)
 	if n>=0:
-		Art.draw(b,part.name,Rect2(41,9,121,94))
-		b.draw_line(Vector2(13,157),Vector2(191,157),Color("#00000044"),2)
-	if owned:check(b,Vector2(b.size.x-13,12),15)
-	elif blocked or d.locked:lock(b,Vector2(b.size.x-20,21),MUTED)
+		Art.draw(b,part.icon,Rect2(b.size.x*.5-43,1,86,66))
+		b.draw_line(Vector2(11,117),Vector2(b.size.x-11,117),Color("#00000044"),2)
+	if owned:check(b,Vector2(b.size.x-14,13),13)
+	elif blocked:lock(b,Vector2(b.size.x-17,18),MUTED)
 
 func _status(part,owned:String) -> Array:
 	match part.state:
@@ -87,45 +123,52 @@ func _status(part,owned:String) -> Array:
 	return [u.num(part.cost)+" PN",SKY if part.state=="research" else MUTED]
 
 func _body_card():
-	var b=area(self,Rect2(30,218,311,351),_select.bind(-1))
+	text_line(self,"Tier "+ROMAN[d.tier],Rect2(26,128,252,58),39,GOLD,"center","marker")
+	var b=area(self,Rect2(26,206,252,355),_select.bind(-1))
 	tiles.append(b)
 	b.draw.connect(_tile.bind(b,-1))
-	text_line(b,lab_name(index),Rect2(11,10,289,58),39,PAPER,"center","marker")
-	model=picture(b,item,Rect2(17,72,277,164))
+	text_line(b,lab_name(index),Rect2(10,18,232,51),37,PAPER,"center","marker")
+	model=picture(b,item,Rect2(9,74,234,141))
 	var status=_status(d.part,"Założone" if u.s.gear[slot]==index else "W garażu")
-	text_line(b,status[0] if not d.locked else "Katalog Omega",Rect2(10,242,291,50),30,status[1],"center")
-	text_line(b,"Własne PN    "+u.num(d.pn),Rect2(10,291,291,47),27,SKY,"center")
+	text_line(b,status[0],Rect2(8,216,236,48),30,status[1],"center")
+	text_line(b,"Własne PN    "+u.num(d.pn),Rect2(8,265,236,39),26,SKY,"center")
+	var mounted=d.nodes.filter(func(node):return node.state=="owned").size()
+	text_line(b,"Moduły    %d / %d"%[mounted,d.nodes.size()],Rect2(8,305,236,39),26,MUTED,"center")
 	if d.parent>=0:
-		button(self,Rect2(31,595,310,55),"‹   "+lab_name(d.parent),u.open_research.bind(slot,d.parent),SLATE,26)
-	button(self,Rect2(31,665,310,52),"Katalog",u.return_catalog.bind(slot,index),SLATE,25)
+		button(self,Rect2(26,590,252,54),"‹   "+lab_name(d.parent),u.open_research.bind(slot,d.parent,d.required),SLATE,26)
+	button(self,Rect2(26,660,252,54),"Katalog",u.return_catalog.bind(slot,index),SLATE,25)
 
-func _module(n:int):
+func _module(n:int,box:Rect2):
 	var part=d.nodes[n]
-	var b=area(self,Rect2(403+270*(n%2),219+270*floori(n*.5),204,200),_select.bind(n))
+	var b=area(self,box,_select.bind(n))
 	tiles.append(b)
 	b.draw.connect(_tile.bind(b,n))
 	var status=_status(part,"Zamontowano")
-	text_line(b,ROMAN[part.tier],Rect2(9,4,53,35),23,PAPER)
-	text_line(b,part.name,Rect2(6,94,192,37),30,PAPER,"center")
-	text_line(b,part.effect,Rect2(6,126,192,30),23,MINT,"center")
-	text_line(b,status[0],Rect2(8,159,188,38),24,status[1],"center")
+	var width=box.size.x-12.
+	text_line(b,ROMAN[part.tier],Rect2(9,3,44,31),21,PAPER)
+	text_line(b,part.name,Rect2(6,63,width,30),26,PAPER,"center")
+	text_line(b,part.effect,Rect2(6,90,width,26),22,MINT,"center")
+	text_line(b,status[0],Rect2(6,118,width,31),23,status[1],"center")
 
-func _successor(k:int,i:int):
+func _successor(row:int,i:int):
 	var next=data[i]
-	var b=area(self,Rect2(943,219+k*270,204,200),u.open_research.bind(slot,i))
+	var b=area(self,Rect2(950,ROW_Y+STEP*row,200,CARD_H),u.open_research.bind(slot,i))
 	b.draw.connect(func():
-		plate(b,Rect2(Vector2.ZERO,b.size),SLATE.lightened(.12) if b.is_hovered() else SLATE,GOLD if b.is_hovered() else EDGE)
-		if next.owned:check(b,Vector2(191,12),15)
-		elif next.locked or next.part.state=="blocked":lock(b,Vector2(184,21),MUTED)
+		plate(b,Rect2(Vector2(0,4),b.size),INK,INK)
+		var edge=MINT if next.owned else (EDGE if next.part.state=="blocked" else SKY)
+		plate(b,Rect2(Vector2.ZERO,b.size),SLATE.lightened(.12) if b.is_hovered() else SLATE,GOLD if b.is_hovered() else edge)
+		if next.owned:check(b,Vector2(185,13),13)
+		elif next.part.state=="blocked":lock(b,Vector2(182,18),MUTED)
 	)
-	picture(b,parts[i],Rect2(11,18,182,92))
-	text_line(b,lab_name(i),Rect2(7,111,190,42),27,PAPER,"center")
+	picture(b,parts[i],Rect2(11,4,178,78))
+	text_line(b,lab_name(i),Rect2(6,80,188,35),27,PAPER,"center")
 	var status=_status(next.part,"W garażu")
-	text_line(b,status[0] if not next.locked else "Omega",Rect2(8,155,188,42),25,status[1],"center")
+	text_line(b,status[0],Rect2(6,115,188,34),23,status[1],"center")
 
 func _select(n:int):
 	if chosen==n:return
 	chosen=n
+	graph.queue_redraw()
 	u.study_node=n
 	for b in tiles:b.queue_redraw()
 	if is_instance_valid(panel):
@@ -187,20 +230,20 @@ func _footer(n:int):
 		"blocked":
 			tint=SLATE
 			if n<0:
-				caption="Poprzedni model"
-				hint="Najpierw zbadaj moduły • "+lab_name(source)
-				detail=data[source].nodes[0].name+"   →   "+data[source].nodes[1].name
-				action=u.open_research.bind(slot,source)
+				caption="Pokaż wymagany moduł"
+				hint="Wymagany moduł   •   "+lab_name(source)
+				detail=required_path(source,d.required)
+				action=u.open_research.bind(slot,source,d.required)
 			elif not d.owned:
 				caption="Pokaż model"
 				hint="Najpierw kup tę konstrukcję"
 				detail=lab_name(index)
 				action=_select.bind(-1)
 			else:
-				caption=d.nodes[n-1].name
+				caption=d.nodes[part.prev].name
 				hint="Najpierw zbadaj poprzedni moduł"
 				detail=caption+"   →   "+title
-				action=_select.bind(n-1)
+				action=_select.bind(part.prev)
 		"owned":
 			if n<0 and u.s.gear[slot]!=index:
 				caption="Załóż"
@@ -233,11 +276,6 @@ func _footer(n:int):
 					caption="Pokaż sprzęt"
 					tint=SLATE
 					action=_select.bind(-1) if source==index else u.open_research.bind(slot,source)
-	if d.locked:
-		caption="Sklep bonusowy"
-		hint="Odblokuj katalog Omega"
-		detail="Kup dostęp za punkty bonusowe."
-		action=u.go.bind("bonus",9)
 	text_line(panel,title,Rect2(41,759,439,59),45,PAPER,"left","marker")
 	text_line(panel,effect,Rect2(42,818,438,58),32,MINT)
 	text_line(panel,hint,Rect2(503,768,643,53),30,color)

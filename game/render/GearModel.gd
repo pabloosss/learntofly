@@ -1,5 +1,6 @@
 extends Control
 
+const Accessories = preload("res://render/PolarAccessories.gd")
 const Island = preload("res://render/IslandParts.gd")
 const Gear = preload("res://progression/PolarGear.gd")
 const TROPICAL = ["plank","napkin","cola","cornbag"]
@@ -79,6 +80,10 @@ static func vehicle(c,id:String,r:Rect2,t:float,travel:float,speed:float,spring:
 	Island.hardware(c,0,r,parts.get(id,0),t)
 
 static func paint(c,id:String,r:Rect2,phase=0.0,flight=false,parts={},time=-1.0):
+	if id in Accessories.IDS:
+		Accessories.paint(c,id,r,time)
+		Island.hardware(c,3,r,parts.get(id,0),time)
+		return
 	prepare()
 	if not cells.has(id):return
 	var cell=cells[id]

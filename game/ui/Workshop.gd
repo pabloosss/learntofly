@@ -167,15 +167,29 @@ func _work(u) -> void:
 	scene.setup(u)
 
 func _catalog_order(items: Array, slot: int) -> Array:
-	var order = Equipment.part_order(slot)
+	var order = Equipment.part_order(slot,items)
 	if slot == 1:
 		order.sort_custom(func(a, b): return WING_ORDER.find(items[a].id) < WING_ORDER.find(items[b].id))
 	return order
 
+# Karta przechowuje indeksy w stałym katalogu. Zmiana sortowania nie
+# przestawia sprzętu w zapisie ani kluczy badań. Grupy zaczynają nową stronę.
+func _sheets(items:Array,slot:int)->Array:
+	var sheets=[]
+	var limit=WINGS_PER_PAGE if slot==1 else PER_PAGE
+	for i in _catalog_order(items,slot):
+		var group=Equipment.category(items[i]) if slot==3 else 0
+		if sheets.is_empty() or sheets.back().group!=group or sheets.back().rows.size()==limit:
+			sheets.append({"group":group,"rows":[]})
+		sheets.back().rows.append(i)
+	return sheets
+
+func page_for(items:Array,slot:int,index:int)->int:
+	var sheets=_sheets(items,slot)
+	return sheets.find_custom(func(sheet):return index in sheet.rows)
+
 func _open_catalog(u, slot: int) -> void:
-	var order = _catalog_order(u.kit[slot], slot)
-	var per_page = WINGS_PER_PAGE if slot == 1 else PER_PAGE
-	_turn_page(u, slot, floori(float(order.find(u.s.gear[slot])) / per_page))
+	_turn_page(u,slot,page_for(u.kit[slot],slot,u.s.gear[slot]))
 
 func _turn_page(u, slot: int, page: int) -> void:
 	u.last_page = page
@@ -183,11 +197,13 @@ func _turn_page(u, slot: int, page: int) -> void:
 
 func _catalog(u, slot: int) -> void:
 	var items: Array = u.kit[slot]
-	var order = _catalog_order(items, slot)
-	var per_page = WINGS_PER_PAGE if slot == 1 else PER_PAGE
-	var pages = ceili(float(items.size()) / per_page)
+	var sheets=_sheets(items,slot)
+	var pages=sheets.size()
 	var current = clampi(int(u.last_page), 0, pages - 1)
 	u.last_page = current
+	var group=sheets[current].group
+	var start=sheets.find_custom(func(sheet):return sheet.group==group)
+	var count=sheets.filter(func(sheet):return sheet.group==group).size()
 	var book = u.paper(Rect2(126, 91, 1028, 644), -1.7, "book")
 	for i in range(4):
 		var style = "active" if slot == i else "tab"
@@ -199,6 +215,16 @@ func _catalog(u, slot: int) -> void:
 			var until = WING_SECTIONS[i + 1][1] if i + 1 < WING_SECTIONS.size() else pages
 			var selected = current >= section[1] and current < until
 			u.btn(book, section[0], Rect2(27 + 154 * i, 30, 144, 56), _turn_page.bind(u, slot, section[1]), 32, "active" if selected else "tab")
+	elif slot==3:
+		var names=Equipment.GROUPS
+		for i in names.size():
+			var first=sheets.find_custom(func(sheet):return sheet.group==i)
+			if first<0:continue
+			var x=[24,120,223,323][i]
+			var w=[91,98,95,156][i]
+			u.btn(book,names[i],Rect2(x,25,w,49),_turn_page.bind(u,slot,first),28,"active" if i==group else "tab")
+		_row(u,book,["Szybowanie i odbicia","Paliwo i ciąg","Siła przy każdym trafieniu","Moc na jedno trafienie"][group],Rect2(29,75,448,29),21,"body",TEAL,"center")
+		if u.s.gear[3]!=0:u.btn(book,"Zdejmij",Rect2(653,-47,148,55),u.equip.bind(3,0),30,"tab")
 	else:
 		_row(u, book, TITLES[slot], Rect2(22, 28, 464, 83), 66, "hand", BLUE, "center")
 	var worn = u.gear(slot)
@@ -243,18 +269,18 @@ func _catalog(u, slot: int) -> void:
 		_description(desc,part.desc,29,75)
 	_row(u, book, "Masz   " + u.money(u.s.cash), Rect2(556, 16, 363, 53), 39, "hand", TEAL, "right")
 	var stride = 120 if slot == 1 else 160
-	var first = current * per_page
-	for i in range(mini(per_page, items.size() - first)):
-		var index = order[first + i]
+	var rows=sheets[current].rows
+	for i in rows.size():
+		var index = rows[i]
 		var entry = _catalog_item(u, book, slot, index, 74 + i * stride, stride - 3)
 		if items[index].id != worn.id:
 			entry.mouse_entered.connect(preview.bind(items[index]))
 			entry.mouse_exited.connect(preview.bind(worn))
-	if pages > 1:
-		if current > 0:
+	if count > 1:
+		if current > start:
 			u.btn(book, "Wstecz", Rect2(541, 565, 143, 53), _turn_page.bind(u, slot, current - 1), 32, "buy")
-		_row(u, book, "%d / %d" % [current + 1, pages], Rect2(692, 565, 148, 53), 32, "body", GREY, "center")
-		if current + 1 < pages:
+		_row(u, book, "%d / %d" % [current-start+1,count], Rect2(692, 565, 148, 53), 32, "body", GREY, "center")
+		if current + 1 < start+count:
 			u.btn(book, "Dalej", Rect2(845, 565, 143, 53), _turn_page.bind(u, slot, current + 1), 32, "buy")
 
 func _catalog_item(u, book, slot: int, index: int, y: int, height: int) -> Button:
@@ -272,7 +298,7 @@ func _catalog_item(u, book, slot: int, index: int, y: int, height: int) -> Butto
 	elif missing > 0:
 		status = u.money(item.price) + "  ·  Brakuje " + u.money(missing)
 		color = RED
-	var locked=Equipment.locked(item,u.progress.omega(u.s))
+	var locked=Equipment.locked(item,u.progress.omega(u.s),u.s.act)
 	if locked:
 		status="Odblokuj w sklepie bonusowym"
 		color=RED

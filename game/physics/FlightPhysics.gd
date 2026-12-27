@@ -80,8 +80,15 @@ func _configure_physics(state: Dictionary, effects: Dictionary) -> void:
 	car = parts[0][state.gear[0]]
 	wing = parts[1][state.gear[1]]
 	engine = parts[2][state.gear[2]]
-	loadout = parts[3][state.gear[3]]
+	# W Serii i pojedynku nie ma modułów laboratoryjnych, ale na haku
+	# wciąż może wisieć akcesorium z przystani. Zachowujemy indeks zapisu.
+	var payloads=Polar.KIT[3] if state.gear[3]>=Catalog.KIT[3].size() else parts[3]
+	loadout = payloads[state.gear[3]]
 	buffs = effects
+	if loadout.has("factors"):
+		buffs=effects.duplicate()
+		for stat in loadout.factors:
+			buffs[stat]=buffs.get(stat,1.0)*loadout.factors[stat]
 	auto_aim = state.get("assist", true)
 	var height = 9.0 + 5.5 * state.levels[1]
 	var time_factor = buffs.lift * (1.0 - loadout.loss / 100.0)

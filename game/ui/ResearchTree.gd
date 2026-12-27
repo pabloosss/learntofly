@@ -71,16 +71,16 @@ func _board():
 	cols=mini(7,tiers) if zoom else tiers
 	var step=1552.0/cols
 	var w=floorf(step-clampf(step*.20,25,48))
-	var h=minf(181,floorf(475.0/rows)-17)
+	var h=minf(181,floorf(482.0/rows)-12)
 	var gap=minf(242,482.0/rows)
-	button(board,Rect2(1377,116,187,54),"Całe drzewko" if zoom else "Powiększ  +",_zoom,SLATE,27)
+	if tiers>7:button(board,Rect2(1377,116,187,54),"Całe drzewko" if zoom else "Powiększ  +",_zoom,SLATE,27)
 	if zoom:
 		if first>1:button(board,Rect2(1089,116,64,54),"<",_shift.bind(-1))
 		if first+cols<=tiers:button(board,Rect2(1291,116,64,54),">",_shift.bind(1))
 		text_line(board,ROMAN[first]+" – "+ROMAN[first+cols-1],Rect2(1157,116,129,54),28,GOLD,"center")
 		text_line(board,"Przewijaj kółkiem myszy",Rect2(690,117,379,53),24,MUTED,"right")
 	else:
-		text_line(board,"Wybierz model, żeby zobaczyć jego cztery moduły",Rect2(672,117,674,53),26,MUTED,"right")
+		text_line(board,"Wybierz model, żeby zobaczyć jego %d modułów"%data[0].nodes.size(),Rect2(672,117,674,53),26,MUTED,"right")
 	for col in cols:
 		var left=24+col*step
 		var number=col+first
@@ -134,9 +134,10 @@ func _face(b,i:int):
 		edge=GOLD
 	plate(b,Rect2(0,4,w,h),INK,INK)
 	plate(b,Rect2(0,0,w,h),tint,edge,4 if active==i else 2)
-	b.draw_rect(Rect2(2,h-36,w-4,2),Color("#06121a77"))
-	if d.owned:check(b,Vector2(w-9,7),12)
-	elif d.locked or d.part.state=="blocked":lock(b,Vector2(w-13,13),MUTED)
+	if h>=130:b.draw_rect(Rect2(2,h-36,w-4,2),Color("#06121a77"))
+	var side=h<130 and w>=162
+	if d.owned:check(b,Vector2(9 if side else w-9,7),12)
+	elif d.part.state=="blocked":lock(b,Vector2(13 if side else w-13,13),MUTED)
 
 func _card(i:int):
 	var box:Rect2=boxes[i]
@@ -148,18 +149,6 @@ func _card(i:int):
 	var h=box.size.y
 	var d=data[i]
 	var word=lab_name(i)
-	var split=word.split(" ")
-	var px=25 if zoom else 22
-	var big=split.size()>1 and u.fonts.body.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>w-10
-	var lines=2 if big else 1
-	var offset=h-40-23*lines
-	picture(b,parts[i],Rect2(5,12,w-10,offset-12))
-	for k in lines:
-		var part=word
-		if big:
-			var cut=1 if split.size()==2 else 2
-			part=" ".join(split.slice(0,cut)) if k==0 else " ".join(split.slice(cut))
-		text_line(b,part,Rect2(5,offset+23*k,w-10,24),px,PAPER,"center")
 	var state=d.part.state
 	var info=u.num(d.part.cost)+" PN"
 	var color=MUTED
@@ -169,14 +158,35 @@ func _card(i:int):
 	elif d.owned:
 		info="W garażu"
 		color=MINT
-	elif d.locked:
-		info="Omega"
-		color=SAND
 	elif state=="research":color=SKY
 	elif state=="buy":
 		info=u.money(d.part.price)
 		color=GOLD
-	text_line(b,info,Rect2(6,h-35,w-12,32),22,color,"center")
+	# Przy czterech i pięciu odnogach rysunek i nazwa dzielą jeden rząd.
+	# W bardzo wąskiej kolumnie koszt pozostaje w stopce i dymku.
+	var compact=h<130
+	var side=compact and w>=162
+	var art_width=floorf(w*.37) if side else 0.
+	var name_width=w-10.-art_width
+	var px=(22 if side else 19) if compact else (25 if zoom else 22)
+	var lines=[word]
+	if " " in word and u.fonts.body.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>name_width-6.:
+		var split=word.split(" ")
+		var cut=1 if split.size()==2 else 2
+		lines=[" ".join(split.slice(0,cut))," ".join(split.slice(cut))]
+	var line_h=20. if compact else 23.
+	var offset=(h-40 if not compact else h-5)-line_h*lines.size()
+	if side:
+		picture(b,parts[i],Rect2(5,6,art_width-5,h-12))
+		offset=(h-23.-line_h*lines.size())*.5
+		text_line(b,info,Rect2(5+art_width,h-32,name_width,28),20,color,"center")
+	else:
+		var top=4 if compact else 11
+		picture(b,parts[i],Rect2(5,top,w-10,maxf(1,offset-top)))
+		if not compact:text_line(b,info,Rect2(6,h-35,w-12,32),22,color,"center")
+	for k in lines.size():
+		text_line(b,lines[k],Rect2(5+art_width,offset+line_h*k,name_width,line_h+1),px,PAPER,"center")
+	b.tooltip_text=word+"   •   "+info
 
 func _focus(i:int,rebuild=false):
 	if active==i and not rebuild:return
@@ -198,16 +208,12 @@ func _focus(i:int,rebuild=false):
 	picture(footer,parts[i],Rect2(25,4,208,132))
 	text_line(footer,lab_name(i),Rect2(252,12,440,59),45,PAPER,"left","marker")
 	var mounted=d.nodes.filter(func(node):return node.state=="owned").size()
-	text_line(footer,"Tier %s    •    Moduły  %d / 4    •    %s PN"%[ROMAN[d.tier],mounted,u.num(d.pn)],Rect2(252,74,427,46),27,MUTED)
+	text_line(footer,"Tier %s    •    Moduły  %d / %d    •    %s PN"%[ROMAN[d.tier],mounted,d.nodes.size(),u.num(d.pn)],Rect2(252,74,427,46),27,MUTED)
 	var hint=parts[i].info
 	var heading="Parametry podstawowe"
-	if d.locked:
-		heading="Katalog Omega"
-		hint="Odblokuj go za PB w sklepie bonusowym."
-	elif d.part.state=="blocked":
-		var prev=data[d.parent]
+	if d.part.state=="blocked":
 		heading="Wymaga badań   •   "+lab_name(d.parent)
-		hint=prev.nodes[0].name+"   →   "+prev.nodes[1].name
+		hint=required_path(d.parent,d.required)
 	elif d.part.state=="research":
 		heading="Badania   •   "+lab_name(d.parent)
 		hint="Koszt %s PN    •    Dostępne %s PN"%[u.num(d.part.cost),u.num(d.part.pn+d.free)]

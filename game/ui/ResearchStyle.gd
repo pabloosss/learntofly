@@ -4,7 +4,7 @@ extends Control
 const UI = preload("res://ui/FarmUI.gd")
 const TAB = ["Pojazdy","Skrzydła","Dopalacze","Gadżety"]
 const ICON = ["car","glider","rocket","crate"]
-const ROMAN = ["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV"]
+const ROMAN = ["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII"]
 const INK = Color("#081922")
 const PAPER = Color("#fff9df")
 const MUTED = Color("#b1c9cd")
@@ -29,6 +29,16 @@ func title_of(item:Dictionary) -> String:
 
 func lab_name(i:int) -> String:
 	return title_of(parts[i])
+
+func required_path(source:int,required:int) -> String:
+	var titles=PackedStringArray()
+	var branch=data[source]
+	var n=required
+	while n>=0:
+		titles.append(branch.nodes[n].name)
+		n=branch.nodes[n].prev
+	titles.reverse()
+	return "   →   ".join(titles)
 
 func _layer(root,box:Rect2) -> Control:
 	var p=Control.new()

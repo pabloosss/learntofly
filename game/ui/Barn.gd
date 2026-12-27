@@ -157,10 +157,11 @@ func _spots(u):
 		"tasks":["Wyzwania i kontrakty" if polar else "Wyzwania","challenges"],
 		"mirror":["Postać  ·  poziom %d"%u.level(),"player"],
 		"chest":["Ekwipunek  •  Skrzynki  %d"%u.s.get("chests",0),"locker"],
-		"book":["Sklep bonusowy  ·  %d PB"%u.s.bp,"bonus"]
+		"book":["Badania gadżetów","tree"] if polar else ["Sklep bonusowy  ·  %d PB"%u.s.bp,"bonus"]
 	}
 	for key in BarnArt.SPOTS:
-		var b=UI.button(u,self,BarnArt.SPOTS[key],u.go.bind(links[key][1]),"",32,Color.TRANSPARENT)
+		var action=u.open_tree.bind(3,u.s.gear[3]) if polar and key=="book" else u.go.bind(links[key][1])
+		var b=UI.button(u,self,BarnArt.SPOTS[key],action,"",32,Color.TRANSPARENT)
 		b.name=key
 		b.mouse_entered.connect(barn.nudge.bind(key))
 		b.add_theme_stylebox_override("hover",UI.plate(Color("#fff2a123"),20,3,0,UI.HONEY))

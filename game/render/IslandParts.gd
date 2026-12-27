@@ -191,3 +191,23 @@ static func hardware(c,slot:int,r:Rect2,bits:int,t:float) -> void:
 				b.dot(221,140,25,INK)
 				b.dot(221,140,18,HOT)
 				b.dot(217+v,136,8,GOLD)
+	# Końcówki pierwszych dwóch linii i trzy elementy trzeciej.
+	if bits<16:return
+	var x=[188,220,193,221][slot]
+	var y=[166,133,117,129][slot]
+	if bits&16:
+		b.poly([x-70,y+8,x-37,y+7,x-24,y+24,x-62,y+25],DEEP,4)
+		b.line([x-62,y+15,x-41,y+14],ICE,4)
+	if bits&32:
+		b.poly([x+42,y-10,x+79,y-46+v,x+74,y-8,x+48,y+4],GOLD,4)
+		b.line([x+55,y-8,x+70,y-24+v],FOAM,4)
+	if bits&64:
+		b.line([x-18,y+3,x-16,y-20,x+20,y-20,x+23,y+4],INK,12)
+		b.line([x-18,y+3,x-16,y-20,x+20,y-20,x+23,y+4],STEEL,5)
+	if bits&128:
+		b.poly([x-23,y-38,x+24,y-38,x+28,y-16,x-28,y-16],HOT,4)
+		for j in 4:b.line([x-15+j*10,y-33,x-15+j*10,y-21],INK,4)
+	if bits&256:
+		b.dot(x,y-33,16,INK)
+		b.dot(x,y-33,11,SEA)
+		b.dot(x+v,y-36,6,ICE)

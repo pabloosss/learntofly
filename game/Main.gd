@@ -33,7 +33,7 @@ var campaigns = preload("res://ui/CampaignPages.gd").new()
 var study_index = 0
 var kit: Array:
 	get:
-		return Polar.KIT if s.get("act",1)==2 and not modes.mode else Catalog.KIT
+		return Polar.KIT if s.get("act",1)==2 and modes.mode in ["","series"] else Catalog.KIT
 var foes=Enemies.FOES
 var controls = preload("res://flight/FlightControls.gd").new()
 var menus = preload("res://ui/Menus.gd").new()
@@ -261,16 +261,14 @@ func open_tree(slot: int,index: int) -> void:
 	study_index=index
 	go("tree",slot)
 
-func open_research(slot: int,index: int) -> void:
-	study_node=-2
+func open_research(slot: int,index: int,node: int=-2) -> void:
+	study_node=node
 	if s.act!=2:return
 	study_index=index
 	go("research",slot)
 
 func return_catalog(slot: int,index: int) -> void:
-	var order = workshop._catalog_order(kit[slot],slot)
-	var size_page = workshop.WINGS_PER_PAGE if slot==1 else workshop.PER_PAGE
-	last_page = floori(float(order.find(index))/size_page)
+	last_page=workshop.page_for(kit[slot],slot,index)
 	go("catalog",slot)
 
 func study_action(slot: int,index: int,n: int) -> void:
@@ -458,6 +456,7 @@ func go(screen,arg=0):
 	_navigate(screen,arg)
 
 func _navigate(screen,arg):
+	if screen in ["bonus","archive"] and s.act!=1:screen="work"
 	if page not in drops.PREP or screen not in drops.PREP:drops.rest()
 	if screen in ["title","saves","reset"]:
 		for child in get_children():

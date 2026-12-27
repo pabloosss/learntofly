@@ -102,13 +102,15 @@ func setup(s):
 		"oasis":int(s.act==2),"south":int(s.finished),"cash":s.cash,"boss":int(10 in s.badges)})
 
 func day(s):
+	if s.get("act",1)!=1:return s.day
 	return maxi(1,s.day - int(s.perks[0])) if s.get("perks",[]).size()>0 else s.day
 
 func omega(s):
-	return s.get("perks",[]).size()>9 and s.perks[9]>0
+	return s.get("act",1)==1 and s.get("perks",[]).size()>9 and s.perks[9]>0
 
 func effects(s,mods):
-	# Dawne zakupy pozostają aktywne niezależnie od nowych ulepszeń.
+	# Sklep PB, w tym zakupy sprzed wprowadzenia perków, działa tylko na farmie.
+	if s.get("act",1)!=1:return
 	for i in s.bonus:
 		if i>=0 and i<OLD.size():mods[OLD[i][0]]+=OLD[i][1]
 	var n=s.perks
@@ -210,6 +212,7 @@ func _medal(s,r,i):
 
 func buy(u,i):
 	var s=u.s
+	if s.act!=1:return
 	var level=s.perks[i]
 	if level>=ITEMS[i][2].size():return
 	var cost=ITEMS[i][2][level]
