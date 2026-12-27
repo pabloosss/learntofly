@@ -8,6 +8,16 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 32 • Kogut pamięta ostatni lot
+
+W **Warsztacie** złap koguta lewym przyciskiem myszy za tułów lub grzebień, unieś go i puść. Spróbuj dotknąć oka, dzioba, skrzydła, stopy albo ogona. Zatrzymaj kursor przy dziobie, a potem daj mu chwilę spokoju. Muszka ma niezły refleks.
+
+- Kogut sprawdza części w katalogu, przymierza stroje i śledzi losowanie. Po eksplozji pieca zostają mu do wytrzepania pióra.
+- W powietrzu zerka na zbliżający się cel. Po kilku zderzeniach z tym samym bossem zaczyna wypatrywać go wcześniej. Zwycięstwo usuwa strach przed pokonanym przeciwnikiem.
+- Po kraksie pióra i części sprzętu lecą osobno. Kogut poprawia grzebień i wraca do gry. **Zachowujesz wyposażenie.** Przy wyłączonych animacjach interakcje z postacią są wyłączone.
+
+[Wspólny szkielet skórek](game/ui/rig/Rooster.gd) i [gesty](game/ui/rig/Personality.gd) obsługują warsztat, przymierzalnię i nagrody. [Animacja w locie](game/render/PilotMotion.gd) czyta stan lotu. [Fizyka kraksy](game/render/CrashPuppet.gd) działa w widoku, z osobnym krokiem 1/120 s. [Pamięć koguta](game/progression/PilotMemory.gd) przechowuje w profilu cztery ostatnie loty kampanii i liczbę porażek przy każdym celu do pięciu. Starsze zapisy zaczynają z pustą pamięcią.
+
 ## Wersja 31 • Skrzynki za czas gry
 
 Wybierz **Kurnik → Ekwipunek → Sklep**. Pasek u góry pokazuje dzisiejszy postęp i czas do następnej skrzynki. Po **30, 60, 90, 120 i 180 minutach** aktywnej gry dostajesz po jednej skrzynce. W locie usłyszysz sygnał i zobaczysz, co wpadło do szafki. Możesz lecieć dalej.

@@ -44,7 +44,10 @@ func setup(u):
 	for i in 4:_part(u,i)
 	for i in 3:_upgrade(u,i)
 	_launch(u)
-	react(u.pending_pose)
+	var day="%d-%d"%[u.s.act,u.s.day]
+	var memory=u.PilotMemory.recall(u.s) if u.pilot_day!=day else ""
+	u.pilot_day=day
+	react(memory if not memory.is_empty() else u.pending_pose)
 	u.pending_pose=""
 
 func react(action:String):
@@ -82,6 +85,7 @@ func _hint(b:Button, text:String):
 		if _motion:
 			rig.look_at_part(b.get_rect().get_center()-rig.position)
 			if b.name=="Launch":react("launch")
+			elif b.name.begins_with("Part"):react("inspect"+b.name.right(1))
 		var hint=_hints[b]
 		var font=caption.get_theme_font("font")
 		var w=clampf(font.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,31).x+42,145,1160)

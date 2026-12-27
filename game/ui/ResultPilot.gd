@@ -7,12 +7,16 @@ const POSES = {
 	14:preload("res://bird/14.png"), 16:preload("res://bird/16.png"),
 	17:preload("res://bird/17.png")
 }
+const Suits=preload("res://render/Costumes.gd")
+var look=""
+var pilot
 const INK=Color("#442736")
 var finish:String
 var wet:bool
 var t:=0.0
 
-func play(parent,r,verdict):
+func play(parent,r,verdict,outfit=""):
+	look=outfit
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	position=Vector2(775,142)
 	finish=verdict
@@ -20,8 +24,16 @@ func play(parent,r,verdict):
 	parent.add_child(self)
 
 func _process(dt):
-	t=minf(1.95,t+dt)
-	if t>=1.95:set_process(false)
+	t=minf(2.4,t+dt)
+	if finish=="crash" and t>=.57 and not pilot:
+		pilot=Suits.actor(self,look,true)
+		pilot.scale=Vector2(.345,.225)
+		pilot.position=Vector2(-57,-71)
+		pilot.react("recover")
+		var rise=create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		rise.tween_property(pilot,"scale",Vector2.ONE*.345,.32)
+		rise.tween_property(pilot,"position:y",-109.,.32)
+	if t>=2.4:set_process(false)
 	queue_redraw()
 
 func _star(at:Vector2,angle:float,r:float):
@@ -55,7 +67,7 @@ func _draw():
 				_star(Vector2(-74+37*i,-65-56*sin(PI*u)+20*u),3*u,8*sin(PI*u))
 	elif finish=="crash":
 		x=-22*(1-smoothstep(0,.29,t))
-		if t<1.10:
+		if not pilot:
 			n=11
 			width=174
 			y=-19*absf(sin(t*12))*maxf(0,1-t/.5)
@@ -86,5 +98,8 @@ func _draw():
 	ground.x=x
 	draw_set_transform(ground,0,Vector2(width*.37,4.0))
 	draw_circle(Vector2.ZERO,1.0,Color("#30203335"),true,-1,true)
+	if pilot:return
 	draw_set_transform(Vector2(x,y),tilt)
-	draw_texture_rect(texture,Rect2(-width*.5,-h,width,h),false)
+	var corner=Vector2(-width*.5,-h)
+	draw_texture_rect(texture,Rect2(corner,Vector2(width,h)),false,Suits.tint(look))
+	Suits.dress(self,look,n,corner,width/texture.get_width(),Vector2.ZERO,t)

@@ -92,6 +92,7 @@ static func valid(data) -> bool:
 			return false
 	if data.act not in [1,2] or data.cleared > Enemies.FOES.size():
 		return false
+	if data.has("pilot") and not preload("res://progression/PilotMemory.gd").valid(data.pilot):return false
 	if data.has("closet"):
 		var bag=data.closet
 		if not bag is Dictionary or not bag.get("stock") is Dictionary or not bag.get("wear") is String:return false

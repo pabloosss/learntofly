@@ -252,7 +252,7 @@ func _details():
 			var a=Vector2.from_angle(j*TAU/16.0)
 			mat.draw_colored_polygon(PackedVector2Array([p,p+a*126,p+a.rotated(.16)*126]),Color("#fffdf05a"))
 	)
-	if tab==1:Costumes.preview(u,mat,Rect2(108,11,320,244),selected)
+	if tab==1:Costumes.preview(u,mat,Rect2(108,11,320,244),selected,"primp")
 	else:Art.icon(u,mat,selected,Rect2(111,24,314,217))
 	var kind=Loot.RARITY[item.rank] if tab in [0,1] else TABS[tab]
 	var stamp=UI.panel(mat,Rect2(9,8,138,39),tint,8,3,2)

@@ -1,69 +1,308 @@
 extends RefCounted
 
-## Siatka pozy 07. Punkty są podane w pikselach oryginalnego rysunku.
-## Środek tułowia pozostaje na miejscu, a głowa z oczami porusza się w całości.
-const X = [0, 40, 78, 101, 125, 149, 172, 194, 218, 241, 263, 350]
-const Y = [0, 25, 45, 65, 83, 98, 115, 129]
-const SIZE = Vector2(350, 129)
-const PIVOT = Vector2(.46, .58)
-const SCALE = 243.0 / 350.0
-var uv := PackedVector2Array()
-var rest := PackedVector2Array()
-var points := PackedVector2Array()
-var faces := PackedInt32Array()
-var weights := PackedVector4Array()
-var strain := 0.0
-var wind := 0.0
+## Szkielet pozy 07. Goły tułów i nakładka stroju dzielą punkt podparcia.
+## Współrzędne są w pikselach oryginalnego rysunku. Symulacja tylko do odczytu.
+const SIZE = Vector2(350,129)
+const PIVOT = Vector2(.46,.58)
+const SCALE = 243.0/350.0
+const X = [88,100,113,121,126,133,141,148,158,174,194,218,237,254,265,280,304,327,350]
+const Y = [0,20,36,49,65,75,83,91,99,106,114,129]
+# Dolna krawędź siatki pod ogonem. Nogi są odrębnymi łańcuchami.
+const SEAM = [94,94,96,98,99,105,110,113]
+const INK = Color("#130e0c")
+const SOLE = Color("#ffb400")
+const EGG = Color("#fffdf4")
+const WORLD = preload("res://world/World.gd")
+
+# Sprężyna tłumiona z rozwiązaniem analitycznym. Odświeżanie ekranu nie zmienia
+# czasu wygaszania ani ugięcia przy stałym obciążeniu.
+class Spring:
+	var point := Vector2.ZERO
+	var velocity := Vector2.ZERO
+
+	func follow(target:Vector2, dt:float, hz:float, damping:float, reset:bool) -> Vector2:
+		if reset:
+			point=target
+			velocity=Vector2.ZERO
+		elif dt>0.0:
+			var omega:=TAU*hz
+			var drag:=damping*omega
+			var w:=omega*sqrt(1.0-damping*damping)
+			var delta:=point-target
+			var decay:=exp(-drag*dt)
+			var s:=decay*sin(w*dt)/w
+			var c:=decay*cos(w*dt)
+			point=target+delta*c+(velocity+drag*delta)*s
+			velocity=velocity*c-(omega*omega*delta+drag*velocity)*s
+		return point
+
+var uv:=PackedVector2Array()
+var rest:=PackedVector2Array()
+var points:=PackedVector2Array()
+var faces:=PackedInt32Array()
+var weights:=PackedVector4Array()
+var tips:=PackedFloat32Array()
+var wattle:=PackedFloat32Array()
+var toe:=PackedVector2Array()
+var head_joint:=Spring.new()
+var rear_leg:=Spring.new()
+var front_leg:=Spring.new()
+var comb_joint:=Spring.new()
+var wing_joint:=Spring.new()
+var face:=Spring.new()
+var gaze:=Vector2.RIGHT
+var last_velocity:=Vector2.ZERO
+var last_angle:=0.0
+var last_fuel:=0.0
+var last_rotor:=0.0
+var turn:=0.0
+var wind:=0.0
+var alarm:=0.0
+var delight:=0.0
+var fury:=0.0
+var blush:=0.0
+var empty:=0.0
+var jaw:=0.0
+var jaw2:=PackedVector2Array()
+var tongue:=PackedVector2Array()
+
+static func _pos(x:float,y:float) -> Vector2:
+	return (Vector2(x,y)-SIZE*PIVOT)*SCALE
 
 func _init():
 	for y in Y:
-		for x in X:
-			var i := rest.size()
-			if x > 0 and y > 0:
-				var up := i - X.size()
-				faces.append_array(PackedInt32Array([up-1, up, i, up-1, i, i-1]))
-			var p := Vector2(x, y)
-			uv.append(p / SIZE)
-			rest.append((p - SIZE * PIVOT) * SCALE)
-			var head := smoothstep(194, 263, x)
-			var comb := smoothstep(84, 125, x) * (1.0-head) * (1.0-smoothstep(65, 87, y))
-			var legs := (1.0-smoothstep(36, 132, x)) * smoothstep(55, 85, y)
-			var wing := smoothstep(101, 129, x) * (1.0-smoothstep(144, 178, x)) * smoothstep(80, 105, y)
-			weights.append(Vector4(head, comb, legs, wing))
+		for col in X.size():
+			var x:float=X[col]
+			var i:=rest.size()
+			if col>0 and y>0:
+				var up:=i-X.size()
+				faces.append_array(PackedInt32Array([up-1,up,i,up-1,i,i-1]))
+			var py:float=minf(y,SEAM[col]) if col<SEAM.size() else y
+			uv.append(Vector2(x,py)/SIZE)
+			rest.append(_pos(x,py))
+			# Górne pasmo ma własny rozkład mas. Unieś szyję, nie zginaj oczu
+			# ani czapki, nawet przy gwałtownym wyrównaniu lotu.
+			var neck:=smoothstep(185,254,x)
+			var crest:=smoothstep(114,154,x)*(1.0-smoothstep(74,86,py))
+			var tail:float=(1.0-smoothstep(110,150,x))*smoothstep(44,57,py)
+			var wing:float=smoothstep(121,138,x)*(1.-smoothstep(144,158,x))*smoothstep(81,102,py)
+			weights.append(Vector4(neck,crest,tail,wing))
+			tips.append(crest*(1.-smoothstep(142,260,x)))
+			wattle.append(smoothstep(91,106,py)*(1.-smoothstep(279,300,x))*smoothstep(239,257,x))
 	points.resize(rest.size())
+	# Trzy palce stopy pozy 07, względem stawu skokowego.
+	toe=PackedVector2Array([Vector2(12,-2),Vector2(6,-1),Vector2(10,-6),Vector2(11,-10),
+		Vector2(9,-13),Vector2(4,-13),Vector2(-7,-8),Vector2(-6,-13),Vector2(-8,-17),
+		Vector2(-12,-18),Vector2(-18,-16),Vector2(-31,-10),Vector2(-36,-9),
+		Vector2(-40,-6),Vector2(-41,-2),Vector2(-38,1),Vector2(-30,4),Vector2(-13,4),
+		Vector2(0,5),Vector2(12,4),Vector2(12,-2)])
+	for i in toe.size():toe[i]*=SCALE
+	jaw2.resize(7)
+	tongue.resize(3)
 
-func advance(f, dt:float, reset:bool):
-	var target := 1.0 if f.get("stall", false) else 0.0
-	strain = lerpf(strain, target, 1.0 if reset else 1.0-exp(-dt*9.0))
-	# Zmiana prędkości zmienia częstotliwość, nie przeskakuje do innej fazy.
-	wind = 0.0 if reset else fposmod(wind + dt*(8.0+12.0*smoothstep(5, 48, f.speed)), TAU)
+func advance(f:Dictionary,dt:float,reset:bool,fear:Dictionary={}) -> void:
+	var t:float=f.t+f.crash
+	var elapsed:=clampf(dt,0.,.65)
+	var v:=Vector2(f.vx,-f.vy)
+	var local:=v.rotated(f.angle)
+	var load_force:=Vector2.ZERO
+	if not reset and dt>.00001:
+		var accel:=(v-last_velocity)/dt
+		load_force=((Vector2(0,7.26)-accel).rotated(f.angle)/24.).limit_length(1.35)
+		var rate:=angle_difference(last_angle,f.angle)/dt
+		turn=lerpf(turn,clampf(rate/3.1,-1.,1.),1.-exp(-14.*dt))
+		if (last_fuel>.00001 and f.fuel<=.00001) or (last_rotor>0. and f.rotor_fuel<=0.):
+			empty=1.65
+	elif reset:
+		turn=0.
+		empty=0.
+		wind=0.
+	else:
+		return
+	last_angle=f.angle
+	last_velocity=v
+	last_fuel=f.fuel
+	last_rotor=f.rotor_fuel
+	empty=maxf(0.,empty-elapsed)
+	var fast:=smoothstep(8,50,f.speed)
+	var dive:=smoothstep(3,24,-f.vy)
+	var high:=smoothstep(46,390,f.y)
+	var floor_risk:=dive*(1.-smoothstep(1,23,f.y))
+	var rotor:=smoothstep(.55,1.,absf(turn))
+	var upside:=smoothstep(.1,.94,-cos(f.angle))
+	var stall:=1. if f.stall else 0.
+	var boost:=1. if f.boost else 0.
+	var dry:=smoothstep(0,.35,empty)
+	var glance:=high*smoothstep(.57,.93,sin(2.4*t))
+	var dizzy:=smoothstep(.7,1.10,f.spin_flash)
+	var celebrate:=smoothstep(0,.42,f.spin_flash)*(1.-dizzy)
+	var contact:Dictionary=f.contact
+	var recoil:=0.
+	if not contact.is_empty():
+		var age:float=t-contact.at
+		recoil=sin(PI*clampf(age/.21,0.,1.))
+		if contact.broken:celebrate=maxf(celebrate,smoothstep(.11,.29,age)*(1.-smoothstep(.51,.89,age)))
+	# Zagrożenie zależy od czasu do spotkania i pułapu. Cel daleko pod
+	# kurczakiem wywołuje spojrzenie w dół zamiast paniki.
+	var foe:Dictionary=f.revisit
+	if foe.is_empty() and f.next>=0 and f.next<f.foes.size():foe=f.foes[f.next]
+	var danger:=0.
+	var brave:=0.
+	var focus:=0.
+	var look:=Vector2(1.,-.08+.16*sin(2.4*t)+.18*dive)
+	look=look.lerp(Vector2(.16,.98).rotated(f.angle),glance)
+	if not foe.is_empty():
+		var dx:=WORLD.track_m(foe.x,f.scale_dist)-WORLD.track_m(f.x,f.scale_dist)
+		var dy:float=f.y-minf(foe.h*.56,maxf(3.,f.y*.95))
+		var count:=smoothstep(1,4,fear.get(foe.name,0))
+		var limit:=maxf(28.,absf(f.vx)*(1.9+count*1.15))
+		if dx*f.vx>=0.0 and absf(dx)<limit:
+			focus=1.-smoothstep(limit*.27,limit,absf(dx))
+			var close:float=focus*(1.-smoothstep(foe.h,foe.h+38.,f.y))
+			if foe.get("returning",false):brave=close
+			else:
+				var weaker:bool=f.power<foe.power
+				danger=close*maxf(count,.96 if weaker else .25)
+				brave=close*(1.-danger)
+			look=look.lerp(Vector2(dx,dy).normalized().rotated(f.angle),focus)
+	if dry>0.:look=look.lerp(Vector2(-.87,.48),dry*(1.-focus))
+	if dizzy>0.:look=look.lerp(Vector2.from_angle(13.*t),dizzy*(1.-focus))
+	if f.submerged:look=Vector2(.42,-.91).rotated(f.angle)
+	var ease:=1. if reset else 1.-exp(-12.*elapsed)
+	var fright:=maxf(maxf(floor_risk,danger),maxf(.69*stall,.6*upside+.27*rotor))
+	if f.submerged:fright=.85
+	alarm=lerpf(alarm,fright,ease)
+	delight=lerpf(delight,maxf(celebrate,maxf(boost*.84,fast*.38))*(1.-fright),ease)
+	fury=lerpf(fury,maxf(brave,dry*(1.-smoothstep(.56,1.19,empty)))*(1.-fright),ease)
+	blush=lerpf(blush,maxf(recoil,dry*smoothstep(1.02,1.41,empty)),ease)
+	gaze=gaze.lerp(look.limit_length(),1. if reset else 1.-exp(-20.*elapsed))
+	var opening:=maxf(maxf(alarm,blush),maxf(.45*glance,delight*.89))
+	var squeeze:=maxf(fury,maxf(recoil,rotor*.68))
+	var expression:=face.follow(Vector2(opening,squeeze),elapsed,5.3,.73,reset)
+	jaw=clampf(expression.x+.055*alarm*sin(23.*t),0.,1.)
+	# U nasady ciężar niesie szyja. Dalsze stawy mają różne okresy
+	# swobodnego ruchu i nie powielają drgań kadłuba.
+	wind=fposmod(wind+elapsed*(7.+12.*fast+3.*boost),TAU)
+	var launch:=1.-smoothstep(.015,.38,t-WORLD.RAMP_TIME)
+	var head:=Vector2(3.*boost+2.*brave-4.*stall-6.*launch-8.*recoil-6.*danger,
+		1.1*sin(t*4.6)+2.6*dive-3.1*stall-4.1*celebrate+3.*glance-3.*alarm+3.*dry)
+	head.y+=turn*3.2
+	head_joint.follow((head+load_force*3.3).limit_length(10.5),elapsed,4.7,.64,reset)
+	var stream:=clampf(-local.y/maxf(f.speed,7.),-1.,1.)
+	var curl:float=1.-fast*.65
+	var kick:float=sin(t*16.5)*(alarm+celebrate*.63)
+	var hang:=curl*4.+8.*launch-4.*boost+6.*stream-6.*turn
+	var tension:=Vector2(6.*launch+4.*alarm-3.*boost,hang)+load_force*5.3
+	rear_leg.follow(tension+Vector2(3.*kick,4.6*sin(t*5.1)+11.*kick),elapsed,3.8,.53,reset)
+	front_leg.follow(tension+Vector2(-2.*kick,2.7*sin(t*6.4)-10.*kick),elapsed,4.6,.56,reset)
+	comb_joint.follow(Vector2(-3.*boost,7.2*stream-3.4*turn+1.6*curl)+load_force*3.,elapsed,3.35,.49,reset)
+	wing_joint.follow(Vector2(0.,2.2*sin(t*5.4)+3.6*kick+turn*3.)+load_force*2.,elapsed,4.9,.51,reset)
 
-func paint(v, shade:Color, air_time:float) -> Vector2:
-	var t:float = v.clock
-	var boost:float = v.throttle
-	var fast := smoothstep(7, 42, v.f.speed)
-	var dive := smoothstep(2, 20, -v.f.vy)
-	var launch := 1.0-smoothstep(.02, .38, air_time)
-	var brace := maxf(boost, dive)
-	var hit:Dictionary = v.f.get("contact", {})
-	var recoil := 0.0
-	if not hit.is_empty():
-		recoil = sin(PI*clampf((t-hit.at)/.21, 0, 1))
-	var head := Vector2(4*boost-4*strain-6*launch-8*recoil, 1.7*sin(t*4.6)+3*dive-4*strain-25*v.camera.wing_lag)
-	var kick := sin(t*18.0)
-	var feet := Vector2(6*launch+strain*(3+3*kick)-3*brace,
-			(1.0-brace)*3*sin(t*6.4)+9*launch+strain*(4+5*kick)-4*brace)
-	var flap := 1.5*sin(t*5.5)-3.5*strain*kick+1.8*brace
-	# Fala biegnie od nasady grzebienia do końcówek.
-	for column in X.size():
-		var phase:float = wind - (263-X[column])*.016
-		var crest := Vector2(-4*boost+1.5*cos(phase), (2.7+fast*2+boost)*sin(phase)+3*dive)
+func _leg(v,shade:Color,rear:bool,t:float) -> void:
+	var leg:Spring=rear_leg if rear else front_leg
+	var hip:=_pos(151,105) if rear else _pos(137,101)
+	var knee:=_pos(124,118) if rear else _pos(101,114)
+	var foot:=_pos(58,116) if rear else _pos(42,102)
+	var offset:=leg.point.limit_length(19.)
+	knee+=Vector2(offset.x*.46,offset.y*.41+absf(offset.y)*.17)
+	foot+=offset
+	var bone:=PackedVector2Array([hip,knee,foot])
+	var amber:Color=(Color("#ef9908") if rear else SOLE)*shade
+	var ink:=INK*shade
+	v.draw_polyline(bone,ink,8.5,true)
+	v.draw_polyline(bone,amber,4.,true)
+	var stretch:=clampf(-offset.y*.012-leg.velocity.y*.00073,-.36,.36)
+	var flick:=.045*sin(t*5.+(1. if rear else 0.))+.11*delight
+	var tr:=Transform2D((-.36 if rear else .07)+stretch+flick,foot)
+	var shape:=tr*toe
+	v.draw_colored_polygon(shape,amber)
+	v.draw_polyline(shape.slice(1,shape.size()-2),ink,2.9,true)
+	v.draw_line(tr*Vector2(-20,-6),tr*Vector2(-17,-4),ink,1.6,true)
+
+func _eye(v,center:Vector2,far:bool,blink:float,shade:Color,t:float) -> void:
+	# Białko zakrywa wyłącznie statyczną źrenicę w obrębie konturu oka.
+	var white:=EGG*shade
+	var ink:=INK*shade
+	var cover:=center+(Vector2(7.05,-.92) if far else Vector2(9.16,-1.13))
+	v._oval(cover.x,cover.y,1.93 if far else 2.26,2.6 if far else 2.84,white)
+	var width:=6.0 if far else 8.25
+	var size:=.81 if far else 1.
+	var pupil:=center+gaze*Vector2(width,6.*size)
+	var surprise:=maxf(alarm,blush)
+	var radius:=size*(1.88+delight*.52-surprise*.53)
+	var fun:=delight*.35*(1.-alarm)
+	pupil.y+=size*(.6*fun*sin(18.*t+float(far)))
+	if blink<.94:
+		v._oval(pupil.x,pupil.y,radius,(1.-blink)*radius*1.37,ink)
+		if radius>1.82 and blink<.25:v._dot(pupil.x+.49,pupil.y-.8,.65,white,Color.TRANSPARENT,0)
+	var brow:=clampf(face.point.y,0.,1.)
+	if blink>.02 or brow>.06 or surprise>.45:
+		var q:=center+Vector2(0.,lerpf(-9.*size,1.2,blink)+2.4*brow)
+		var curve:=1.3+1.1*blink
+		var tilt:float=(brow*2.7-surprise*1.85)*(1.-blink)
+		var p:=PackedVector2Array([q+Vector2(-width*.94,-tilt),q+Vector2(0.,curve*(1.-surprise)),q+Vector2(width*.93,tilt)])
+		var color:=Color(ink,maxf(blink,maxf(brow,smoothstep(.45,.94,surprise))))
+		v.draw_polyline(p,color,1.84,true)
+
+func _face(v,head:Vector2,shade:Color,t:float) -> void:
+	var cycle:=fposmod(t,5.82)
+	var close:float=minf(absf(cycle-.45),minf(absf(cycle-3.89),absf(cycle-4.16)))
+	var blink:float=(1.-smoothstep(.029,.092,close))*(1.-alarm)
+	var grin:=smoothstep(.75,1.,delight)*smoothstep(.15,.83,sin(t*4.1))
+	_eye(v,head+_pos(304.5,56.),true,maxf(blink,grin),shade,t)
+	_eye(v,head+_pos(280.8,65.3),false,maxf(blink,grin*.85),shade,t)
+	if jaw>.035:
+		# Dolna szczęka otwiera się w dół. Korale opuszcza siatka poniżej.
+		var hinge:=head+_pos(265,85)
+		var aperture:=jaw*8.
+		jaw2[0]=hinge
+		jaw2[1]=hinge+Vector2(6,5)
+		jaw2[2]=hinge+Vector2(16,7.5)
+		jaw2[3]=hinge+Vector2(25,6.6)
+		jaw2[4]=hinge+Vector2(18,9.+aperture*.68)
+		jaw2[5]=hinge+Vector2(9,9.+aperture)
+		jaw2[6]=hinge+Vector2(3,6.+aperture*.62)
+		v.draw_colored_polygon(jaw2,Color("#54142a")*shade)
+		v.draw_polyline(jaw2,INK*shade,2.,true)
+		tongue[0]=jaw2[4]
+		tongue[1]=jaw2[5]
+		tongue[2]=jaw2[6]
+		v.draw_polyline(tongue,SOLE*shade,1.79,true)
+		if jaw>.34:
+			var tongue_tip:=hinge+Vector2(10.,7.6+aperture*.54)
+			v._oval(tongue_tip.x,tongue_tip.y,3.1,jaw*1.65,Color("#ff7562")*shade)
+	if alarm>.62:
+		var age:=fposmod(t*1.85,1.)
+		var p:=head+_pos(262.,77.)+Vector2(-13.*age,7.*age*age)
+		var r:=sin(PI*age)*smoothstep(.62,1.,alarm)
+		if r>.05:
+			v.draw_line(p,p+Vector2(4,-2)*r,Color("#27506b"),3.45*r,true)
+			v._dot(p.x,p.y,2.1*r,Color("#8ce7ff"),Color("#214355"),.86*r)
+
+func paint(v,shade:Color,_air_time:float) -> Vector2:
+	var t:float=v.clock
+	var head:=head_joint.point
+	head.y-=clampf(19.*v.camera.wing_lag,-2.5,2.5)
+	_leg(v,shade,true,t)
+	_leg(v,shade,false,t)
+	var breeze:float=1.6+2.6*smoothstep(7.,46.,v.f.speed)+.75*v.throttle
+	var wave:=comb_joint.point
+	var tail:=Vector2(1.3*cos(wind),2.6*sin(wind-.9)+wave.y*.51)
+	var wing:=wing_joint.point
+	for col in X.size():
+		var phase:float=wind-(263.-X[col])*.018
+		var flow:Vector2=wave+Vector2(1.5*cos(phase),breeze*sin(phase))
 		for row in Y.size():
-			var i:int = column + row*X.size()
-			var w := weights[i]
-			var offset := head*w.x + crest*w.y + feet*w.z
-			offset.y += flap*w.w
-			points[i] = rest[i] + offset
-	RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(), faces, points,
-			PackedColorArray([shade]), uv, PackedInt32Array(), PackedFloat32Array(), v.birds[7].get_rid())
+			var i:int=col+row*X.size()
+			var w:=weights[i]
+			var position:=rest[i]+head*w.x+tail*w.z+wing*w.w
+			if w.y>0.:
+				var ripple:=flow
+				ripple.y+=sin(phase+row*.88)*.88
+				position+=ripple*tips[i]
+			position.y+=wattle[i]*jaw*5.2
+			points[i]=position
+	RenderingServer.canvas_item_add_triangle_array(v.get_canvas_item(),faces,points,
+		PackedColorArray([shade]),uv,PackedInt32Array(),PackedFloat32Array(),v.birds[7].get_rid())
+	_face(v,head,shade,t)
 	return head

@@ -36,8 +36,8 @@ func setup(game,section:int):
 	var tier=result.rank
 	if result.prizes.size()>1:tier=maxi(tier,Loot.info(result.prizes[1]).rank)
 	tone=Color("#ff692e") if loss else Loot.COLORS[tier]
-	before=Bird.preview(u,self,Rect2(125,238,371,419),u.s.closet.wear)
-	after=Bird.preview(u,self,Rect2(125,238,371,419),u.s.closet.wear,"soot" if loss else ("wow" if tier>=3 else "happy"))
+	before=Bird.preview(u,self,Rect2(125,238,371,419),u.platform.visual(u.s),"forge" if furnace else "reel")
+	after=Bird.preview(u,self,Rect2(125,238,371,419),u.platform.visual(u.s),"soot" if loss else ("bonus" if result.prizes.size()>1 else "wow" if tier>=3 else "happy"))
 	after.hide()
 	prizes=Control.new()
 	prizes.size=size
@@ -135,6 +135,8 @@ func _advance(dt):
 	var phase=clampf(roll_time/ROLL_SECONDS,0.,1.)
 	var offset=lerpf(4.,STOP,1.-pow(1.-phase,2.4))
 	# Środek karty pod nieruchomym wskaźnikiem, niezależnie od FPS.
+	before.pilot.suspense=smoothstep(.03,1.,phase)
+	before.pilot.watch(before.size*Vector2(.86+.1*sin(offset*PI),.02))
 	strip.position.x=705.-(offset+.5)*STRIDE
 	if roundi(offset)!=last_notch:
 		last_notch=roundi(offset)

@@ -43,6 +43,9 @@ var mode_pages = preload("res://ui/ModePages.gd").new()
 var workshop=preload("res://ui/Workshop.gd").new()
 var barn_scene
 var pending_pose = ""
+const PilotMemory=preload("res://progression/PilotMemory.gd")
+var pilot_day=""
+var flight_victories=[]
 var meta=preload("res://progression/Expeditions.gd").new()
 var team=preload("res://net/Team.gd").new()
 var result={}
@@ -174,6 +177,7 @@ func _load_slot(index:int) -> bool:
 	if save_slot>=0 and drops.checkpoint>0 and not save_game():return false
 	drops.checkpoint=0
 	save_slot=index
+	pilot_day=""
 	load_issue=slot.get("backup",false)
 	s=SaveSlots.initial()
 	s.merge(slot.get("data",{}),true)
@@ -292,6 +296,7 @@ func equip(slot: int, index: int) -> void:
 			note("Najpierw odblokuj katalog Omega w sklepie bonusowym.")
 			return
 		Equipment.Purchase.INSUFFICIENT:
+			get_tree().call_group("catalog_pilot","react","poor")
 			note("Brakuje " + money(kit[slot][index].price - s.cash) + ".")
 			return
 		Equipment.Purchase.BOUGHT:
@@ -597,7 +602,9 @@ func _launch():
 		if s.act==2 and not modes.mode:research.effects(s,mods)
 	sim=modes.launch(self,mods) if modes.mode else Sim.new(s,mods,meta.boss(self),duo!=0)
 	sim.f.lan=team.online()
+	flight_victories.clear()
 	view=FlightView.new()
+	if not duo and not modes.mode:view.fear=s.get("pilot",{}).get("fear",{}).duplicate()
 	view.motion=s.get("motion",true)
 	view.record_step(sim.f)
 	view.size=Vector2(1280,800)
@@ -655,7 +662,12 @@ func _physics_process(dt):
 	if sim.f.soft and not was_soft:sound("land")
 	if s.audio:effects.update_loops(sim, dt)
 	if ramp<1.0 and sim.f.ramp>=1.0:sound("start")
-	if sim.hits>step_before:sound("smack")
+	if sim.hits>step_before:
+		sound("smack")
+		if not sim.f.contact.is_empty():
+			var name=sim.f.contact.foe.name
+			flight_victories.append(name)
+			view.fear.erase(name)
 	if sim.f.over and not was_over and not sim.f.soft and not sim.f.arrival:sound("win" if sim.finish or sim.defeated else "smack")
 	team.tick(self,sim.f,dt)
 	view.record_step(sim.f)
@@ -720,6 +732,7 @@ func _land(show_arrival=false):
 	for i in range(4):
 		s.best[i]=maxf(s.best[i],r[KEYS[i]])
 	_award(r)
+	PilotMemory.record(s,r,sim.f.contact,flight_victories)
 	s.day+=1
 	s.cash+=r.cash
 	s.xp+=r.xp

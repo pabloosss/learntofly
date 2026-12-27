@@ -3,7 +3,7 @@ extends Control
 ## Identyczne wykroje na wieszaku, w warsztacie i na trasie. Punkty mocowania
 ## podajemy w pikselach pozy, przed obrotem i oddaleniem kamery.
 const PINS = {
-	0:Vector4(232,82,91,193), 6:Vector4(292,64,160,103),
+	0:Vector4(232,82,91,193), 5:Vector4(263,81,133,190), 6:Vector4(292,64,160,103),
 	7:Vector4(292,60,158,98), 8:Vector4(289,69,173,140),
 	10:Vector4(300,148,169,149), 11:Vector4(284,55,159,61),
 	12:Vector4(239,82,98,193), 13:Vector4(205,54,104,192),
@@ -34,9 +34,9 @@ const SIGNS=[
 ]
 static var _cuts={}
 static var _colors={}
+const Actor=preload("res://ui/rig/Personality.gd")
+var pilot
 var outfit=""
-var mood="idle"
-var clock=0.0
 var feathers=[]
 var base_tint=Color.WHITE
 
@@ -210,15 +210,25 @@ static func dress(c,id:String,pose:int,corner:Vector2,s:float,head=Vector2.ZERO,
 static func fit_rig(rig,id:String):
 	var n=number(id)
 	if n<0:return
-	for pin in [Vector2(87,264),Vector2(204,263)]:
+	for i in 2:
+		var pin=[Vector2(204,263),Vector2(87,264)][i]
 		var shoe=Node2D.new()
 		shoe.draw.connect(_spats.bind(shoe,n,pin,1.08))
-		rig._body.add_child(shoe)
+		rig._feet[i].add_child(shoe)
 	for hat in [false,true]:
 		var layer=Node2D.new()
 		layer.draw.connect(_piece.bind(layer,n,hat,Vector2(296,77) if hat else Vector2(116,172),1.05))
 		var root=rig._head if hat else rig._torso
 		root.add_child(layer)
+
+static func actor(parent,id:String,motion:bool,free=true,polar=false,base=Color.WHITE):
+	var chicken=Actor.new()
+	parent.add_child(chicken)
+	if number(id)>=0:base=tint(id)
+	elif id in ["c0","c1","c2","c3","c4","c5"]:base=Color(CLASSIC[int(id[1])])
+	chicken.start("#fffdf4" if base==Color.WHITE else "#"+base.to_html(false),free,polar and number(id)<0,motion)
+	fit_rig(chicken,id)
+	return chicken
 
 static func preview(u,parent,box:Rect2,id:String,reaction:String="idle")->Control:
 	var p=new()
@@ -228,42 +238,36 @@ static func preview(u,parent,box:Rect2,id:String,reaction:String="idle")->Contro
 	p.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	p.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	p.outfit=id
-	p.mood=reaction
 	p.base_tint=tint(id)
 	if id.length()==2 and id[0]=="c":
 		p.base_tint=Color(CLASSIC[clampi(int(id[1]),0,5)])
-	for pose in [0,12,8,13]:
-		p.feathers.append(load("res://bird/%d.png"%pose))
 	parent.add_child(p)
-	p.set_process(u.s.get("motion",true) and box.size.x>200)
+	p.set_process(false)
+	if box.size.x>200:
+		p.pilot=actor(p,id,u.s.get("motion",true))
+		p.resized.connect(p._fit)
+		p._fit()
+		if reaction=="soot":p.pilot.modulate=Color("#776878")
+		if reaction!="idle":p.pilot.react(reaction)
+	else:
+		p.feathers.append(load("res://bird/0.png"))
 	return p
 
-func _process(dt):
-	clock+=dt
+func _fit():
+	var k=minf(size.x/422.,size.y/414.)
+	pilot.position=Vector2(size.x*.5-170*k,size.y*.95-316*k)
+	pilot.scale=Vector2.ONE*k
 	queue_redraw()
 
 func _draw():
-	var excited=mood in ["happy","wow"]
-	var ash=mood=="soot"
-	var jump=abs(sin(clock*5.2)) if excited else 0.
-	var bob=sin(clock*3.1)
-	var blink=fmod(clock,3.8)>.33 and fmod(clock,3.8)<.45
-	var i=(2 if mood=="happy" else 3) if excited else (1 if blink or ash else 0)
-	var pose=[0,12,8,13][i]
-	var scale1=minf(size.x/375.,size.y/438.)
-	var wh=feathers[i].get_size()
-	var s=scale1*(.97 if i==2 else 1.)
-	var bottom=Vector2(size.x*.5,size.y*.95)
-	draw_set_transform(bottom,0,Vector2(scale1,.14*scale1))
-	draw_circle(Vector2.ZERO,95-25*jump,Color("#351a2834"),true,-1,true)
-	var origin=Vector2(wh.x*.5,wh.y)
-	var position1=bottom-Vector2(0,(22*jump+(60 if i==2 else 0))*s)
-	var angle=.065*sin(6.*clock) if excited else (.014*bob if not ash else -.032)
-	draw_set_transform(position1,angle,Vector2(s,s*(1+.015*bob-.05*float(ash))))
-	draw_texture(feathers[i],-origin,Color("#554956") if ash else base_tint)
-	dress(self,outfit,pose,-origin,1.,Vector2.ZERO,clock)
-	if ash:
-		for j in 5:
-			var a=fposmod(.85*clock+j*.27,1.)
-			draw_circle(Vector2(-28+16*sin(6.*a+j),-226-128*a),6+13*a,Color(.25,.23,.27,.54*(1.-a)),true,-1,true)
-	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	if pilot:
+		draw_set_transform(Vector2(size.x*.5,size.y*.95),0,Vector2(pilot.scale.x,.13*pilot.scale.y))
+		draw_circle(Vector2.ZERO,122.,Color("#351a2834"),true,-1,true)
+		return
+	if feathers.is_empty():return
+	var s=minf(size.x/375.,size.y/438.)
+	var wh=feathers[0].get_size()
+	var corner=Vector2(-wh.x*.5,-wh.y)
+	draw_set_transform(Vector2(size.x*.5,size.y*.95),0,Vector2.ONE*s)
+	draw_texture(feathers[0],corner,base_tint)
+	dress(self,outfit,0,corner,1.)

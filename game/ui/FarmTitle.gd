@@ -300,7 +300,8 @@ func _look_and_repair(t:float,dt:float):
 	var target=AXLE
 	if sky>.25:target=flock[1].position
 	if aside>.3:target=Vector2(350,350)
-	if pointed!=null:target=scene.get_local_mouse_position()
+	var cursor=scene.get_local_mouse_position()
+	if pointed!=null or cursor.distance_to(head.position)<222.:target=cursor
 	if nut.visible:target=nut.position
 	var aim=(target-head.position).rotated(-head.rotation)-Vector2(38,-52)
 	gaze=gaze.lerp(aim.normalized(),1.0-exp(-dt*19.0))

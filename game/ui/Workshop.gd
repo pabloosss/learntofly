@@ -8,6 +8,7 @@ const Enemies = preload("res://enemies/Enemies.gd")
 
 const SLOTS = ["Pojazd", "Skrzydła", "Dopalacz", "Gadżet"]
 const TITLES = ["Pojazdy", "Skrzydła", "Dopalacze", "Gadżety"]
+const Wardrobe=preload("res://render/Costumes.gd")
 const ResultPilot = preload("res://ui/ResultPilot.gd")
 const Barn = preload("res://ui/Barn.gd")
 const FarmUI = preload("res://ui/FarmUI.gd")
@@ -206,7 +207,12 @@ func _catalog(u, slot: int) -> void:
 	drawing.draw.connect(func():
 		u.Draft.plate(drawing,Rect2(29,106,448,243),Color("#c8e3e7"),true)
 	)
-	var photo = u.gear_pic(book, worn, Rect2(52, 116, 401, 211))
+	var photo = u.gear_pic(book, worn, Rect2(78,116,384,211))
+	var helper=Wardrobe.actor(book,u.platform.visual(u.s),u.s.motion)
+	helper.add_to_group("catalog_pilot")
+	helper.scale=Vector2.ONE*.38
+	helper.position=Vector2(-72,218)
+	helper.react(u.pending_pose if u.pending_pose=="equip%d"%slot else "inspect%d"%slot)
 	photo.rotation_degrees = -3
 	if u.s.get("motion",true) and u.pending_pose=="equip%d"%slot:
 		photo.scale=Vector2.ONE*.78
@@ -227,6 +233,8 @@ func _catalog(u, slot: int) -> void:
 	var preview = func(part):
 		if not is_instance_valid(photo):return
 		photo.choose(part.id)
+		if part.id!=worn.id:
+			helper.react("inspect4" if part.get("type","")=="wirnik" else "inspect%d"%slot)
 		var equipped = part.id == worn.id
 		stamp.text = "Założone" if equipped else "Podgląd"
 		if is_instance_valid(upgrade):upgrade.visible = equipped
@@ -563,7 +571,7 @@ func _results(u) -> void:
 	if u.s.get("motion",true):
 		var mood=finish_pose(r)
 		if duel:mood="win" if r.distance>u.first.distance else "land"
-		ResultPilot.new().play(page,r,mood)
+		ResultPilot.new().play(page,r,mood,u.platform.visual(u.s))
 		award.pivot_offset=award.size*.5
 		award.scale=Vector2.ONE*.72
 		award.create_tween().tween_property(award,"scale",Vector2.ONE,.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

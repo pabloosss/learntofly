@@ -29,6 +29,8 @@ var motion=true
 var wheels=preload("res://render/VehicleMotion.gd").new()
 var kicked_at=-1.0
 const Costumes=preload("res://render/Costumes.gd")
+var fear:Dictionary={}
+var crash_puppet=preload("res://render/CrashPuppet.gd").new()
 var pilot_motion=preload("res://render/PilotMotion.gd").new()
 
 # Wygładzamy kadr, a każdy plan tła rzutujemy z faktycznej pozycji.
@@ -218,7 +220,7 @@ func _draw():
 	camera_speed=absf(f.vx)
 	camera.rig(f.angle,f.t,dt,cut or running)
 	throttle=lerpf(throttle,1.0 if f.boost else 0.0,1.0 if cut else 1.0-exp(-dt*8.0))
-	if motion:pilot_motion.advance(f,dt,cut)
+	if motion:pilot_motion.advance(f,dt,cut,fear)
 	var roll = camera.frame(self, dt, cut)
 	if cut or running:
 		hud.card_id=-1
@@ -493,18 +495,6 @@ func _pilot(shade):
 		Costumes.dress(self,look,7,-pilot_motion.SIZE*pilot_motion.PIVOT*pilot_motion.SCALE,pilot_motion.SCALE,head,clock)
 	else:
 		_bird(7,0,0,243,.46,.58,shade)
-	var blink_time=fmod(clock,3.8)
-	if blink_time<=.35 or blink_time>=.54 or f.get("stall",false):return
-	# Powieki są w lokalnym układzie pozy 07. Obracają się razem z głową.
-	var a=smoothstep(.35,.41,blink_time)*(1.0-smoothstep(.47,.54,blink_time))
-	var white=Color("#fffdf5")*shade
-	var lid=Color("#110e0b")
-	white.a*=a
-	lid.a=a
-	_oval(91.8+head.x,-8+head.y,2.1,2.65,white)
-	_oval(106.6+head.x,-13.5+head.y,1.9,2.5,white)
-	draw_polyline(PackedVector2Array([head+Vector2(74,-6),head+Vector2(82,-3),head+Vector2(92,-7)]),lid,2.0,true)
-	draw_polyline(PackedVector2Array([head+Vector2(96,-13),head+Vector2(101,-11),head+Vector2(107,-13)]),lid,2.0,true)
 
 # Zmiana wysokości odbywa się względem punktu oparcia, a nie środka obrazka.
 func _stance(p:Vector2, angle:float, bend:float):
@@ -533,7 +523,8 @@ func _hero(u):
 	var shade=Color(f.shade)
 	var hit=f.get("contact",{})
 	if not hit.is_empty() and not hit.broken:
-		impact.recoil(self,hit)
+		if motion:crash_puppet.paint(self,shade)
+		else:impact.recoil(self,hit)
 		return
 	if f.over and (f.get("arrival",false) or (not hit.is_empty() and f.crash<.37)):
 		_move_canvas(x,y,-f.angle,zoom)
@@ -556,6 +547,9 @@ func _hero(u):
 		_touchdown(x,f.crash,shade)
 		return
 	if f.over:
+		if motion:
+			crash_puppet.paint(self,shade)
+			return
 		var a=smoothstep(0,.75,f.crash)
 		var h=absf(sin(f.crash*13))*maxf(0,1-f.crash*2)*19
 		var squash=.27*cos(f.crash*26)*exp(-f.crash*6.0)
