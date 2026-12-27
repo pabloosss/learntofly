@@ -106,6 +106,30 @@ func _alignment(v,foe,side):
 			if distance!=55:check(side*(x-prev)<0,foe.name+" zmienił kierunek")
 			prev=x
 
+func _fragments(v, foe):
+	var sim = _run_at(foe, 1.0, false)
+	sim.step(DT)
+	var hit = sim.f.contact
+	if hit.is_empty():
+		check(false, "Brak kontaktu w próbie odłamków")
+		return
+	v.f = sim.f
+	var fx = v.impact
+	fx._capture(v, hit)
+	var idx = foe.get("art_id", foe.index)
+	fx._prepare_fragments(v, hit, idx)
+	check(fx._shards.size() == 20, "Niepełna siatka odłamków")
+	var first = fx._shards[0]
+	fx._prepare_fragments(v, hit, idx)
+	check(is_same(first, fx._shards[0]), "Ponowne budowanie siatki w tej samej animacji")
+	for piece in fx._shards:
+		for i in 4:
+			var expected = (piece.uv[i] - Vector2(0.5, 0.5)) * fx.size
+			check((piece.offset + piece.vertices[i]).distance_to(expected) < 0.001, "Odłamek poza ilustracją")
+	var mark = Vector2(v.screen_x(hit.x), v.ground - World.pilot_height(hit.y)) + hit.point
+	check(fx.touch.distance_to(mark) < 0.001, "Efekt poza punktem trafienia")
+
+
 func _journeys():
 	for boss in Enemies.BOSSES:
 		var state={"act":2,"gear":[11,17,16,11],"levels":[10,10,10],"record":6000,"cleared":7,"voyages":200,"polar":0}
@@ -187,26 +211,40 @@ func _spent_loadout():
 func _scaled_contact():
 	# Polowania mają obecnie skalę ×1. Sprawdzamy też samą geometrię
 	# przy mnożniku, by wczesne odrzucanie nie obcinało zasięgu kolizji.
-	var foe = Enemies.BOSSES[0]
-	for side in [1.0, -1.0]:
-		var f = _run_at(foe, side, false).f
-		var distance = f.x - foe.x
-		for scale_factor in [1.0, 10.0, 100.0]:
-			f.scale_dist = scale_factor
-			var start = foe.x + distance * scale_factor
-			f.x = start + side * 0.1 * scale_factor
-			var hit = SIM.Impact.crossing(foe, start, f.y, f.angle, f, DT)
-			check(not hit.is_empty() and hit.side == side, "Pominięta kolizja po zmianie skali")
-			if not hit.is_empty():
-				var dx = World.track_m(hit.x, scale_factor) - World.track_m(foe.x, scale_factor)
-				check(absf(dx - distance - side * 0.02) < 0.002, "Inne miejsce trafienia po zmianie skali")
+	# Pierwszy mors stoi przed granicą starego mnożnika, pozostali za nią.
+	# Dodatkowy cel kontrolny leży dokładnie na granicy.
+	var boundary = Enemies.BOSSES[0].duplicate()
+	boundary.x = World.OASIS
+	for foe in Enemies.BOSSES + [boundary]:
+		for side in [1.0, -1.0]:
+			var f = _run_at(foe, side, false).f
+			var distance = f.x - foe.x
+			for scale_factor in [1.0, 10.0, 100.0]:
+				f.scale_dist = scale_factor
+				var target_m = World.track_m(foe.x, scale_factor)
+				var start_m = target_m + distance
+				var start = World.map_m(start_m, scale_factor)
+				f.x = World.map_m(start_m + side * 0.1, scale_factor)
+				var hit = SIM.Impact.crossing(foe, start, f.y, f.angle, f, DT)
+				check(not hit.is_empty() and hit.side == side, "Pominięta kolizja po zmianie skali")
+				if not hit.is_empty():
+					var dx = World.track_m(hit.x, scale_factor) - target_m
+					check(absf(dx - distance - side * 0.02) < 0.002, "Inne miejsce trafienia po zmianie skali")
 
 
 func run():
+	# Seria w tle i widok uruchomiony jako pierwszy mają identyczne obrysy.
+	for foe in Enemies.FOES + Enemies.BOSSES:
+		SIM.Impact.surface(foe, 12.0, 0.0, 1.0, 10.0)
+	var standalone = SIM.Impact.profiles.duplicate()
+	SIM.Impact.profiles.clear()
 	var v=VIEW.new()
 	root.add_child(v)
+	for idx in standalone:
+		check(standalone[idx] == SIM.Impact.profiles[idx], "Inny obrys poza widokiem dla celu %d" % idx)
 	for foe in Enemies.FOES+Enemies.BOSSES:
 		_after_recoil(foe)
+		_fragments(v, foe)
 		for side in [1.0,-1.0]:
 			_crossings(foe,side)
 			_alignment(v,foe,side)

@@ -16,18 +16,15 @@ var clock:float
 var rise:float
 var actor:Vector2
 var zoom:float
-var polar:float
-var sea:float
-var desert:float
-var oasis:float
+const Roster = preload("res://enemies/EnemyRoster.gd")
+var region = preload("res://world/FlightRegion.gd").new()
 var zone:String
 var sky_ink:Color
 var enemy={}
 var equip=[]
 var attached=false
 var motion=true
-var wheels=preload("res://render/VehicleMotion.gd").new()
-var kicked_at=-1.0
+var gear_renderer = preload("res://render/FlightGear.gd").new()
 const Costumes=preload("res://render/Costumes.gd")
 var fear:Dictionary={}
 var crash_puppet=preload("res://render/CrashPuppet.gd").new()
@@ -37,7 +34,6 @@ var pilot_motion=preload("res://render/PilotMotion.gd").new()
 # Ten sam odcinek trasy pozostaje na miejscu również po zawróceniu.
 var previous_time=-1.0
 var camera_speed=0.0
-var rotor_phase=0.0
 var throttle=0.0
 const SkyArt = preload("res://render/art/SkyArt.gd")
 const LandscapeArt = preload("res://render/art/LandscapeArt.gd")
@@ -45,6 +41,8 @@ const Mill = preload("res://enemies/Windmill.gd")
 const FlightHud = preload("res://ui/FlightHud.gd")
 const FACES = FlightHud.FACES
 var hud = FlightHud.new()
+# Main podaje ustawienia gracza. Samodzielny podgląd używa domyślnych klawiszy.
+var controls = preload("res://flight/FlightControls.gd").new()
 var ramp = preload("res://render/RampPainter.gd").new()
 var arrival=preload("res://render/OasisArrival.gd").new()
 const Collision = preload("res://physics/BossCollision.gd")
@@ -82,7 +80,7 @@ func _ready():
 	else:
 		art=_cache
 
-func _line(a,b,c,d,col=DARK,w=2):
+func _line(a: float, b: float, c: float, d: float, col: Color = DARK, w: float = 2) -> void:
 	draw_line(Vector2(a,b),Vector2(c,d),col,w,true)
 
 func _poly(pts:Array,col:Color,outline:Color=CLEAR,thick:float=1.6):
@@ -97,23 +95,23 @@ func _poly(pts:Array,col:Color,outline:Color=CLEAR,thick:float=1.6):
 			arr.append(arr[0])
 		draw_polyline(arr,outline,thick,true)
 
-func _box(x,y,w,h,col,edge=CLEAR,thick=1.6):
-	var r=Rect2(x,y,w,h)
+func _box(x: float, y: float, w: float, h: float, col: Color, edge: Color = CLEAR, thick: float = 1.6) -> void:
+	var r := Rect2(x,y,w,h)
 	draw_rect(r,col)
 	if edge.a>0:
 		draw_rect(r,edge,false,thick,true)
 
-func _dot(x,y,r,col,edge=CLEAR,width=1.6):
+func _dot(x: float, y: float, r: float, col: Color, edge: Color = CLEAR, width: float = 1.6) -> void:
 	draw_circle(Vector2(x,y),r,col,true,-1,true)
 	if edge.a>0:
 		draw_circle(Vector2(x,y),r,edge,false,width,true)
 
 # Skalowanie gotowego obrysu eliminuje setki obliczeń sin/cos w klatce.
 static var unit_circle=PackedVector2Array()
-func _oval(x,y,w,h,col):
+func _oval(x: float, y: float, w: float, h: float, col: Color) -> void:
 	if unit_circle.is_empty():
 		for i in 28:unit_circle.append(Vector2.from_angle(i*TAU/28.0))
-	var tr=Transform2D(Vector2(w,0),Vector2(0,h),Vector2(x,y))
+	var tr := Transform2D(Vector2(w,0),Vector2(0,h),Vector2(x,y))
 	draw_colored_polygon(tr*unit_circle,col)
 
 func _grad(y,ht,from_col:Color,to_col:Color):
@@ -129,12 +127,13 @@ func _text(s,x,y,sz,col=DARK,font:Font=null,align=0):
 func _reset():
 	draw_set_transform(Vector2.ZERO)
 
-func _move_canvas(x,y,rot=0,sc=1.0):
+func _move_canvas(x: float, y: float, rot: float = 0, sc: float = 1.0) -> void:
 	draw_set_transform(Vector2(x,y),rot,Vector2(sc,sc))
 
-func _blit(key,x,y,w,h,col=Color.WHITE):
-	if art.has(key):
-		draw_texture_rect(art[key],Rect2(x,y,w,h),false,col)
+func _blit(key, x: float, y: float, w: float, h: float, col: Color = Color.WHITE) -> void:
+	var texture: Texture2D = art.get(key)
+	if texture:
+		draw_texture_rect(texture,Rect2(x,y,w,h),false,col)
 
 func _rand(n:float)->float:
 	return fposmod(sin(531.78*n+71.72)*57133.0,1.0)
@@ -155,31 +154,7 @@ func _mill(x:float,y:float,s:float):
 	_dot(x,y-151*s,10*s,Color("#cd8a54"),DARK,2)
 
 func _update_zone():
-	var m=World.track_m(f.x,dist_scale)
-	if f.act==2:
-		# Oazę i lód oddziela jeden ocean, również w locie powrotnym.
-		polar=smoothstep(World.SOUTH_SEA+250,World.ICE_SHORE+270,m)
-		sea=smoothstep(World.SOUTH_SEA-350,World.SOUTH_SEA+90,m)-smoothstep(World.ICE_SHORE-150,World.ICE_SHORE+220,m)
-		oasis=1.0-smoothstep(220,World.SOUTH_SEA-110,m)
-		desert=1.0-smoothstep(280,World.SOUTH_SEA+90,m)
-		zone="Oaza" if m<World.SOUTH_SEA-260 else "Plaża"
-		for i in World.SOUTH_STOPS.size():
-			if m<World.SOUTH_STOPS[i]:break
-			zone="Ocean Południowy" if i==0 else World.SOUTH_NAMES[i]
-		return
-	var p=m/float(World.OASIS)
-	polar=0.0
-	oasis=smoothstep(.971,.998,p)
-	desert=smoothstep(.703,.807,p)
-	sea=smoothstep(World.SEA_START-365,World.SEA_START+90,m)-smoothstep(World.SEA_END-90,World.SEA_END+365,m)
-	zone="Łąki"
-	if p>.081:zone="Pola wiatraków"
-	if p>.148:zone="Lasy"
-	if p>.273:zone="Wybrzeże"
-	if m>World.SEA_START:zone="Morze"
-	if m>=World.SEA_END:zone="Klify"
-	if p>.774:zone="Pustynia"
-	if p>.978:zone="Oaza"
+	zone = region.sample(f.act, World.track_m(f.x, dist_scale))
 
 func record_step(state: Dictionary) -> void:
 	frames.record(state)
@@ -211,12 +186,7 @@ func _draw():
 	var height=maxf(0.0,f.y)
 	var dt=clock-previous_time
 	var cut=previous_time<0 or dt<0 or dt>.65
-	if equip[3]=="parasol":
-		var target=1.0 if f.vy<0 else 0.0
-		umbrella=target if cut else move_toward(umbrella,target,maxf(0,dt)*5.0)
-	if f.gear[1]=="fan":
-		var rate=f.get("rotor_power",1.0)
-		rotor_phase=fmod(rotor_phase+maxf(0,dt)*rate,TAU)
+	gear_renderer.advance(self, dt, cut)
 	camera_speed=absf(f.vx)
 	camera.rig(f.angle,f.t,dt,cut or running)
 	throttle=lerpf(throttle,1.0 if f.boost else 0.0,1.0 if cut else 1.0-exp(-dt*8.0))
@@ -226,15 +196,13 @@ func _draw():
 		hud.card_id=-1
 		sky.clear_trail()
 	previous_time=clock
-	enemy=f.get("revisit",{})
-	if enemy.is_empty():
-		enemy=f.foes[f.next] if f.next>=0 and f.next<f.foes.size() else {}
+	enemy = Roster.visible_target(f)
 	_update_zone()
-	sky_ink=WHITE if polar>.27 or height>=61 else Color("#1a3b46")
+	sky_ink=WHITE if region.polar>.27 or height>=61 else Color("#1a3b46")
 	sky.paint(self,height)
 	landscape.paint(self)
 	ramp.paint(self)
-	if not running:_release()
+	if not running:gear_renderer.release(self)
 	_course()
 	if not running and not f.over and not f.soft and not f.submerged:
 		sky.rush(self)
@@ -271,7 +239,7 @@ func screen_x(map_distance: float) -> float:
 	return World.screen_x(target_m, World.track_m(f.x, dist_scale), origin, World.TRACK_PIXELS)
 
 func _course():
-	var left=World.track_m(f.x,dist_scale)-(origin+284)/World.TRACK_PIXELS
+	var left = World.meter_at(-284.0, World.track_m(f.x, dist_scale), origin, World.TRACK_PIXELS)
 	var tick=100.0
 	var mark=maxf(tick,ceil(World.map_m(left,dist_scale)/tick)*tick)
 	var record_x=screen_x(f.record)
@@ -333,150 +301,6 @@ func _enemy(foe,where):
 		_move_canvas(where,top+h*Mill.AXLE.y/320.0,Mill.angle(clock),h/320.0)
 		_blit("mill_rotor",-124,-124,248,248)
 		_reset()
-
-# Ten sam sprzęt co w warsztacie. Położenie każdej części jest liczone
-# względem kurczaka przed obrotem całego zestawu.
-const Model=preload("res://render/GearModel.gd")
-const WING_SCALE=.66
-const ENGINE_SCALE=.293
-var umbrella=0.0
-
-func _release():
-	# Koła zatrzymują się na progu. Pojazd zostaje w świecie również po nawrocie.
-	if camera.ramp_lip< -125 or camera.ramp_lip>1520 or camera.rail(1)>965:return
-	var age=maxf(0.0,f.t-World.RAMP_TIME)
-	var q=1.0-52.0*smoothstep(.0,.42,age)/camera.ramp_length
-	var x=camera.ramp_lip-(1.0-q)*camera.ramp_length
-	var y=camera.rail(q)
-	_vehicle(equip[0],Vector2(x,y),camera.slope(q),age)
-	_reset()
-	if age>.46:return
-	for i in 12:
-		var t=clampf((age-.05*_rand(130+i))/.4,0,1)
-		var d=-1.0 if i%2 else 1.0
-		var px=camera.ramp_lip+d*t*(20+_rand(50+i)*94)
-		var py=camera.rail(1)-8-t*(_rand(30+i)*60+28)+31*t*t
-		var r=3+9*t
-		_oval(px,py,r,r*.75,Color(1.0,.95,.81,.72*sin(PI*t)*(1.0-t)))
-
-func _vehicle(id: String, center: Vector2, angle: float, released = -1.0) -> float:
-	var frame=Transform2D(angle,Vector2(zoom,zoom),0.0,center)
-	var r=Rect2(Vector2(-220,-228)*Camera.CAR_SCALE, Model.CELL*Camera.CAR_SCALE)
-	if not motion:
-		Model.vehicle(self,id,r,-1,0,0,0,frame,0,f.get("mounts",{}))
-		return 0.0
-	if f.get("kicked",false) and kicked_at<0:kicked_at=clock
-	var kick=0.0 if kicked_at<0 else 1.0-smoothstep(.035,.31,clock-kicked_at)
-	var travel=wheels.distance(camera,f.ramp,f.get("run_speed",16.0))
-	var speed=smoothstep(.05,.87,f.ramp)
-	# Docisk w dolinie i odciążenie na progu nie zmieniają położenia osi.
-	var spring=5.0*smoothstep(.53,.79,f.ramp)*(1.0-smoothstep(.86,1.0,f.ramp))+2.0*kick
-	if released>=0:
-		var retreat=52.0*smoothstep(0,.42,released)
-		travel-=retreat/(Camera.CAR_SCALE*zoom*maxf(.6,cos(angle)))
-		spring=-6.0*sin(24*released)*exp(-9*released)
-		speed=1.0-smoothstep(0,.26,released)
-	if id in Model.Vehicles.RUNNERS:spring=0.0
-	Model.vehicle(self,id,r,clock,travel,speed,spring,frame,kick,f.get("mounts",{}))
-	return spring
-
-func _wing(id):
-	var origin_w=Vector2(-224,-300)*WING_SCALE
-	for x in [164,288]:
-		var a=origin_w+Vector2(x,165)*WING_SCALE
-		var b=Vector2(-25 if x==164 else 5,-2)
-		draw_line(a,b,DARK,3.8,true)
-		draw_line(a,b,Color("#d4ae73"),1.25,true)
-	Model.paint(self,id,Rect2(origin_w,Model.CELL*WING_SCALE),rotor_phase*8,true,f.get("mounts",{}),clock if motion else -1.0)
-	if id=="kite":
-		# Wstążka za lewym rogiem. Jej końcówka reaguje na prędkość.
-		var a=origin_w+Vector2(22,196)*WING_SCALE
-		for i in 3:
-			var b=a+Vector2(-15,4+7*sin(clock*12-i*1.7))
-			draw_line(a,b,DARK,1.9,true)
-			if i==1:
-				_poly([b.x-6,b.y-6,b.x+6,b.y+4,b.x-6,b.y+6],RED,DARK,1.6)
-			a=b
-
-func _exhaust(id,x,y):
-	# Zapłon i odcięcie pochodzą wprost z Sim. Dysza wszystkich modeli
-	# wypada w tym samym punkcie, również po pełnym obrocie.
-	if not f.boost:return
-	var gas=id in ["cola","cork","lemon"]
-	var air=id in ["pump","leaf","blower"]
-	var edge=Color("#ef5a28")
-	var hot=Color("#ffbc36")
-	var core=Color("#fff5bb")
-	if id in ["honey","sun"]:
-		edge=Color("#c47420")
-		hot=Color("#ffca20")
-	elif id in ["jet","pulse","omega_engine"]:
-		hot=Color("#bd70ff") if id=="pulse" else Color("#4de6f8")
-		edge=Color("#723cc4") if id=="pulse" else Color("#2677c0")
-		core=WHITE
-	for j in 10:
-		var age=fposmod(j*.1+clock*1.93,1.0)
-		var xx=x-190*age
-		var yy=y+sin(j*3.4)*age*23
-		var alpha=(1-age)*.84
-		if gas:
-			_dot(xx,yy,2+_rand(j)*6,Color(.9,1,1,alpha*.67),Color(.96,1,1,alpha),1.6)
-		elif air:
-			_line(xx,yy,xx+age*38,yy*.82,Color(.96,1,1,alpha),2+age*2)
-		else:
-			var c=WHITE if id!="omega_engine" else hot
-			_oval(xx,yy,6+age*11,5+age*10,Color(c,alpha*.67))
-	if gas or air:
-		for side in [-1,0,1]:
-			var end=x-61-12*sin(clock*19+side*2)
-			_line(x,y+side*2,end,y+side*11,Color("#bdfaffbd"),4.5)
-		return
-	if f.mode==2:
-		for i in 12:
-			var age=fposmod(clock*2.5+i*.38,1.0)
-			var xx=x-23-160*age
-			var yy=y+sin(21*i)*54*age
-			_line(xx,yy,xx+12,yy*.88,Color("#ffdd6e") if i%2 else WHITE,2.1)
-	var length=96+16*sin(clock*34)
-	_poly([x+3,y-9,x-26,y-11,x-71,y-10,x-54,y-6,x-length,y,x-45,y+5,x-72,y+12,x-24,y+10,x+3,y+8],hot,edge,2)
-	_poly([x+2,y-5,x-22,y-6,x-66,y,x-20,y+6,x+2,y+5],core)
-
-func _motor(id):
-	if id=="none_boost":return
-	var nozzle=Vector2(-130,-9)
-	var corner=nozzle-Vector2(32,130)*ENGINE_SCALE
-	_line(-53,-8,-6,4,DARK,7)
-	_line(-53,-8,-6,4,Color("#b4b8ac"),3)
-	_exhaust(id,nozzle.x,nozzle.y)
-	Model.paint(self,id,Rect2(corner,Model.CELL*ENGINE_SCALE),0,true,f.get("mounts",{}),clock if motion else -1.0)
-
-func _payload(id):
-	if id=="none_load" or f.gear[3]=="none":return
-	if id=="parasol":
-		# Rozwija się za skrzydłem, po przeciwnej stronie niż dziób.
-		var open=smoothstep(.0,1.,umbrella)
-		var handle=Vector2(-61,-48)
-		draw_line(Vector2(-19,-8),handle,DARK,3.8,true)
-		var top=handle+Vector2(-155,-34)*open
-		draw_line(handle,top,DARK,3.5,true)
-		if open<.5:
-			var dim=Model.CELL*.34
-			Model.paint(self,"parasol_folded",Rect2(top-Vector2(dim.x*.86,dim.y*.5),dim),0,true,f.get("mounts",{}),clock if motion else -1.0)
-		else:
-			var k=lerpf(.27,.44,open)
-			Model.paint(self,id,Rect2(top-Vector2(230,214)*k,Model.CELL*k),0,true,f.get("mounts",{}),clock if motion else -1.0)
-		return
-	var k=.232 if id in ["cornbag","potato","spring","meteor"] else .215
-	var h=lerpf(22.0,41.0,smoothstep(.05,1.9,f.y))
-	var swing=pilot_motion.hanger.point.x if motion else 0.
-	var center=Vector2(8,2)+Vector2(0,h-2.).rotated(-swing)
-	for side in [-1,1]:
-		var a=Vector2(12+12*side,2)
-		draw_line(a,center+Vector2(16*side,-6),DARK,3.4,true)
-	var dim=Model.CELL*k
-	if id=="spring":
-		dim.y*=lerpf(.49,1.,smoothstep(.0,.85,f.y))
-	Model.paint(self,id,Rect2(center-dim*.5,dim),0,true,f.get("mounts",{}),clock if motion else -1.0)
 
 func _bird(n,x,y,w,cx,cy,mod=Color.WHITE):
 	var im=birds[n]
@@ -569,9 +393,9 @@ func _hero(u):
 	if u<1:
 		var angle=camera.slope(u)
 		var id=equip[0]
-		var spring=_vehicle(id,actor,angle)
+		var spring=gear_renderer.vehicle(self, id, actor, angle)
 		# Podeszwa trafia w pokład, koła w tor, także na końcu rampy.
-		var deck=Vector2(-7,Model.FOOT_Y.get(id,165)+spring-228)*Camera.CAR_SCALE
+		var deck = Camera.deck_offset(id, spring)
 		var p=actor+deck.rotated(angle)*zoom
 		var stance=lerp_angle(angle+.04*sin(clock*16),-f.angle,smoothstep(.83,1.0,u))
 		var crouch=.22*smoothstep(.56,.82,u)-.29*smoothstep(.86,1.0,u)
@@ -586,13 +410,13 @@ func _hero(u):
 	_oval(x+5,ground+3,53,5,Color(.23,.18,.18,.22*(1-clampf(f.y/30.0,0,1))))
 	var angle=-f.angle
 	_move_canvas(x,y,angle,zoom)
-	if equip[3]=="parasol":_payload(equip[3])
+	if equip[3]=="parasol":gear_renderer.payload(self, equip[3])
 	_move_canvas(x,y,angle+camera.wing_lag,zoom*camera.deployment)
-	_wing(equip[1])
+	gear_renderer.wing(self, equip[1])
 	_move_canvas(x,y,angle,zoom)
-	if equip[3]!="parasol":_payload(equip[3])
+	if equip[3]!="parasol":gear_renderer.payload(self, equip[3])
 	_pilot(shade)
-	_motor(equip[2])
+	gear_renderer.motor(self, equip[2])
 	if motion:pilot_motion.gesture(self,shade*Costumes.tint(f.get("costume","")))
 	_reset()
 
@@ -614,7 +438,7 @@ func _wash():
 		var water=m>landscape.start and m<landscape.end
 		var alpha=power*sin(PI*age)
 		var h=(17.0+_rand(seed+13)*38.0)*alpha
-		var tint=Color("#e3fbff") if water else Color("#ffeeae").lerp(WHITE,polar)
+		var tint=Color("#e3fbff") if water else Color("#ffeeae").lerp(WHITE,region.polar)
 		_oval(x,ground-9-h,2.0+3.0*alpha,1.3+2.6*alpha,Color(tint,alpha*.90))
 		if water:_line(x-11,ground-3,x+14,ground-5,Color(WHITE,alpha*.67),2.5)
 

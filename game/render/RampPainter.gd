@@ -35,7 +35,7 @@ func paint(v) -> void:
 	var length: float = v.camera.ramp_length
 	var lip: float = v.camera.ramp_lip
 	if lip*zoom< -195 or lip>length+1530/zoom or v.camera.rail(0)*zoom>960:return
-	var scale_track=Vector2.ONE*zoom
+	var scale_track := Vector2.ONE*zoom
 	v.draw_set_transform(Vector2.ZERO,0,scale_track)
 	# Stalowa kratownica wyprawy korzysta z tych samych wymiarów co drewniana.
 	var steel: bool = v.f.act == 2
@@ -44,21 +44,21 @@ func paint(v) -> void:
 	var brace=Color("#2a638f") if steel else Color("#9a5d35")
 	var diagonal=Color("#76bed6") if steel else Color("#d49c60")
 	var edge=Color("#d3ffff") if steel else Color("#ffe5aa")
-	var start_x = lip - length
+	var start_x := lip - length
 	var y0=v.camera.rail(0)
-	var spans=ceili(length/138.0)
+	var spans := ceili(length/138.0)
 	var lower: float = (v.ground - 7) / zoom
 	# Podwójne belki i stężenia. Nie rysuj odległych przęseł poza kadrem.
 	for j in spans+1:
-		var t=float(j)/spans
-		var x=start_x+length*t
+		var t := float(j)/spans
+		var x := start_x+length*t
 		if (x+140)*zoom< -88 or x*zoom>1380:continue
-		var y=v.camera.rail(t)
+		var y: float = v.camera.rail(t)
 		if y>lower:continue
 		if j<spans:
 			var dest=x+length/spans
-			var right=v.camera.rail(float(j+1)/spans)
-			var rows=clampi(ceili((lower-minf(y,right))/202.0),1,16)
+			var right: float = v.camera.rail(float(j+1)/spans)
+			var rows := clampi(ceili((lower-minf(y,right))/202.0),1,16)
 			for k in rows:
 				var top=lerpf(y+30,lower,float(k)/rows)
 				var bot=lerpf(y+30,lower,float(k+1)/rows)
@@ -106,13 +106,13 @@ func paint(v) -> void:
 		v._oval(0,0,4,19,Color("#fbc770"))
 		v._oval(-1,0,2.9,17,Color("#862f2b"))
 		v.draw_set_transform(Vector2.ZERO,0,scale_track)
-	var n=ceili(length/37.0)
+	var n := ceili(length/37.0)
 	for i in n:
-		var a=start_x+length*i/n
+		var a := start_x+length*i/n
 		if (a+38)*zoom< -76 or a*zoom>1356:continue
-		var b=start_x+length*(i+1)/n
-		var y=v.camera.rail(float(i)/n)
-		var y2=v.camera.rail(float(i+1)/n)
+		var b := start_x+length*(i+1)/n
+		var y: float = v.camera.rail(float(i)/n)
+		var y2: float = v.camera.rail(float(i+1)/n)
 		var paint=Color("#d79555") if i%2 else Color("#c37b40")
 		if steel:
 			paint=Color("#239ad2") if i%2 else Color("#1478ac")

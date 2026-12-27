@@ -52,6 +52,19 @@ func launch(wing,engine=0,altitude_rank=0):
 			max_nose = maxf(max_nose,absf(rad_to_deg(angle_difference(old,run.f.angle))))
 	return run
 
+# Zmiana kierunku wektora (vx, vy) po puszczeniu steru przy 60 Hz
+# w bazie v35. Osobne wyniki dla obrotów w lewo i w prawo.
+const ROTOR_RELEASE = {
+	"mill": [-0.671, -1.837], "rotor": [-0.739, -2.383],
+	"gyro": [-0.859, -2.708], "mixer": [-0.963, -2.849],
+	"dragon": [-0.931, -4.810], "heli": [-0.733, 0.158]
+}
+
+func glide_heading(run):
+	# Skrzydło skręca wektor nośny, wirnik obraca wyłącznie ciąg.
+	# Przy zawisie śmigłowca air_y pomija opadanie i daje pozorny skok kąta.
+	return Vector2(run.f.vx, run.f.vy if run.rotor else run.air_y).angle()
+
 func steering(wing,direction):
 	# Z wysokiej rampy także przy nurkowaniu jest miejsce na zakręt.
 	var run = launch(wing,0,10)
@@ -60,16 +73,22 @@ func steering(wing,direction):
 		run.step(DT,direction)
 		max_nose = maxf(max_nose,absf(rad_to_deg(angle_difference(old,run.f.angle))))
 	check(absf(run.f.trim)>=deg_to_rad(165.0), "Obrót przed puszczeniem steru")
-	var heading = Vector2(run.f.vx,run.air_y).angle()
+	var heading = glide_heading(run)
 	var held = launch(wing,0,10)
 	for tick in roundi(run.time_air/DT)+1:
 		held.step(DT,direction)
 	var trim = run.f.trim
 	run.step(DT)
-	max_release = maxf(max_release,absf(rad_to_deg(angle_difference(heading,Vector2(run.f.vx,run.air_y).angle()))))
+	var turn = rad_to_deg(angle_difference(heading, glide_heading(run)))
+	if run.rotor:
+		var expected = ROTOR_RELEASE[run.wing.id][0 if direction < 0 else 1]
+		check(absf(turn - expected) < 0.02, "Zmiana toru wirnika " + run.wing.id)
+	else:
+		max_release = maxf(max_release, absf(turn))
 	# Ostatni krok z wciśniętą strzałką i pierwszy bez niej różnią się
 	# kątem dzioba, ale oba liczą siły od tej samej poprzedniej orientacji.
 	check(absf(held.f.vx-run.f.vx)+absf(held.f.vy-run.f.vy)<0.0001,"Puszczenie strzałki zmienia siły w locie")
+	check(absf(angle_difference(glide_heading(held), glide_heading(run))) < 0.00001,"Nieciągły obrót po puszczeniu steru")
 	check(is_equal_approx(trim,run.f.trim),"Po puszczeniu klawisza zmienił się kąt dzioba")
 	for frame in 50:
 		var old = run.f.angle
@@ -192,5 +211,5 @@ func _initialize():
 		throttle(engine)
 	check(max_nose<=5.01,"Przeskok dzioba na starcie lub przy wyrównaniu")
 	check(max_release<=4.2,"Skok kierunku lotu po puszczeniu steru")
-	print("Maksymalna zmiana w jednej klatce przy 60 Hz • dziób %.2f° • kierunek po puszczeniu %.2f° • błędy %d" % [max_nose,max_release,failures])
+	print("Maksymalna zmiana w jednej klatce przy 60 Hz • dziób %.2f° • szybowiec po puszczeniu %.2f° • błędy %d" % [max_nose,max_release,failures])
 	quit(1 if failures else 0)

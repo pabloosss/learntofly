@@ -90,20 +90,18 @@ class Spy:
 	func _mill(x:float,y:float,s:float):
 		mills.append(x)
 		super._mill(x,y,s)
-	func _tree(_x:float,_y:float,_s:float,_shade:float):
-		pass
-	func _blit(key,x,y,w,h,_col=Color.WHITE):
+	func _blit(key, x: float, y: float, w: float, h: float, _col: Color = Color.WHITE) -> void:
 		sprites.append([key,canvas*Rect2(x,y,w,h)])
-	func _move_canvas(x,y,_rot=0,_sc=1.0):
+	func _move_canvas(x: float, y: float, _rot: float = 0, _sc: float = 1.0) -> void:
 		buoys.append(Vector2(x,y))
 		canvas=Transform2D(_rot,Vector2(_sc,_sc),0,Vector2(x,y))
 	func _poly(_p:Array,_col:Color,_outline:Color=CLEAR,_thick:float=1.6):
 		pass
-	func _dot(_x,_y,_r,_col,_edge=CLEAR,_width=1.6):
+	func _dot(_x: float, _y: float, _r: float, _col: Color, _edge: Color = CLEAR, _width: float = 1.6) -> void:
 		pass
-	func _line(_a,_b,_c,_d,_col=DARK,_w=2):
+	func _line(_a: float, _b: float, _c: float, _d: float, _col: Color = DARK, _w: float = 2) -> void:
 		pass
-	func _box(_x,_y,_w,_h,_col,_edge=CLEAR,_thick=1.6):
+	func _box(_x: float, _y: float, _w: float, _h: float, _col: Color, _edge: Color = CLEAR, _thick: float = 1.6) -> void:
 		pass
 	func _reset():
 		canvas=Transform2D.IDENTITY
@@ -158,7 +156,7 @@ func _visibility():
 	for hunt in [true,false]:
 		view.f.foes=[{}] if hunt else []
 		for part in [[35,"palace",map._resort],[792,"lighthouse",map._resort],
-				[4160,"ice",map._headlands],[7470,"station",map._outposts]]:
+				[4160,"ice",map._headlands],[7470,"station",map._stations]]:
 			view.f.x=part[0]
 			map.locate(view)
 			view.sprites.clear()
@@ -202,7 +200,9 @@ func _climb():
 		[643,"cottage",240,map._valley],[1055,"summit",450,map._peaks],
 		[1972,"cottage",120,map._fields],[2077,"lighthouse",410,map._harbour],
 		[4190,"arch",410,map._headlands],[5010,"pyramid",240,map._headlands],
-		[6035,"palace",180,map._dunes],[7470,"station",150,map._outposts]
+		[6035,"palace",180,map._dunes],
+		# Szczyt stacji jest na y=798,63 przy 149 m i y=800,85 przy 150 m.
+		[7470,"station",149,map._stations]
 	]:
 		var south=sample[1]=="station"
 		view.dist_scale=1000.0 if south else 1.0
@@ -223,6 +223,8 @@ func _climb():
 				if sprite[0]!=sample[1]:continue
 				var rect=sprite[1]
 				if absf(rect.get_center().x-view.origin)<160:current=rect
+			if south and h==150:
+				check(current.has_area() and absf(current.position.y-800.85)<0.1,"Stacja zmieniła pozycję lub zniknęła przed krawędzią")
 			if not current.has_area() or current.position.y>=800:
 				check(h>sample[2],"Za wcześnie zniknął %s na %d m"%[sample[1],h])
 				check(last.position.y>793,"Ucięcie %s na %d m"%[sample[1],h])

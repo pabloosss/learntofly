@@ -15,6 +15,18 @@ const PILOT_RY = 28.0
 const PILOT_OFFSET = 6.0
 const SAMPLE_GAP_PX = 13.0
 static var profiles = {}
+const HALF_SLICES = 5
+const SLICE_STEP = 1.0 / HALF_SLICES
+static var _width_factors := _pilot_slices()
+
+# Współczynniki elipsy zależą tylko od numeru przekroju, również po obrocie.
+static func _pilot_slices() -> PackedFloat64Array:
+	var widths := PackedFloat64Array()
+	for i in range(-HALF_SLICES, HALF_SLICES + 1):
+		var u: float = i * SLICE_STEP
+		widths.append(sqrt(maxf(0.0, 1.0 - u * u)))
+	return widths
+
 
 # Kadr i symulacja korzystają z identycznego rozmiaru oraz przekroju przeszkody.
 static func height_for(foe: Dictionary) -> float:
@@ -27,7 +39,7 @@ static func depth(foe: Dictionary, h: float, y: float) -> float:
 	# Dopóki widać grunt, podstawa stoi na nim. Wyżej przewijamy sylwetkę
 	# wzdłuż jej wysokości bez przesuwania jej w bok ani zmiany rozmiaru.
 	var altitude = clampf(y, 0.0, float(foe.h))
-	var high = World.elevation(altitude) + 32.0 + (h - 560.0) * (1.0 - altitude / foe.h)
+	var high = World.elevation(altitude) + World.PILOT_CENTER + (h - 560.0) * (1.0 - altitude / foe.h)
 	var blend = maxf(0.0, 64.0 - absf(h - high))
 	return maxf(h, high) + blend * blend / 256.0
 
@@ -87,23 +99,24 @@ static func surface(
 	var ry := sqrt(PILOT_RX * PILOT_RX * sn * sn + PILOT_RY * PILOT_RY * cs * cs)
 	var skew := -(PILOT_RX * PILOT_RX - PILOT_RY * PILOT_RY) * cs * sn / ry
 	var result := NO_CONTACT
-	var blades = Mill.corners(time) if idx == 1 else null
+	var blades := Mill.corners(time) if idx == 1 else PackedVector2Array()
+	var unit := h / 320.0
 	var clipped := is_finite(offset)
-	for i in range(-5, 6):
-		var u: float = i * 0.20
+	var radius := PILOT_RX * PILOT_RY / ry
+	for i in _width_factors.size():
+		var u: float = (i - HALF_SLICES) * SLICE_STEP
 		var dy := ry * u - PILOT_OFFSET * sn
 		var mid := PILOT_OFFSET * cs + skew * u
-		var half_width := PILOT_RX * PILOT_RY / ry * sqrt(maxf(0, 1 - u * u))
+		var half_width := radius * _width_factors[i]
 		var dx := mid + side * half_width
-		var left = offset + mid - half_width if clipped else -INF
-		var right = offset + mid + half_width if clipped else INF
+		var left := offset + mid - half_width if clipped else -INF
+		var right := offset + mid + half_width if clipped else INF
 		var level := (row + dy) / h
 		var body := _slice(profile, level) * WIDTH * h
 		var edge := -INF
 		if body.x + body.y >= 0 and -body.x <= right and body.y >= left:
 			edge = body.x if side > 0 else body.y
 		if idx == 1:
-			var unit := h / 320.0
 			edge = maxf(edge, Mill.edge(blades, level * 320.0 - Mill.AXLE.y, side, left / unit, right / unit) * unit)
 		if edge + side * dx > result.x:
 			if clipped:
@@ -119,23 +132,23 @@ static func crossing(
 ) -> Dictionary:
 	if minf(prev_y, f.y) > foe.h:
 		return {}
-	var a = World.track_m(previous, f.scale_dist)
-	var b = World.track_m(f.x, f.scale_dist)
-	var m = World.track_m(foe.x, f.scale_dist)
+	var a := World.track_m(previous, f.scale_dist)
+	var b := World.track_m(f.x, f.scale_dist)
+	var m := World.track_m(foe.x, f.scale_dist)
 	# Szybki test przed próbkowaniem obrysu. Pod uwagę bierzemy
 	# rozmiar przeszkody i największy możliwy zasięg obróconego dzioba.
 	var reach := (height_for(foe) * WIDTH * 0.5 + PILOT_RX + PILOT_OFFSET + 1.0) / World.TRACK_PIXELS
 	if minf(a, b) > m + reach or maxf(a, b) < m - reach:
 		return {}
 	var dx := absf(b - a) * World.TRACK_PIXELS
-	var dy := absf(f.y - prev_y) * 34.0
+	var dy := absf(f.y - prev_y) * World.MAX_ELEVATION_SLOPE
 	var steps := clampi(ceili(maxf(dx, dy) / SAMPLE_GAP_PX), 1, 64)
-	var side = signf(b - a) if absf(b - a) > 0.00001 else (1.0 if m >= a else -1.0)
+	var side := signf(b - a) if absf(b - a) > 0.00001 else (1.0 if m >= a else -1.0)
 	var lo := 0.0
 	for j in range(steps + 1):
 		var hi := float(j) / steps
 		var part := hi
-		var found = {}
+		var found := NO_CONTACT
 		# Po pierwszym trafieniu zawężamy przedział czasu sześć razy.
 		for k in 7:
 			var x := lerpf(a, b, part)
@@ -146,8 +159,7 @@ static func crossing(
 			if y <= foe.h:
 				shape = surface(foe, y, angle, side, when, (x - m) * World.TRACK_PIXELS)
 			if is_finite(shape.x):
-				found = {"x": World.map_m(x, f.scale_dist), "y": y, "angle": angle, "side": side,
-					"point": Vector2(shape.y, shape.z), "at": when}
+				found = shape
 				hi = part
 				if j == 0:
 					break
@@ -156,6 +168,15 @@ static func crossing(
 				if k == 0:
 					break
 			part = (lo + hi) * 0.5
-		if not found.is_empty():
-			return found
+		# Dopiero końcowy punkt wymaga pełnego opisu zdarzenia. Wcześniejsze
+		# przybliżenia nie tworzą osobnych słowników dla każdego podziału.
+		if is_finite(found.x):
+			return {
+				"x": World.map_m(lerpf(a, b, hi), f.scale_dist),
+				"y": lerpf(prev_y, f.y, hi),
+				"angle": lerp_angle(prev_angle, f.angle, hi),
+				"side": side,
+				"point": Vector2(found.y, found.z),
+				"at": f.t - dt * (1 - hi)
+			}
 	return {}

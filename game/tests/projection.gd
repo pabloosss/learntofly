@@ -64,7 +64,26 @@ func replay(fps: int):
 	v.free()
 
 
+func trail_at_water():
+	var v = View.new()
+	v.f = Sim.new({"act":1, "gear":[0,0,0,0], "levels":[0,0,0], "record":0, "cleared":0}).f
+	v.f.ramp = 1.0
+	v.f.t = 9.0
+	v.equip = v.f.ids
+	for y in [2.0, 1.5, 0.4, 0.0, 0.4, 1.8]:
+		v.f.y = y
+		v.f.x += 0.3
+		v.clock += 1.0 / PHYSICS_HZ
+		v.camera.frame(v, 1.0 / PHYSICS_HZ, false)
+		v.sky._trail(v, 0.0, 0.2)
+		var point = v.sky.trail[-1]
+		check(absf(v.ground - point.y - v.actor.y) < 0.001, "Smuga oddzieliła się od pilota nad wodą")
+		check(absf(v.screen_x(point.x) - v.actor.x) < 0.001, "Boczny dryf smugi")
+	v.free()
+
+
 func _initialize():
+	trail_at_water()
 	for fps in [30,60,120,144,240]:
 		replay(fps)
 	print("Kadr i partner LAN • %d kontroli, błędy %d • 30–240 FPS" % [checks,errors])

@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Catalog = preload("res://progression/Catalog.gd")
 const World = preload("res://world/World.gd")
 
 const View=preload("res://view/FlightView.gd")
@@ -49,7 +50,13 @@ func profile(fps):
 
 func chase():
 	var v=View.new()
-	var run=Sim.new({"act":1,"gear":[8,13,16,6],"levels":[6,2,3],"record":0,"cleared":0,"assist":false})
+	# Wariant dragon to wirnik, z takim sterowaniem nadal wznosi się po 303. kroku.
+	var glider = Catalog.KIT[1].find_custom(func(part): return part.id == "ray")
+	check(glider >= 0, "Brak szybowca do próby kamery")
+	if glider < 0:
+		v.free()
+		return
+	var run=Sim.new({"act":1,"gear":[8,glider,16,6],"levels":[6,2,3],"record":0,"cleared":0,"assist":false})
 	v.f=run.f
 	v.dist_scale=1.0
 	var high=0.0
@@ -62,7 +69,7 @@ func chase():
 		var rise=v.camera.follow_height(v.camera.lift(e),1./60,f.ramp<1)
 		v.camera.pan(v,f.x,f.ramp,1./60,tick==0)
 		if f.t<World.RAMP_TIME+.5:continue
-		var y=v.camera.FLOOR_Y+rise-e-32
+		var y=v.camera.pilot_y(v.camera.FLOOR_Y+rise, f.y)
 		high=maxf(high,y)
 		low=minf(low,y)
 		check(y>200 and y<555,"Postać poza bezpiecznym kadrem")

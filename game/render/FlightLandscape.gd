@@ -71,8 +71,8 @@ func locate(v):
 	position_m = World.track_m(v.f.x,v.dist_scale)
 	offset = v.origin-CENTER
 	south = v.f.act==2
-	start = World.SOUTH_SEA if south else World.SEA_START
-	end = World.ICE_SHORE if south else World.SEA_END
+	start = World.water_start(v.f.act)
+	end = World.water_end(v.f.act)
 	# Z bliska plany przesuwają się w dół razem z kamerą. W miarę wznoszenia
 	# patrzymy coraz dalej, więc ich ruch maleje płynnie do 35% tempa.
 	# Nie zmieniamy skali, położenia wzdłuż trasy ani poziomu kolizji.
@@ -84,7 +84,7 @@ func project(m:float, rate:float):
 	return World.screen_x(m,position_m,CENTER+offset*rate,DENSITY*rate)
 
 func meter(x:float, rate:float):
-	return position_m+((x-CENTER)/rate-offset)/DENSITY
+	return World.meter_at(x, position_m, CENTER + offset * rate, DENSITY * rate)
 
 # Margines obejmuje cały rysunek, jego losowe przesunięcie i animację.
 # Kotwice młynów nie są już obliczane z widoczności sąsiedniej stodoły.
@@ -132,12 +132,12 @@ func _ridge(v,j:int,rate:float,y:float,amp:float,width:float,drop:float,seed:flo
 	var span=STEP/(DENSITY*rate)
 	var first=floori(meter(VIEW_LEFT,rate)/span)-1
 	var band=ridges[j]
-	if band.first!=first or band.polar!=v.polar or band.south!=south:
+	if band.first!=first or band.polar!=v.region.polar or band.south!=south:
 		band.first=first
-		band.polar=v.polar
+		band.polar=v.region.polar
 		band.south=south
-		var gold=Color("#ffdd85").lerp(Color("#dcf5ff"),v.polar)
-		var shade=Color("#315866").lerp(Color("#637bba"),v.polar)
+		var gold=Color("#ffdd85").lerp(Color("#dcf5ff"),v.region.polar)
+		var shade=Color("#315866").lerp(Color("#637bba"),v.region.polar)
 		for i in SAMPLES:
 			var m=(first+i)*span
 			var crest=_profile(m,rate,amp,width,drop,seed)
@@ -228,7 +228,7 @@ func _haze(v):
 	var top=226.0+.048*lift
 	var a=.32*smoothstep(220,1900,lift)+.45*smoothstep(1900,3620,lift)
 	a*=1.0-smoothstep(4200,5580,lift)
-	var tint=Color("#d4f1f3").lerp(Color("#648fb6"),v.polar)
+	var tint=Color("#d4f1f3").lerp(Color("#648fb6"),v.region.polar)
 	v._grad(top,800-top,Color(tint,0),Color(tint,a))
 	# Smugi przechodzą przed ostatnimi szczytami, gdy chmury są już
 	# widoczne w prześwitach. Zachowują położenie po zmianie kierunku.
@@ -294,8 +294,8 @@ func _water(v):
 	if south:
 		if meter(VIEW_RIGHT,.123)<start-220 or meter(VIEW_LEFT,.123)>end+370:return
 	elif meter(VIEW_RIGHT,.123)<1430 or meter(VIEW_LEFT,.123)>4620:return
-	var blue=Color("#38d8d8").lerp(Color("#457896"),v.polar)
-	var deep=Color("#0d5aa2").lerp(Color("#254869"),v.polar)
+	var blue=Color("#38d8d8").lerp(Color("#457896"),v.region.polar)
+	var deep=Color("#0d5aa2").lerp(Color("#254869"),v.region.polar)
 	for i in SAMPLES:
 		var x=VIEW_LEFT+i*STEP
 		var opacity=_bay(meter(x,.123))
@@ -310,7 +310,7 @@ func _water(v):
 	# Słoneczna ścieżka pozostaje pod słońcem. Jej przejrzystość
 	# zmienia się wraz z przejściem do zatoki i na Ocean Południowy.
 	var sun=1022-104*atan(v.travel/105000.0)
-	var sheen=_bay(meter(sun,.123))*(.62-.48*v.polar)
+	var sheen=_bay(meter(sun,.123))*(.62-.48*v.region.polar)
 	if sheen>.002:
 		v._blit("glimmer",sun-210,horizon+3,420,245,Color(1,1,1,sheen))
 		v._blit("glimmer",sun-255,horizon+6,500,304,Color(1,1,1,sheen*(.3+.14*sin(v.clock*1.6))))
@@ -708,8 +708,8 @@ func bounds(_v,x_min:float=0.0,x_max:float=1280.0):
 func _surface(v):
 	var y=v.ground-10
 	var wet=bounds(v,VIEW_LEFT,VIEW_RIGHT)
-	var wave=Color("#2fcbd2").lerp(Color("#53889c"),v.polar)
-	var deep=Color("#1f62a2").lerp(Color("#264368"),v.polar)
+	var wave=Color("#2fcbd2").lerp(Color("#53889c"),v.region.polar)
+	var deep=Color("#1f62a2").lerp(Color("#264368"),v.region.polar)
 	if wet.x>VIEW_LEFT or wet.y<VIEW_RIGHT:
 		# Każdy punkt podłoża zabiera ze sobą swój kolor, również po nawrocie.
 		for i in SAMPLES:

@@ -95,6 +95,11 @@ static func pilot_y(ground: float, height: float) -> float:
 		y += 58.0 * (1.0 - exp(height / 1.6))
 	return y
 
+# Punkt podparcia stóp w lokalnym układzie pojazdu. Ten sam pokład
+# wyznacza początek swobodnego lotu po odłączeniu wózka.
+static func deck_offset(id: String, spring: float = 0.0) -> Vector2:
+	return Vector2(-7.0, Model.FOOT_Y.get(id, 165) + spring - 228.0) * CAR_SCALE
+
 func frame(v, dt: float, cut: bool) -> float:
 	var f = v.f
 	var u = clampf(f.ramp, 0.0, 1.0)
@@ -125,9 +130,9 @@ func frame(v, dt: float, cut: bool) -> float:
 	var px=position.x
 	var py=pilot_y(v.ground,f.y)
 	if !running:
-		var deck=(228.0-Model.FOOT_Y.get(v.equip[0],165))*CAR_SCALE
+		var deck = -deck_offset(v.equip[0]).y
 		var lift=(deck*cos(rail_pitch)+64.0)*v.zoom
-		py-=(lift-32.0)*(1.0-smoothstep(World.RAMP_TIME,World.RAMP_TIME+.4,f.t))
+		py-=(lift-World.PILOT_CENTER)*(1.0-smoothstep(World.RAMP_TIME,World.RAMP_TIME+.4,f.t))
 	if f.over and f.get("contact",{}).is_empty() and not f.get("arrival",false):
 		var finish_move=7.0 if f.get("soft",false) else 36.0
 		px+=finish_move*(1-pow(1-clampf(f.crash/.78,0,1),2))
@@ -144,17 +149,17 @@ func frame(v, dt: float, cut: bool) -> float:
 static func track_scale(u: float) -> float:
 	return lerpf(OVERVIEW_SCALE,1.0,smoothstep(.22,.67,u))
 
-func _ramp_progress(u,speed):
+func _ramp_progress(u: float, speed: float) -> float:
 	var end_speed=clampf(speed*World.TRACK_PIXELS*World.RAMP_TIME/ramp_length,.42,2.1)
 	return u*u*((3.0-end_speed)+u*(end_speed-2.0))
 
-func rail(u):
-	var lip=rail_height
+func rail(u: float) -> float:
+	var lip := rail_height
 	if u<BOTTOM:
 		return lip+rail_dip-(ramp_drop+rail_dip)*pow(1-u/BOTTOM,2)
 	# Pozioma styczna w dolinie, prawdziwy kąt wybicia na ostatniej desce.
-	var t=(u-BOTTOM)/(1-BOTTOM)
+	var t := (u-BOTTOM)/(1-BOTTOM)
 	return lip+rail_dip*(1-t*t*(3-2*t))+rail_pitch*ramp_length*(1-BOTTOM)*t*t*(1-t)
 
-func slope(u):
+func slope(u: float) -> float:
 	return atan2(rail(u+.0001)-rail(u-.0001),.0002*ramp_length)

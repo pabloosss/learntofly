@@ -12,7 +12,8 @@ const SEAM = [94,94,96,98,99,105,110,113]
 const INK = Color("#130e0c")
 const SOLE = Color("#ffb400")
 const EGG = Color("#fffdf4")
-const WORLD = preload("res://world/World.gd")
+const Roster = preload("res://enemies/EnemyRoster.gd")
+const World = preload("res://world/World.gd")
 
 # Sprężyna tłumiona z rozwiązaniem analitycznym. Odświeżanie ekranu nie zmienia
 # czasu wygaszania ani ugięcia przy stałym obciążeniu.
@@ -162,15 +163,14 @@ func advance(f:Dictionary,dt:float,reset:bool,fear:Dictionary={}) -> void:
 		if contact.broken:celebrate=maxf(celebrate,smoothstep(.11,.29,age)*(1.-smoothstep(.51,.89,age)))
 	# Zagrożenie zależy od czasu do spotkania i pułapu. Cel daleko pod
 	# kurczakiem wywołuje spojrzenie w dół zamiast paniki.
-	var foe:Dictionary=f.revisit
-	if foe.is_empty() and f.next>=0 and f.next<f.foes.size():foe=f.foes[f.next]
+	var foe := Roster.visible_target(f)
 	var danger:=0.
 	var brave:=0.
 	var focus:=0.
 	var look:=Vector2(1.,-.08+.16*sin(2.4*t)+.18*dive)
 	look=look.lerp(Vector2(.16,.98).rotated(f.angle),glance)
 	if not foe.is_empty():
-		var dx:=WORLD.track_m(foe.x,f.scale_dist)-WORLD.track_m(f.x,f.scale_dist)
+		var dx:=World.distance_m(foe.x, f.x, f.scale_dist)
 		var dy:float=f.y-minf(foe.h*.56,maxf(3.,f.y*.95))
 		var count:=smoothstep(1,4,fear.get(foe.name,0))
 		var limit:=maxf(28.,absf(f.vx)*(1.9+count*1.15))
@@ -196,7 +196,7 @@ func advance(f:Dictionary,dt:float,reset:bool,fear:Dictionary={}) -> void:
 	gaze=gaze.lerp(look.limit_length(),1. if reset else 1.-exp(-20.*elapsed))
 	# Krótkie sekwencje czytelne w skali lotu. Cel, obrót i utrata
 	# paliwa mają pierwszeństwo przed popisami przy spokojnym locie.
-	var air:=maxf(0.,t-WORLD.RAMP_TIME)
+	var air:=maxf(0.,t-World.RAMP_TIME)
 	if reset:ignition=0.
 	if f.boost and not last_boost:ignition=.42
 	last_boost=f.boost
@@ -213,7 +213,7 @@ func advance(f:Dictionary,dt:float,reset:bool,fear:Dictionary={}) -> void:
 	var cold:=0.
 	if f.act==2:
 		var cycle:=fposmod(air,3.8)
-		cold=smoothstep(WORLD.SOUTH_SEA+1000,WORLD.ICE_SHORE,f.x)*(1.-smoothstep(550,1100,f.y))
+		cold=smoothstep(World.SOUTH_SEA+1000,World.ICE_SHORE,f.x)*(1.-smoothstep(550,1100,f.y))
 		cold*=smoothstep(.91,1.18,cycle)*(1.-smoothstep(1.91,2.36,cycle))*settle
 	chill=lerpf(chill,cold,ease)
 	pedal=lerpf(pedal,maxf(paddle,maxf(takeoff*.87,hazard))*(1.-.81*drive),ease)
@@ -239,7 +239,7 @@ func advance(f:Dictionary,dt:float,reset:bool,fear:Dictionary={}) -> void:
 	# U nasady ciężar niesie szyja. Dalsze stawy mają różne okresy
 	# swobodnego ruchu i nie powielają drgań kadłuba.
 	wind=fposmod(wind+elapsed*(7.+12.*fast+3.*boost),TAU)
-	var launch:=1.-smoothstep(.015,.38,t-WORLD.RAMP_TIME)
+	var launch:=1.-smoothstep(.015,.38,t-World.RAMP_TIME)
 	var head:=Vector2(3.*boost+2.*brave-4.*stall-6.*launch-8.*recoil-6.*danger,
 		1.1*sin(t*4.6)+2.6*dive-3.1*stall-4.1*celebrate+3.*glance-3.*alarm+3.*dry)
 	head.x+=-7.*snap+2.7*drive-3.*chill

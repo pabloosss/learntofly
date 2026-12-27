@@ -112,7 +112,7 @@ const HUB = """
 </g>
 """
 # Portret i podgląd w warsztacie składają się z tych samych części co animacja.
-static func angle(t):
+static func angle(t: float) -> float:
 	return deg_to_rad(REST)+t*1.04
 
 static func rotor(degrees):
@@ -127,29 +127,32 @@ static func still(degrees=44.0):
 # Czworokąty płócien korzystają z tej samej osi i fazy co wirnik na ekranie.
 const SAIL_CORNERS = [Vector2(-17,-118), Vector2(17,-119), Vector2(16,-36), Vector2(-15,-29)]
 
-static func corners(t):
-	var pts = PackedVector2Array()
-	var phase = angle(t)
+static func corners(t: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	pts.resize(16)
+	var phase := angle(t)
 	for i in 4:
-		var a = phase + i * PI * .5
-		for p in SAIL_CORNERS:
-			pts.append(p.rotated(a))
+		var a := phase + i * PI * .5
+		for j in 4:
+			pts[i * 4 + j] = SAIL_CORNERS[j].rotated(a)
 	return pts
 
 # Sprawdzamy każde płótno osobno, aby przerwa między nimi pozostała pusta.
-static func edge(pts,y,side,left,right):
-	var distance=-INF
-	if absf(y)>122:return distance
-	for base in range(0,16,4):
-		var lo=INF
-		var hi=-INF
+static func edge(pts: PackedVector2Array, y: float, side: float, left: float, right: float) -> float:
+	var distance := -INF
+	if absf(y) > 122:
+		return distance
+	for base in range(0, 16, 4):
+		var lo := INF
+		var hi := -INF
+		var a := pts[base + 3]
 		for i in 4:
-			var a=pts[base+i]
-			var b=pts[base+(i+1)%4]
-			if (a.y>y)==(b.y>y):continue
-			var x=lerpf(a.x,b.x,(y-a.y)/(b.y-a.y))
-			lo=minf(lo,x)
-			hi=maxf(hi,x)
-		if lo<=right and hi>=left and hi>=lo:
-			distance=maxf(distance,-lo if side>0 else hi)
+			var b := pts[base + i]
+			if (a.y > y) != (b.y > y):
+				var x := lerpf(a.x, b.x, (y - a.y) / (b.y - a.y))
+				lo = minf(lo, x)
+				hi = maxf(hi, x)
+			a = b
+		if lo <= right and hi >= left and hi >= lo:
+			distance = maxf(distance, -lo if side > 0 else hi)
 	return distance

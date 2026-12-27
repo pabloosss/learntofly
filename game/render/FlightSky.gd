@@ -87,18 +87,18 @@ func paint(v,h):
 	var upper=smoothstep(.04,.40,altitude)
 	var twilight=smoothstep(.36,.86,altitude)
 	var orbit=smoothstep(.76,1.08,altitude)
-	var night=v.polar*(1.0-smoothstep(.08,.51,altitude))
+	var night=v.region.polar*(1.0-smoothstep(.08,.51,altitude))
 	# Każdy punkt trasy ma stałe światło. Po zawróceniu zmierzch nad
 	# piaskiem i chłodniejsze światło nad lasem wracają w tych samych miejscach.
 	var m=World.track_m(v.f.x,v.dist_scale)
 	var grove=0.0 if v.f.act==2 else smoothstep(460,1050,m)*(1.0-smoothstep(1390,1870,m))
-	var amber=v.desert*(1.0-v.oasis*.64)
+	var amber=v.region.desert*(1.0-v.region.oasis*.64)
 	var high=Color("#2a87c2").lerp(Color("#4576b2"),grove)
 	var mid=Color("#8bdbef").lerp(Color("#74c4cf"),grove)
 	var low=Color("#ffead0").lerp(Color("#f4e3bf"),grove)
-	high=high.lerp(Color("#157dc0"),v.sea).lerp(Color("#9e749e"),amber)
-	mid=mid.lerp(Color("#76e1ed"),v.sea).lerp(Color("#ffb27b"),amber)
-	low=low.lerp(Color("#ecfff3"),v.sea).lerp(Color("#ffdf92"),amber)
+	high=high.lerp(Color("#157dc0"),v.region.sea).lerp(Color("#9e749e"),amber)
+	mid=mid.lerp(Color("#76e1ed"),v.region.sea).lerp(Color("#ffb27b"),amber)
+	low=low.lerp(Color("#ecfff3"),v.region.sea).lerp(Color("#ffdf92"),amber)
 	high=high.lerp(Color("#166db6"),clear).lerp(Color("#173880"),upper)
 	mid=mid.lerp(Color("#75c6e8"),clear).lerp(Color("#357fc1"),upper)
 	low=low.lerp(Color("#d7eff8"),clear).lerp(Color("#a9e3f1"),upper)
@@ -133,7 +133,7 @@ func paint(v,h):
 	if altitude>.78:_orbit(v,altitude)
 	_horizon(v,night,low)
 	if altitude<.96:_clouds(v,altitude,night)
-	var flock=1.0-smoothstep(.35,.8,v.polar)
+	var flock=1.0-smoothstep(.35,.8,v.region.polar)
 	if flock>.002:_flock(v,flock)
 	v.zone=zone_at(h,v.zone)
 	if h>=SPACE and not was_in_space:
@@ -145,7 +145,7 @@ func _sun(v,altitude,a):
 	# niebo tylko o ułamek szerokości ekranu w całym pierwszym akcie.
 	var x=1022-104*atan(v.travel/105000.0)
 	var y=125+55*smoothstep(0,13300,v.rise)+127*smoothstep(.16,.76,altitude)
-	var amber=v.desert*(1.0-v.oasis*.64)
+	var amber=v.region.desert*(1.0-v.region.oasis*.64)
 	var size=47+14*amber
 	var flare=Color("#ffe9ad").lerp(Color("#ffaf58"),amber)
 	v._blit("sky_glow",x-806,y-571,1612,1142,Color(flare,.51*a))
@@ -209,7 +209,7 @@ func _horizon(v,night,low):
 	v._grad(top+63,262,Color(haze,.49),Color(haze,0))
 	# Rozległe, oświetlone od góry wypiętrzenia. Ich kształty,
 	# rozmiary i odstępy wynikają z położenia w świecie.
-	var tower_tint=Color.WHITE.lerp(Color("#ffc68e"),.97*v.desert).lerp(Color("#6080b1"),night)
+	var tower_tint=Color.WHITE.lerp(Color("#ffc68e"),.97*v.region.desert).lerp(Color("#6080b1"),night)
 	var rate=.031
 	var d=v.travel*rate
 	if v.rise*rate<710:
@@ -221,8 +221,8 @@ func _horizon(v,night,low):
 			var y=446-h+v.rise*rate+v._rand(k+2)*36
 			if x+w> -72 and x<1352 and y<800:
 				v._blit("tower" if i%2==0 else "bank",x,y,w,h,Color(tower_tint,.74-.26*night))
-	var clarity=(.84+.13*smoothstep(0,2300,v.rise))*(1.0-.88*v.sea)
-	var color=Color.WHITE.lerp(Color("#ffad8b"),v.desert*.91).lerp(Color("#5472ad"),night)
+	var clarity=(.84+.13*smoothstep(0,2300,v.rise))*(1.0-.88*v.region.sea)
+	var color=Color.WHITE.lerp(Color("#ffad8b"),v.region.desert*.91).lerp(Color("#5472ad"),night)
 	for j in 2:
 		var speed=.008+.010*j
 		var y=270+30*j+v.rise*speed
@@ -241,9 +241,9 @@ func _horizon(v,night,low):
 		# Doliny są bardziej zamglone niż grzbiety.
 		v._grad(y+103,164,Color(haze,0),Color(haze,.29*clarity))
 		v._grad(y+267,97,Color(haze,.29*clarity),Color(haze,0))
-	var ridge=Color("#4f9e9d").lerp(Color("#cb8279"),v.desert)
-	ridge=ridge.lerp(Color("#73b0c1"),v.sea).lerp(Color("#638fb1"),v.polar)
-	var relief=1.0-.76*v.sea+.64*v.polar
+	var ridge=Color("#4f9e9d").lerp(Color("#cb8279"),v.region.desert)
+	ridge=ridge.lerp(Color("#73b0c1"),v.region.sea).lerp(Color("#638fb1"),v.region.polar)
+	var relief=1.0-.76*v.region.sea+.64*v.region.polar
 	for j in 2:
 		var speed=.029+.014*j
 		var baseline=437+j*41+v.rise*speed
@@ -325,32 +325,33 @@ func _clouds(v,altitude,night):
 # Głębokość przypisana do konkretnego rzędu obłoków wyznacza rozmiar
 # i współczynnik przesunięcia w obu osiach. Zmiana prędkości nie przesuwa
 # chmury na inną warstwę. Po nawrocie wracamy do tego samego kadru.
-func _cloud_layer(v,band,flow,space_x,space_y,start,sizes,alpha,seed_id,wisp=false):
+func _cloud_layer(v, band: Vector4, flow: Vector2, space_x: float, space_y: float,
+		start: float, sizes: Vector2, alpha: float, seed_id: int, wisp: bool = false) -> void:
 	if alpha<=.005:return
-	var max_height=(41 if wisp else 156)*sizes.y*1.11
+	var max_height := (41 if wisp else 156)*sizes.y*1.11
 	if v.rise>band.w+(420.0+max_height*.5)/flow.x:return
 	if band.y>0 and v.rise<band.x-(380.0+max_height*.5)/flow.x:return
 	# Zakres rzędów w układzie świata. Odległy rząd (flow.x) obejmuje
 	# największy obszar. Margines uwzględnia rozrzut i rozmiar ilustracji.
-	var mean=(flow.x+flow.y)*.5
-	var mid=380.0-start-v.rise*mean
-	var pad=space_y*.24+(420.0+max_height*.5)*mean/flow.x
-	var tint=Color.WHITE.lerp(Color("#ffbb8c"),.91*v.desert).lerp(Color("#8ec4ef"),v.polar*.71)
+	var mean := (flow.x+flow.y)*.5
+	var mid: float = 380.0-start-v.rise*mean
+	var pad := space_y*.24+(420.0+max_height*.5)*mean/flow.x
+	var tint=Color.WHITE.lerp(Color("#ffbb8c"),.91*v.region.desert).lerp(Color("#8ec4ef"),v.region.polar*.71)
 	for row in range(ceili((mid-pad)/space_y),floori((mid+pad)/space_y)+1):
-		var depth=v._rand(row*131+seed_id+7907)
-		var rate=lerpf(flow.x,flow.y,depth)
-		var size=lerpf(sizes.x,sizes.y,depth)
-		var spacing=space_x*rate/mean
-		var margin=(153 if wisp else 171)*size*1.05+2
-		var ox=v.travel*rate-spacing*v._rand(row+seed_id)
+		var depth: float = v._rand(row*131+seed_id+7907)
+		var rate := lerpf(flow.x,flow.y,depth)
+		var size := lerpf(sizes.x,sizes.y,depth)
+		var spacing := space_x*rate/mean
+		var margin := (153 if wisp else 171)*size*1.05+2
+		var ox: float = v.travel*rate-spacing*v._rand(row+seed_id)
 		for col in range(ceili((ox-72-margin)/spacing-.35),floori((1352+ox+margin)/spacing)+1):
-			var k=seed_id+row*7907+col*13
+			var k: int = seed_id+row*7907+col*13
 			var x=(col+.35*v._rand(k+5))*spacing-ox
 			var jitter=(v._rand(k+1)-.5)*space_y*(.48 if wisp else .34)
 			var level=(380.0-start-row*space_y-jitter)/mean
 			var y=380.0+(v.rise-level)*rate
 			if y< -max_height*.5 or y>800+max_height*.5:continue
-			var scale=size*(.95+.10*v._rand(k+3))
+			var scale: float = size*(.95+.10*v._rand(k+3))
 			var width=(306 if wisp else 342)*scale
 			var height=(41 if wisp else 156)*scale*(.68+.37*v._rand(k+6))
 			if x< -72-width*.5 or x>1352+width*.5 or y< -height*.5 or y>800+height*.5:continue
@@ -485,8 +486,8 @@ func _airborne(v,dir,speed):
 	var air=smoothstep(3.,16.,speed)*(1.-smoothstep(43.,89.,speed))
 	var amount=air*(.40+.60*smoothstep(5.,23.,h))*(1.-smoothstep(720.,1450.,h))
 	if amount<.02:return
-	var snow=v.polar
-	var color=Color("#ffdd86").lerp(Color("#dbfcff"),v.sea).lerp(ICE,snow)
+	var snow=v.region.polar
+	var color=Color("#ffdd86").lerp(Color("#dbfcff"),v.region.sea).lerp(ICE,snow)
 	var cutoff=v.actor
 	for i in range(66,104):
 		var p=dots[i]
@@ -543,7 +544,9 @@ func _trail(v,amount,power):
 	# Zakręt nie obraca wstecz całej smugi. Nie ma połączeń po cięciu kamery.
 	var f=v.f
 	var px=World.track_m(f.x,v.dist_scale)
-	var elevation=World.elevation(f.y)
+	# Zapisujemy rzeczywisty środek postaci, również podczas wyjścia
+	# z rampy i łagodnego obniżenia o 12 px przy powierzchni wody.
+	var pilot_height = v.ground - v.actor.y
 	var age_limit=lerpf(.37,.14,power)
 	if not trail.is_empty() and v.clock-trail[-1].z>.12:
 		trail.clear()
@@ -555,14 +558,14 @@ func _trail(v,amount,power):
 		var wing=Vector2(-106,-107).rotated(-f.angle+v.camera.wing_lag)*v.zoom*v.camera.deployment
 		var tail=Vector2(-79,13).rotated(-f.angle)*v.zoom
 		outlets.append(Vector4(wing.x,wing.y,tail.x,tail.y))
-		trail.append(Vector3(px,elevation,v.clock))
+		trail.append(Vector3(px, pilot_height, v.clock))
 	if amount<.01 or trail.size()<3:return
 	var high=PackedVector2Array()
 	var low=PackedVector2Array()
 	var colors=PackedColorArray()
 	for i in range(trail.size()-1,-1,-1):
 		var p=trail[i]
-		var point=v.actor+Vector2((p.x-px)*World.TRACK_PIXELS,elevation-p.y)
+		var point = Vector2(World.screen_x(p.x, px, v.actor.x, World.TRACK_PIXELS), v.ground - p.y)
 		var anchors=outlets[i]
 		var tip=point+Vector2(anchors.x,anchors.y)
 		if not high.is_empty() and high[-1].distance_squared_to(tip)<.25:continue

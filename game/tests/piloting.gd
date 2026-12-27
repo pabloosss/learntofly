@@ -56,7 +56,11 @@ func _height_and_approach():
 		check(not hit.is_empty() and hit.foe.index == 0 and hit.broken, "Brak rozbicia Pana Słomy")
 		if not hit.is_empty():
 			var force = floori(Vector2(hit.vx, hit.vy).length() * 3.6)
-			check(hit.power == force and absf(hit.x - 390.1) < 0.2, "Siła i położenie przy pierwszym kontakcie")
+			# Próbki pełnego lotu z v35 oraz niezależny pomiar styku obrysów.
+			var expected = 392.98017 if hz == 60 else 392.89645
+			var edge = Sim.Impact.surface(hit.foe, hit.y, hit.angle, hit.side, hit.at)
+			check(hit.power == force and absf(hit.x - expected) < 0.005, "Siła i położenie przy pierwszym kontakcie")
+			check(absf((hit.foe.x - hit.x) * World.TRACK_PIXELS - edge.x) < 0.5, "Trafienie poza obrysem Pana Słomy")
 	_return_flight([3,14,12,11],[3,4,8],1000,52,-55,160)
 	_return_flight([11,18,18,11],[10,10,10],World.SPACE_HEIGHT,72,-57,1200)
 	var view = preload("res://view/FlightView.gd").new()

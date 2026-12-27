@@ -321,7 +321,7 @@ func _pitch(dt: float, steer: float, level) -> void:
 func _guide(dt: float, enemy: Dictionary) -> void:
 	var correction = 0.0
 	if auto_aim and not enemy.is_empty() and f.x < enemy.x and f.vx > 0 and aid_delay <= 0.0 and absf(f.trim) < 0.001:
-		var eta = (enemy.x - f.x) / f.vx
+		var eta = World.distance_m(enemy.x, f.x, f.scale_dist) / f.vx
 		if eta < 5.0 and f.y > enemy.h * 0.65:
 			var need = (enemy.h * 0.53 - f.y) / maxf(0.23, eta)
 			correction = clampf(need - (air_y - fall), -f.vx * 0.52, 0.0)

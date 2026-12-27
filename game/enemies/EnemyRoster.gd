@@ -1,5 +1,6 @@
 extends RefCounted
 
+const World = preload("res://world/World.gd")
 const Enemies = preload("res://enemies/Enemies.gd")
 
 ## Dobiera cele kampanii, serii i polowania. Pokonane cele wracają
@@ -47,7 +48,13 @@ func advance_returning(f: Dictionary, index: int) -> void:
 
 
 static func current(f: Dictionary) -> Dictionary:
-	return f.foes[f.next] if f.next < f.foes.size() else {}
+	return f.foes[f.next] if f.next >= 0 and f.next < f.foes.size() else {}
+
+
+# Portret, spojrzenie pilota i renderowany przeciwnik obserwują ten sam cel.
+# Cel powracający nie przejmuje asysty lotu od celu kampanii.
+static func visible_target(f: Dictionary) -> Dictionary:
+	return f.revisit if not f.revisit.is_empty() else current(f)
 
 
 func check_returning(f: Dictionary, x: float, y: float, angle: float, dt: float) -> Dictionary:
@@ -58,6 +65,6 @@ func check_returning(f: Dictionary, x: float, y: float, angle: float, dt: float)
 		var hit = Collision.crossing(foe, x, y, angle, f, dt)
 		if not hit.is_empty():
 			return hit
-	if f.x >= foe.x + PASS_MARGIN_M:
+	if World.distance_m(f.x, foe.x, f.scale_dist) >= PASS_MARGIN_M:
 		advance_returning(f, foe.index + 1)
 	return {}

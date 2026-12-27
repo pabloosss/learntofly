@@ -8,8 +8,8 @@ const INK = Color("#211935")
 const GOLD = Color("#ffd22b")
 const CREAM = Color("#fffbe3")
 const ORANGE = Color("#ff6122")
-var center = Vector2.ZERO
-var touch = Vector2.ZERO
+var center := Vector2.ZERO
+var touch := Vector2.ZERO
 var size = Vector2.ZERO
 
 
@@ -56,36 +56,65 @@ func _node(v, x, y, id):
 	return uv
 
 
-func _fragments(v, hit, u):
-	# Wspólne wierzchołki dają poszarpane krawędzie bez dziur w pierwszej
-	# klatce. Każdy kawałek zachowuje własny fragment oryginalnego rysunku.
+# Kształt i prędkość każdego kawałka są stałe przez całe zdarzenie.
+# Bufor dotyczy tylko ostatniego trafienia, także w trybie serii.
+class Shard:
+	var uv := PackedVector2Array()
+	var vertices := PackedVector2Array()
+	var offset: Vector2
+	var velocity: Vector2
+	var spin: float
+
+var _last_hit: Dictionary = {}
+var _shards: Array[Shard] = []
+
+
+func _prepare_fragments(v, hit: Dictionary, idx: int) -> void:
+	if is_same(hit, _last_hit):
+		return
+	_last_hit = hit
+	_shards.clear()
+	var carry = clampf(absf(hit.vx) * 5, 64, 480)
+	var drop = clampf(hit.vy * 4, -130, 130)
+	# Siatka 5 × 6 tworzy dwadzieścia odłamków o wspólnych krawędziach.
+	var nodes := PackedVector2Array()
+	for row in 6:
+		for col in 5:
+			nodes.append(_node(v, col, row, idx))
+	for row in 5:
+		for col in 4:
+			var id := idx * 41 + row * 4 + col
+			var i := row * 5 + col
+			var piece := Shard.new()
+			piece.uv = PackedVector2Array([nodes[i], nodes[i+1], nodes[i+6], nodes[i+5]])
+			var uv := piece.uv
+			var mid := (uv[0] + uv[1] + uv[2] + uv[3]) * 0.25
+			piece.offset = (mid - Vector2(0.5, 0.5)) * size
+			for point in uv:
+				piece.vertices.append((point - mid) * size)
+			piece.velocity = Vector2(hit.side * (carry + v._rand(id + 38) * 161), -202 - v._rand(id) * 230 - drop)
+			piece.spin = (v._rand(id + 40) * 2 - 1) * 3.1
+			_shards.append(piece)
+
+
+func _fragments(v, hit: Dictionary, u: float) -> void:
 	var idx = hit.foe.get("art_id", hit.foe.index)
+	_prepare_fragments(v, hit, idx)
 	var im = v.art["mill_body" if idx == 1 else "enemy" + str(idx)]
 	var alpha = 1 - smoothstep(0.43, 1, u)
 	var ink = PackedColorArray([Color(1, 1, 1, alpha)])
 	var dir = hit.side
-	var carry = clampf(absf(hit.vx) * 5, 64, 480)
 	var split = 1 - exp(-12 * u)
-	for row in 5:
-		for col in 4:
-			var id = idx * 41 + row * 4 + col
-			var uv = PackedVector2Array([_node(v, col, row, idx), _node(v, col + 1, row, idx), _node(v, col + 1, row + 1, idx), _node(v, col, row + 1, idx)])
-			var mid = (uv[0] + uv[1] + uv[2] + uv[3]) * 0.25
-			var source = center + (mid - Vector2(0.5, 0.5)) * size
-			var outward = (source - touch).normalized()
-			var speed = Vector2(dir * (carry + v._rand(id + 38) * 161), -202 - v._rand(id) * 230 - clampf(hit.vy * 4, -130, 130))
-			var pos = source + (speed + outward * 268) * u + Vector2(dir * 24, 634 * u * u)
-			# Odłamki najbliżej toru ruchu szybko rozchodzą się nad i pod nim.
-			var gap = source.y - touch.y
-			pos.y += (1 if gap > 0 else -1) * split * maxf(0, 164 - absf(gap))
-			if pos.x < -225 or pos.x > 1505 or pos.y < -240 or pos.y > 1040:
-				continue
-			var spin = (v._rand(id + 40) * 2 - 1) * 3.1 * u
-			var pts = PackedVector2Array()
-			for point in uv:
-				pts.append((point - mid) * size)
-			v._move_canvas(pos.x, pos.y, spin, 1 - 0.48 * u)
-			v.draw_polygon(pts, ink, uv, im)
+	for piece in _shards:
+		var source := center + piece.offset
+		var outward := (source - touch).normalized()
+		var pos := source + (piece.velocity + outward * 268) * u + Vector2(dir * 24, 634 * u * u)
+		var gap := source.y - touch.y
+		pos.y += (1 if gap > 0 else -1) * split * maxf(0, 164 - absf(gap))
+		if pos.x < -225 or pos.x > 1505 or pos.y < -240 or pos.y > 1040:
+			continue
+		v._move_canvas(pos.x, pos.y, piece.spin * u, 1 - 0.48 * u)
+		v.draw_polygon(piece.vertices, ink, piece.uv, im)
 	v._reset()
 
 	if idx == 1:

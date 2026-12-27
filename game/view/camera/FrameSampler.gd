@@ -45,8 +45,8 @@ func sample_at(fraction: float) -> Dictionary:
 	var sample = latest.duplicate()
 	for key in TWEEN_KEYS:
 		sample[key] = lerpf(earlier[key], latest[key], fraction)
-	# Licznik przyspiesza dopiero za oazą. Oba loty interpolujemy w metrach
-	# trasy, także podczas powrotu do pierwszego aktu.
+	# Również w starszych danych z mnożnikiem za oazą interpolujemy
+	# położenie gracza i partnera w metrach fizycznej trasy.
 	var rate = latest.scale_dist
 	var a = World.track_m(earlier.x, rate)
 	var b = World.track_m(latest.x, rate)

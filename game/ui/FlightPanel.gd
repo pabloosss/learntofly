@@ -219,7 +219,7 @@ func controls(v,mode,alpha):
 	v._move_canvas(22,686 if v.attached else 750,-.013)
 	v._poly([-10,-27,end+7,-27,end-5,0,end+7,27,-10,27],shadow,Color(INK,alpha),2)
 	v._line(-8,26,end+4,26,Color(HONEY,alpha),3)
-	var input=v.get_parent().controls
+	var input=v.controls
 	_key(v,0,40,input.caption(0),alpha)
 	_key(v,40,40,input.caption(1),alpha)
 	v._text("Kąt  ·  trzymaj do 360°",89,8,24,text,v.hand)

@@ -11,7 +11,7 @@ class ProbeView extends View:
 	var stamps={}
 	var pivot=Vector2.ZERO
 
-	func _move_canvas(x,y,rot=0,sc=1.0):
+	func _move_canvas(x: float, y: float, rot: float = 0, sc: float = 1.0) -> void:
 		pivot=Vector2(x,y)
 		super(x,y,rot,sc)
 
@@ -19,7 +19,7 @@ class ProbeView extends View:
 		pivot=Vector2.ZERO
 		super()
 
-	func _blit(key,x,y,w,h,col=Color.WHITE):
+	func _blit(key, x: float, y: float, w: float, h: float, col: Color = Color.WHITE) -> void:
 		if key in ["alps","cloudbank","balloon","cloud","tuft","cirrus"]:
 			stamps.get_or_add(key,[]).append([x,y,w,h,col.a,pivot])
 		super(key,x,y,w,h,col)
@@ -33,10 +33,10 @@ func check(ok,why):
 # tekstury identyfikuje obłok także po zmianie kierunku lotu.
 class Clouds extends View:
 	var stamps={}
-	func _move_canvas(_x,_y,_rot=0,_sc=1.0):pass
+	func _move_canvas(_x: float, _y: float, _rot: float = 0, _sc: float = 1.0) -> void:pass
 	func _reset():pass
 	func _grad(_y,_ht,_from,_to):pass
-	func _blit(key,x,y,w,h,col=Color.WHITE):
+	func _blit(key, x: float, y: float, w: float, h: float, col: Color = Color.WHITE) -> void:
 		if key in ["cloud","tuft","cirrus","feather","bank","tower"]:stamps[w]=[x,y,h,col.a]
 	func at(height,d):
 		travel=d
