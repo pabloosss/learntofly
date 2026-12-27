@@ -14,7 +14,15 @@ func restore(saved):
 			if not k is int or not allowed(k) or saved.count(k)>1:return
 		keys=saved.duplicate()
 
+# Napisy na przyrządach i w pomocy pasują do urządzenia użytego jako ostatnie.
+const PAD_CAPTIONS=["←","→","B","A","X"]
+var pad=false
+
 func caption(i:int)->String:
+	if pad:return PAD_CAPTIONS[i]
+	return key_caption(i)
+
+func key_caption(i:int)->String:
 	return TranslationServer.translate("Spacja") if keys[i]==KEY_SPACE else OS.get_keycode_string(keys[i])
 
 var queued_press=false
@@ -48,15 +56,45 @@ func capture(ev: InputEvent, canvas: Control) -> void:
 		elif key==keys[1] or key in [KEY_RIGHT,KEY_DOWN]:quick_turn=-1
 		else:return
 		pointer_flight=false
+	elif ev is InputEventJoypadButton and ev.pressed:
+		match ev.button_index:
+			JOY_BUTTON_B:queued_level=true
+			JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP:quick_turn=1
+			JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN:quick_turn=-1
+			_:return
+		pointer_flight=false
+
+# Gałka w lewo lub w górę podnosi dziób, tak samo jak strzałki. Wychylenie
+# steruje siłą skrętu. A lub prawy spust trzyma dopalacz.
+func _stick() -> float:
+	var turn=0.
+	for id in Input.get_connected_joypads():
+		var x=Input.get_joy_axis(id,JOY_AXIS_LEFT_X)
+		var y=Input.get_joy_axis(id,JOY_AXIS_LEFT_Y)
+		var tilt=-x if absf(x)>absf(y) else -y
+		if absf(tilt)>.22:turn=signf(tilt)*inverse_lerp(.22,.92,minf(absf(tilt),.92))
+		if Input.is_joy_button_pressed(id,JOY_BUTTON_DPAD_LEFT) or Input.is_joy_button_pressed(id,JOY_BUTTON_DPAD_UP):turn=1.
+		if Input.is_joy_button_pressed(id,JOY_BUTTON_DPAD_RIGHT) or Input.is_joy_button_pressed(id,JOY_BUTTON_DPAD_DOWN):turn=-1.
+	return turn
+
+func _pad_held(button:JoyButton,trigger:=-1)->bool:
+	for id in Input.get_connected_joypads():
+		if Input.is_joy_button_pressed(id,button):return true
+		if trigger>=0 and Input.get_joy_axis(id,trigger)>.5:return true
+	return false
 
 func step(sim, dt: float, paused: bool, canvas: Control, actor: Vector2) -> void:
 	var up=Input.is_key_pressed(keys[0]) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
 	var down=Input.is_key_pressed(keys[1]) or Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_DOWN)
-	var boost=Input.is_key_pressed(keys[3]) and not paused
+	var boost=(Input.is_key_pressed(keys[3]) or _pad_held(JOY_BUTTON_A,JOY_AXIS_TRIGGER_RIGHT)) and not paused
 	var steer=float(up)-float(down)
 	if not up and not down and quick_turn!=0:
 		steer=quick_turn*1.0
-	var level_now=queued_level or Input.is_key_pressed(keys[2])
+	var stick=_stick()
+	if stick!=0.:
+		steer=stick
+		pointer_flight=false
+	var level_now=queued_level or Input.is_key_pressed(keys[2]) or _pad_held(JOY_BUTTON_B)
 	sim.mouse_pitch=null
 	if pointer_flight and not level_now and sim.f.ramp>=1.0 and not sim.submerged:
 		# Nieruchomy kursor trzyma wybrany kąt, nawet gdy przesuwa się kamera.

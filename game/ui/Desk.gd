@@ -1,6 +1,7 @@
 extends Control
 # Wspólny papier, typografia i przyciski wszystkich ekranów.
 const Page = preload("res://ui/Page.gd")
+const FarmUI = preload("res://ui/FarmUI.gd")
 const INK = Page.INK
 const BLUE = Page.BLUE
 const TEAL = Page.TEAL
@@ -20,7 +21,8 @@ var effects = preload("res://audio/SoundEffects.gd").new()
 const Draft=preload("res://ui/Drafting.gd")
 
 func _draw():
-	if page not in ["flight","work","title","settings","tree","research","hub","locker","cargo","shop","offer","market","prize","club"]:Draft.table(self,page)
+	# Papier i stół zostają w scenach fabularnych.
+	if page in ["intro","ending","archive"]:Draft.table(self,page)
 
 func _sheet(c, kind, fix):
 	var w=c.size.x
@@ -231,14 +233,12 @@ func hint(b,l,copy,normal):
 func note(value):
 	if value=="":return
 	if is_instance_valid(toast):toast.queue_free()
-	toast=ColorRect.new()
-	toast.color=Color("#243843f5")
-	toast.position=Vector2(135,13 if page=="results" else 707)
-	toast.size=Vector2(1010,77)
+	var font=fonts.body
+	var width=clampf(font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x+70,320,1100)
+	toast=FarmUI.panel(self,Rect2(640-width*.5,83,width,58),FarmUI.INK,16,4,4)
+	toast.add_theme_stylebox_override("panel",FarmUI.plate(FarmUI.INK,16,4,4,FarmUI.HONEY))
 	toast.z_index=50
-	toast.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	add_child(toast)
-	txt(toast,value,Rect2(13,1,984,73),25,"body","#ffffeb","center")
+	FarmUI.label(self,toast,value,Rect2(14,0,width-28,56),25,FarmUI.LIGHT)
 	var t=toast.create_tween()
 	t.tween_interval(3.0)
 	t.tween_property(toast,"modulate:a",0.0,0.35)

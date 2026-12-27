@@ -1,167 +1,180 @@
 extends Control
 
-## Wspólny blat kreślarski w przystani. Jednostki odpowiadają kadrowi 1600 × 900.
+## Wspólne karty drzewka i strony modelu. Kremowa karta jest dostępna, miętowa
+## należy do gracza, szara czeka na badania, a żółta to obecny wybór.
 const Cards = preload("res://ui/ResearchCards.gd")
 const UI = preload("res://ui/FarmUI.gd")
 const TAB = ["Pojazdy","Skrzydła","Dopalacze","Gadżety"]
 const ICON = ["car","glider","rocket","crate"]
 const ROMAN = ["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII"]
-const INK = Color("#081922")
-const PAPER = Color("#fff9df")
-const MUTED = Color("#b1c9cd")
-const GOLD = Color("#ffcd53")
-const MINT = Color("#68efc7")
-const EDGE = Color("#48717e")
-const SAND = Color("#f8ae43")
-const WARN = Color("#ffab87")
-const SLATE = Color("#203c4a")
-const SKY = Color("#89dafa")
-const LIME = Color("#95e364")
+const OWNED = Color("#c5f3dc")
+const SHUT = Color("#a9bfc6")
+const PICK = Color("#ffe58b")
+const COPPER = Color("#8a4700")
+const SLATE = Color("#3e5560")
+const ROUTE = Color("#7ba6b5")
+const FOOT = Rect2(28,757,1158,85)
 var u
-var slot:int
-var parts:Array
-var data:Array = []
+var slot: int
+var parts: Array
+var data: Array = []
 
-func title_of(item:Dictionary) -> String:
+func title_of(item: Dictionary) -> String:
 	match item.id:
 		"none_boost":return "Mocowanie napędu"
 		"none_load":return "Zaczep ładunku"
 	return u.workshop._name(u,item)
 
-func lab_name(i:int) -> String:
+func lab_name(i: int) -> String:
 	return title_of(parts[i])
 
-func required_path(source:int,required:int) -> String:
-	var titles=PackedStringArray()
-	var branch=data[source]
-	var n=required
+func required_path(source: int, required: int) -> String:
+	var titles = PackedStringArray()
+	var branch = data[source]
+	var n = required
 	while n>=0:
 		titles.append(branch.nodes[n].name)
-		n=branch.nodes[n].prev
+		n = branch.nodes[n].prev
 	titles.reverse()
-	return "   →   ".join(titles)
+	return "  →  ".join(titles)
 
-func _layer(root,box:Rect2) -> Control:
-	var p=Control.new()
-	p.position=box.position
-	p.size=box.size
-	p.mouse_filter=Control.MOUSE_FILTER_IGNORE
+func layer(root, box: Rect2) -> Control:
+	var p = Control.new()
+	p.position = box.position
+	p.size = box.size
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(p)
 	return p
 
-func text_line(p,value:String,r:Rect2,px:int,color=PAPER,align="left",face="body") -> Label:
-	var l=UI.label(u,p,value,r,px,color,face,align)
-	l.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	return l
+func line(p, value: String, r: Rect2, px: int, color=UI.INK, align="left", face="body") -> Label:
+	return UI.label(u,p,value,r,px,color,face,align)
 
-func area(root,box:Rect2,action:Callable) -> Button:
-	var b=UI.button(u,root,box,action,"",30,Color.TRANSPARENT)
-	b.mouse_entered.connect(b.queue_redraw)
-	b.mouse_exited.connect(b.queue_redraw)
-	return b
-
-# Płytki z przyciętymi narożnikami i jaśniejszym grzbietem.
-static func plate(c,r:Rect2,bg:Color,rim:Color,weight=2.0,notch=10.0):
-	var p=r.position
-	var e=r.end
-	var q=PackedVector2Array([p+Vector2(notch,0),Vector2(e.x,p.y),e-Vector2(0,notch),
-			e-Vector2(notch,0),Vector2(p.x,e.y),p+Vector2(0,notch)])
-	var top=bg.lightened(.092)
-	var base=bg.darkened(.13)
-	c.draw_polygon(q,PackedColorArray([top,top,base,base,base,bg]))
-	q.append(q[0])
-	c.draw_polyline(q,rim,weight,true)
-	c.draw_line(p+Vector2(notch,3),Vector2(e.x-2,p.y+3),Color("#ffffff39"),2,true)
-	c.draw_line(Vector2(p.x+2,e.y-4),e-Vector2(notch+2,4),Color("#100c214a"),3,true)
-	if r.size.x>125 and r.size.y>=69:
-		var left=p+Vector2(notch+5,4)
-		c.draw_line(left,left+Vector2(r.size.x*.25,0),Color("#ffffdc57"),2.6,true)
-		for j in 3:
-			var end=e-Vector2(notch+8+j*7,4)
-			c.draw_line(end-Vector2(4,0),end-Vector2(0,5),Color(rim,.52),2.3,true)
-
-static func wire(c,points:Array,ink:Color,w:float=3.0):
-	var path=PackedVector2Array(points)
-	var end=path[-1]
-	path[-1].x-=8
-	c.draw_polyline(path,Color("#05111ac7"),w+4,true)
+static func wire(c, points: Array, ink: Color, w := 5.) -> void:
+	var path = PackedVector2Array(points)
+	c.draw_polyline(path,UI.INK,w+5,true)
 	c.draw_polyline(path,ink,w,true)
-	c.draw_colored_polygon(PackedVector2Array([end,end+Vector2(-10,-6),end+Vector2(-10,6)]),ink)
 
-static func check(c,p:Vector2,r:float):
-	c.draw_circle(p+Vector2(0,1.5),r+3,INK,true,-1,true)
-	c.draw_circle(p,r,MINT,true,-1,true)
-	c.draw_arc(p,r-2,3.55,5.25,10,Color("#ffffdcbc"),2,true)
-	c.draw_polyline(PackedVector2Array([p+Vector2(-.52,0)*r,p+Vector2(-.17,.37)*r,p+Vector2(.5,-.4)*r]),INK,3,true)
-
-static func lock(c,p:Vector2,col:Color):
+static func lock(c, p: Vector2, col: Color) -> void:
 	c.draw_arc(p+Vector2(0,-2),5.5,PI,TAU,12,col,2.4,true)
 	c.draw_rect(Rect2(p-Vector2(8,3),Vector2(16,12)),col)
-	c.draw_circle(p+Vector2(0,2),1.9,INK)
+	c.draw_circle(p+Vector2(0,2),1.9,UI.PAPER)
 
-func button(root,box:Rect2,word:String,action:Callable,tint=SLATE,px=28) -> Button:
-	var b=area(root,box,action)
-	b.accessibility_name=word
-	var bright=tint in [GOLD,MINT,LIME]
-	b.draw.connect(func():
-		var fill:Color=tint.lightened(.13) if b.is_hovered() else tint
-		var r=Rect2(Vector2.ZERO,b.size)
-		plate(b,r,fill,PAPER if b.is_hovered() else (tint if bright else EDGE))
-		if bright:b.draw_line(Vector2(1,b.size.y-3),b.size-Vector2(10,3),Color("#8829004a"),5)
-	)
-	text_line(b,word,Rect2(8,0,box.size.x-16,box.size.y),px,INK if bright else PAPER,"center","marker" if bright else "body")
-	return b
-
-func picture(parent,item,box:Rect2):
+func picture(parent, item, box: Rect2):
 	if item.art=="none":return u.pic(parent,ICON[slot],box)
 	return u.gear_pic(parent,item,box)
 
-func setup(game,category:int,overview:bool):
-	u=game
-	slot=category
-	parts=u.kit[slot]
+func setup_cards(game, category: int) -> void:
+	u = game
+	slot = clampi(category,0,3)
+	parts = u.kit[slot]
 	for i in parts.size():data.append(Cards.page(u.s,slot,i))
-	var back=area(self,Rect2(18,16,215,67),u.go.bind("work") if overview else u.open_tree.bind(slot,u.study_index))
-	back.draw.connect(func():
-		var tint=GOLD if back.is_hovered() else PAPER
-		back.draw_polyline(PackedVector2Array([Vector2(34,17),Vector2(16,33),Vector2(34,49)]),tint,5,true)
-		back.draw_line(Vector2(17,33),Vector2(52,33),tint,5,true)
-	)
-	text_line(back,"Przystań" if overview else "Drzewko",Rect2(66,0,142,66),34,PAPER,"left","marker")
-	for i in 4:
-		var b=area(self,Rect2(244+i*209,0,207,96),u.open_tree.bind(i,u.s.gear[i] if slot!=i else u.study_index))
-		b.draw.connect(func():
-			if i==slot or b.is_hovered():
-				b.draw_rect(Rect2(1,1,205,94),Color("#ffd56b14") if i==slot else Color("#ffffff0c"))
-				b.draw_rect(Rect2(2,89,203,6),GOLD if i==slot else EDGE)
-		)
-		u.pic(b,ICON[i],Rect2(12,18,59,57))
-		text_line(b,TAB[i],Rect2(77,0,123,93),31,GOLD if i==slot else PAPER)
-	text_line(self,"Wolne PN",Rect2(1118,10,186,32),23,MUTED,"right")
-	text_line(self,u.num(u.s.lab.free),Rect2(1140,37,164,50),39,SKY,"right","marker")
-	text_line(self,"Gotówka",Rect2(1358,10,201,32),23,MUTED,"right")
-	text_line(self,u.money(u.s.cash),Rect2(1343,37,218,50),39,GOLD,"right","marker")
-	queue_redraw()
+	u.study_index = clampi(u.study_index,0,parts.size()-1)
+	u.shell.subtabs(range(4).map(func(i):return [TAB[i],u.open_tree.bind(i,u.s.gear[i])]),slot)
 
-func _draw():
-	u.Draft.quad(self,Rect2(0,0,1600,900),Color("#1a3b4b"),Color("#0c202a"))
-	for i in 65:
-		draw_line(Vector2(i*25,96),Vector2(i*25,738),Color("#90cacc12" if i%5==0 else "#90cacc08"),1)
-	for i in 26:
-		draw_line(Vector2(0,i*25+100),Vector2(1600,i*25+100),Color("#90cacc12" if i%5==0 else "#90cacc08"),1)
-	for p in [Vector2(114,518),Vector2(1490,289)]:
-		for r in [182,202,206]:
-			draw_arc(p,r,0,TAU,96,Color("#8fd3de13"),2,true)
-		for j in 60:
-			var dir=Vector2.from_angle(j*TAU/60)
-			draw_line(p+dir*(168 if j%5==0 else 175),p+dir*181,Color("#8fd3de22"),2,true)
-	u.Draft.quad(self,Rect2(0,0,1600,97),Color("#123549"),INK)
-	draw_line(Vector2(0,4),Vector2(1600,4),Color("#69d4ec38"),3,true)
-	draw_rect(Rect2(0,95,1600,2),Color("#466675"))
-	for x in [228,1094,1330]:
-		draw_line(Vector2(x,21),Vector2(x,75),Color("#36505b"),2)
-	u.Draft.quad(self,Rect2(0,740,1600,160),Color("#113040"),Color("#0a1b27"))
-	draw_rect(Rect2(0,738,1600,3),EDGE)
-	for j in 64:
-		var x=j*25
-		draw_line(Vector2(x,741),Vector2(x,753 if j%5==0 else 747),EDGE,2)
+static func paint(b: Button, state: String, chosen: bool) -> void:
+	var fill = PICK if chosen else OWNED if state=="owned" else SHUT if state=="blocked" else UI.PAPER
+	for key in ["normal","hover","pressed"]:
+		b.add_theme_stylebox_override(key,UI.plate(fill.lightened(.1) if key=="hover" else fill,13,6 if chosen else 4,4,Color("#c98500") if chosen else UI.INK))
+
+func card(root, box: Rect2, state: String, action: Callable) -> Button:
+	var b = UI.button(u,root,box,action,"",30,Color.TRANSPARENT)
+	paint(b,state,false)
+	if state=="blocked":
+		b.draw.connect(func():lock(b,Vector2(b.size.x-19,20),SLATE))
+	return b
+
+func status(part, owned: String) -> Array:
+	match part.state:
+		"owned":return [owned,UI.TEAL]
+		"buy":return [u.money(part.price),COPPER]
+	return [u.num(part.cost)+" PN",Color("#176a8e") if part.state=="research" else SLATE]
+
+# Jedna czynność dla modelu (n = -1) lub modułu. Drzewko i strona modelu mają ten
+# sam przycisk, więc Enter zawsze bada, kupuje albo zakłada wybraną rzecz.
+func offer(index: int, n: int, on_tree: bool) -> Dictionary:
+	var d = data[index]
+	var part = d.part if n<0 else d.nodes[n]
+	var out = {"caption":"","action":u.study_action.bind(slot,index,n),"tint":UI.BUY,"hint":"","detail":"","warn":false,"state":part.state}
+	var source = d.parent if n<0 and d.parent>=0 else index
+	var pn = part.pn if n<0 else d.pn
+	match part.state:
+		"blocked":
+			out.tint = UI.PAPER
+			if n<0:
+				out.caption = "Pokaż, czego brakuje"
+				out.hint = "Wymaga: "+lab_name(source)
+				out.detail = required_path(source,d.required)
+				out.action = u.open_research.bind(slot,source,d.required)
+			elif not d.owned:
+				out.caption = "Pokaż model"
+				out.hint = "Najpierw kup tę konstrukcję"
+				out.detail = lab_name(index)
+				out.action = u.open_research.bind(slot,index,-1)
+			else:
+				out.caption = "Pokaż poprzedni"
+				out.hint = "Najpierw zbadaj poprzedni moduł"
+				out.detail = d.nodes[part.prev].name
+				out.action = u.open_research.bind(slot,index,part.prev)
+		"owned":
+			if n<0 and u.s.gear[slot]!=index:
+				out.caption = "Załóż"
+				out.hint = "Masz już ten model"
+				out.detail = "Założony zdobywa własne PN w locie."
+			elif on_tree:
+				out.caption = "Modyfikacje"
+				out.tint = UI.HONEY
+				out.hint = "Założone"
+				out.detail = "Własne PN   "+u.num(d.pn)
+				out.action = u.open_research.bind(slot,index,-2)
+			else:
+				out.caption = "Założone" if n<0 else "Zamontowano"
+				out.hint = "Premie działają w każdym locie"
+				out.detail = "Własne PN   "+u.num(d.pn)
+				out.action = Callable()
+		"buy":
+			out.caption = ("Kup " if n<0 else "Zamontuj ")+u.money(part.price)
+			out.hint = "Badanie ukończone"
+			out.detail = "Po zakupie zostanie "+u.money(maxi(0,u.s.cash-part.price))
+			if u.s.cash<part.price:
+				out.detail = "Brakuje "+u.money(part.price-u.s.cash)
+				out.warn = true
+		"research":
+			out.caption = "Zbadaj %s PN"%u.num(part.cost)
+			out.hint = "%s PN z części  +  %s wolnych"%[u.num(mini(pn,part.cost)),u.num(maxi(0,part.cost-pn))]
+			out.detail = "Potem kup za "+u.money(part.price)
+			if pn+d.free<part.cost:
+				out.hint = "Brakuje "+u.num(part.cost-pn-d.free)+" PN"
+				out.detail = "Lataj z częścią: "+lab_name(source)
+				out.warn = true
+				if u.s.gear[slot]!=source:
+					out.caption = "Pokaż: "+lab_name(source)
+					out.tint = UI.PAPER
+					out.action = u.open_tree.bind(slot,source)
+	if out.warn and out.tint==UI.BUY:out.tint = UI.TRACK
+	return out
+
+func footer(root, index: int, n: int, title: String, effect: String, on_tree: bool, second := {}) -> void:
+	var p = UI.panel(root,FOOT,UI.PAPER,16,5,5)
+	var x = 18.
+	if on_tree:
+		picture(p,parts[index],Rect2(12,7,112,70))
+		x = 134.
+	line(p,title,Rect2(x,2,372,45),35,UI.INK,"left","marker")
+	line(p,effect,Rect2(x,43,372,35),24,UI.TEAL)
+	var o = offer(index,n,on_tree)
+	var width = 1158.
+	var main = 270.
+	var left = x+382
+	var room = width-main-left-26-(178 if not second.is_empty() else 0)
+	line(p,o.hint,Rect2(left,5,room,38),24,UI.WARN if o.warn and o.hint.begins_with("Brakuje") else UI.INK)
+	line(p,o.detail,Rect2(left,42,room,34),22,UI.WARN if o.detail.begins_with("Brakuje") else UI.GREY)
+	if not second.is_empty():
+		var b = UI.button(u,p,Rect2(width-main-190,14,168,55),second.action,second.caption,25,UI.LIGHT)
+		b.name = "Second"
+		b.set_meta("nav_skip",true)
+	if o.action.is_valid():
+		var b = UI.button(u,p,Rect2(width-main-14,12,main,58),o.action,o.caption,30,o.tint)
+		b.name = "Main"
+		b.set_meta("nav_skip",true)
+	else:
+		line(p,o.caption,Rect2(width-main-14,12,main,58),30,UI.TEAL,"center")

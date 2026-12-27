@@ -224,7 +224,7 @@ func buy(u,i):
 	s.perks[i]+=1
 	if not u._commit_change(before):return
 	u.sound("buy")
-	u.go("bonus",i)
+	u.go("shop",i)
 
 
 func unlock_secret(state: Dictionary, index: int) -> bool:

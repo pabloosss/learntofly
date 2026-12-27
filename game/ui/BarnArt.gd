@@ -23,12 +23,13 @@ var _construction: Tween
 var _props = {}
 var _swings = {}
 var _motion := true
+var still := false # Nieruchome tło pod panelami.
 
 func setup(u):
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_polar = u.s.act == 2
-	_motion = u.s.motion
+	_motion = u.s.motion and not still
 	# Osobna warstwa za prawym słupem, razem z masztem.
 	var opening = Control.new()
 	opening.position = Vector2(1243,161)
@@ -55,7 +56,7 @@ func setup(u):
 	_arrange_props()
 	if _polar:
 		PolarDecor.pin(_props.map, u.s.polar)
-	if u.s.motion:
+	if _motion:
 		var flutter := sock.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		for a in [0.07,-0.10,0.12,-0.05,0.03,-0.07]:
 			flutter.tween_property(sock, "rotation", a, 0.52)

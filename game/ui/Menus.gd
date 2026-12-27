@@ -1,5 +1,7 @@
 extends "res://ui/Page.gd"
 
+const UI = preload("res://ui/FarmUI.gd")
+
 func story(u, clip=-1):
 	var end=u.page=="ending" if clip<0 else clip>0
 	var polar=end and u.s.act==2 and u.s.finished if clip<0 else clip==2
@@ -14,13 +16,13 @@ func story(u, clip=-1):
 	if end:
 		copy="Doleciałem! Po trzech dniach w tym upale mam dość. Na Antarktydzie na pewno jest chłodniej.\n\nW oazie zbuduję nową rampę. Cały mój sprzęt czeka na farmie. Zawsze mogę tam wrócić!"
 	if end and not polar and clip<0 and u.s.has("old_polar"):
-		copy="Czas na nową trasę! Mój sprzęt i pieniądze z poprzedniej wersji czekają na farmie.\n\nZ oazy ruszam od zera. Zostają mi medale, relikty i bonusy. Do farmy wrócę przez „Akty i baza”."
+		copy="Czas na nową trasę! Mój sprzęt i pieniądze z poprzedniej wersji czekają na farmie.\n\nZ oazy ruszam od zera. Zostają mi medale, relikty i bonusy. Do farmy wrócę w zakładce Wyprawa."
 	if polar:
 		copy="Docieram na biegun południowy. Ze śniegu wystaje tabliczka. „Tu kończy się mapa”.\n\nWbijam obok własną. „Kurczaki potrafią latać”. Teraz lecę po 30 i 36 km. Każdy stopień prestiżu daje mi o 5% więcej pieniędzy!"
 	u.txt(q,copy,Rect2(51,195,523,267),29,"body",INK)
 	u.pic(q,"route",Rect2(43,459,542,89))
 	if clip>=0:
-		u.btn(q,"Wróć do sklepu",Rect2(115,538,401,87),u.go.bind("bonus",10),48,"go")
+		u.btn(q,"Wróć do sklepu",Rect2(115,538,401,87),u.go.bind("shop",10),48,"go")
 	elif end and not polar:
 		u.btn(q,"Zostaję w Akcie I",Rect2(27,544,247,78),u.switch_act.bind(1),32,"box")
 		u.btn(q,"Na Antarktydę!",Rect2(286,537,308,90),u.switch_act.bind(2),41,"go")
@@ -29,38 +31,18 @@ func story(u, clip=-1):
 	var slip=u.paper(Rect2(106,644,410,84),-2.0,"yellow")
 	u.txt(slip,"Spacja   •   dalej",Rect2(12,3,382,76),38,"hand",INK,"center")
 
-func _card(u, title):
-	var p=u.paper(Rect2(173,59,934,687),-1.6,"plain","tape")
-	u.txt(p,title,Rect2(52,26,661,91),64,"hand",BLUE)
-	u.btn(p,"Wróć",Rect2(777,22,187,69),u.go.bind("settings",1),39,"back")
-	return p
-
-func reset(u):
-	var p=_card(u, "Ustawienia")
-	u.txt(p,"Zacząć zapis %d od nowa?"%(u.save_slot+1),Rect2(45,180,840,96),57,"hand",RED,"center")
-	u.txt(p,"Postęp i sprzęt w tym zapisie zostaną wyzerowane. Pozostałe zapisy zachowasz.",Rect2(126,292,680,103),32,"body",INK,"center")
-	u.btn(p,"Zachowaj zapis",Rect2(75,481,365,86),u.go.bind("settings",1),40,"go")
-	u.btn(p,"Usuń i zacznij od nowa",Rect2(470,481,393,86),u._reset,34,"warn")
-
-func help(u):
-	var p=_card(u, "Szkoła latania")
-	var c=u.controls
-	var lines=[
-		["Cel","Rozbij po kolei siedem przeszkód i doleć do oazy. Pokonane cele znikają na stałe."],
-		[c.caption(0)+" / "+c.caption(1),"Podnieś lub opuść dziób. Przytrzymaj, żeby zrobić obrót o 360°. Puść, by zachować kąt. Wyrównanie  ·  "+c.caption(2)],
-		["Mysz","Przytrzymaj lewy przycisk. Wskaż kierunek dookoła kurczaka. Prawy przycisk wyrównuje."],
-		[c.caption(3),"Trzymaj, żeby lecieć na rakiecie. Fajerwerki palą się do końca. Każdy impuls wymaga osobnego naciśnięcia."],
-		[c.caption(4),"W aktywnych pojazdach wciśnij na końcu rampy, gdy pojawi się zielone pole."],
-		["Siła","Portret u dołu wskazuje cel. Zielona obwódka oznacza gotowość. W kampanii słabszy cios też zostawia ślad."],
-		["Esc","Pauza w locie solo. W LAN czas płynie dalej. F wysyła partnerowi porcję paliwa."]]
-	for i in range(lines.size()):
-		var y=111+i*78
-		u.txt(p,lines[i][0],Rect2(51,y,167,76),33,"hand",RED)
-		u.txt(p,lines[i][1],Rect2(237,y,649,76),24,"body",INK)
-
+# Pauza jest oknem, więc Esc i B zawsze wracają do lotu.
 func pause(u):
-	var p=u.paper(Rect2(375,219,530,362),-2.2,"plain","pin")
-	u.txt(p,"Lot trwa • LAN" if u.team.online() else "Pauza",Rect2(19,31,490,85),55,"hand",BLUE,"center")
-	u.btn(p,"Leć dalej",Rect2(91,127,344,79),u._pause,44,"go")
-	u.btn(p,"Przerwij lot",Rect2(91,231,344,65),u.go.bind("work"),36,"warn")
-	return p
+	var root=Control.new()
+	UI.mount(u,root)
+	var veil=UI.modal(root,u._pause,Color("#12081a8c"))
+	veil.set_meta("fly",u._pause)
+	var p=UI.panel(veil,Rect2(540,262,520,372),UI.PAPER,20,6,6)
+	UI.panel(p,Rect2(6,6,508,82),UI.ORANGE,13,0,0)
+	UI.label(u,p,"Lot trwa  ·  LAN" if u.team.online() else "Pauza",Rect2(20,6,480,82),50,UI.INK,"marker")
+	var go=UI.button(u,p,Rect2(80,116,360,84),u._pause,"Leć dalej",40,UI.BUY)
+	go.name="Resume"
+	go.set_meta("nav_start",true)
+	UI.button(u,p,Rect2(80,224,360,66),u.go.bind("work"),"Przerwij lot",31,UI.LIGHT).name="Quit"
+	UI.label(u,p,"Przerwany lot nie daje wypłaty.",Rect2(20,302,480,48),23,UI.GREY)
+	return root

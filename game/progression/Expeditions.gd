@@ -212,7 +212,7 @@ func improve(u, slot: int) -> void:
 	var old: int = u.s.ench.get(item.id, 0)
 	var cost = enchantment_cost(old)
 	if old >= 10 and u.s.hearts < 1:
-		u.note("Potrzebujesz serca. Wybierz bossa w Ekspedycjach.")
+		u.note("Potrzebujesz serca. Wybierz polowanie w zakładce Wyprawa.")
 		return
 	if u.s.cash < cost:
 		u.note("Brakuje %s." % u.money(cost - u.s.cash))
@@ -222,7 +222,7 @@ func improve(u, slot: int) -> void:
 	if old >= 10:
 		u.s.hearts -= 1
 	u.s.ench[item.id] = old + 1
-	if u._commit_change(before):u.go("enchant", slot)
+	if u._commit_change(before):u.open_research(slot,u.s.gear[slot],-3)
 
 func completed(s: Dictionary) -> int:
 	var done = 0
