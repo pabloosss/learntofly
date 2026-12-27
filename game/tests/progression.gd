@@ -41,7 +41,7 @@ func run():
 	old.badges=[0,1,2]
 	old.day=9
 	old.best=[400,35,10,160]
-	check(u._valid(old),"Brak zgodności ze starym zapisem")
+	check(u.SaveSlots.valid(old),"Brak zgodności ze starym zapisem")
 	p.setup(old)
 	var mods=u.meta.effects(u)
 	p.effects(old,mods)
@@ -111,7 +111,7 @@ func run():
 	u.go("archive",1)
 	u.go("bonus",10)
 	u.go("challenges")
-	check(u._valid(bytes_to_var(var_to_bytes(s))),"Nieprawidłowy format zapisu")
+	check(u.SaveSlots.valid(bytes_to_var(var_to_bytes(s))),"Nieprawidłowy format zapisu")
 	u.queue_free()
 	await process_frame
 	if errors==0:print("PASS  •  35 wyzwań, 50 medali, 12 bonusów, archiwum, migracja i pojedynek")

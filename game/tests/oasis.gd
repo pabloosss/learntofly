@@ -73,7 +73,7 @@ func _attempt(u,variant):
 	check(f.arrival and u.page=="flight","Brak scenki w chwili dotarcia do oazy")
 	if not f.arrival or u.page!="flight":return
 	check(u.s.act==2 and u.s.cleared==7 and u.s.epilogue and u.s.day==2,"Awans powinien nastąpić przed animacją")
-	check(u.saves.size()==1 and u.saves[0]==u.s and u._valid(u.s),"Brak pełnego zapisu na początku scenki")
+	check(u.saves.size()==1 and u.saves[0]==u.s and u.SaveSlots.valid(u.s),"Brak pełnego zapisu na początku scenki")
 	check(u.result.won and u.result.distance==6000 and u.result.hits==1,"Wynik finału aktu I")
 	check(u.s.cash==u.result.cash and u.s.xp==u.result.xp and u.s.bp==u.result.bp,"Niepoprawna wypłata za Faraona")
 	var awarded=u.s.duplicate(true)

@@ -205,7 +205,7 @@ func _marker():
 				var pin=view.hud.pin_position(view, view.f.x + d)
 				if pin.x<last-.0001 or pin.x>1208.0 or pin.x<72.0 or pin.y>730 or pin.y<525:errors+=1
 				if pin.distance_to(Vector2(914,724))<57+67 or pin.distance_to(Vector2(1184,722))<89+67:errors+=1
-				if absf(d)<=4.0 and absf(view._target_x(view.f.x+d)-pin.x)>0.001:errors+=1
+				if absf(d)<=4.0 and absf(view.screen_x(view.f.x+d)-pin.x)>0.001:errors+=1
 				last=pin.x
 	check(errors==0,"Portret ucieka od celu lub zasłania przyrządy")
 	view.free()

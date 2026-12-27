@@ -74,9 +74,6 @@ func _exit_tree():
 		team.leave()
 		team.queue_free()
 
-func _valid(data) -> bool:
-	return SaveSlots.valid(data)
-
 func _slot_info(index: int) -> Dictionary:
 	if index == save_slot:
 		return {"data":s, "backup":load_issue}

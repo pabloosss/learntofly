@@ -28,7 +28,7 @@ func fly(rate=60):
 		u.sim.step(1.0/rate,0,true)
 		if u.sim.f.over:
 			u._land()
-			check(u._valid(bytes_to_var(var_to_bytes(u.s))),"Nieprawidłowy zapis trybu "+u.modes.mode)
+			check(u.SaveSlots.valid(bytes_to_var(var_to_bytes(u.s))),"Nieprawidłowy zapis trybu "+u.modes.mode)
 			return
 	check(false,"Nieskończony lot")
 
@@ -86,7 +86,7 @@ func run():
 	check(u.page=="modes" and u.modes.mode=="","Powrót z serii")
 	var broken=s.duplicate(true)
 	broken.arcade1.gear[1]=-1
-	check(not u._valid(broken),"Uszkodzony profil Arcade")
+	check(not u.SaveSlots.valid(broken),"Uszkodzony profil Arcade")
 	u.queue_free()
 	await process_frame
 	if errors==0:print("PASS  •  Arcade, klasyczny, obrażenia, seria 7/7 i niezależne zapisy")

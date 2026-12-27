@@ -81,7 +81,7 @@ func spray():
 		run.step(1./60)
 		v.camera.pan(v,run.f.x,run.f.ramp,1./60,tick==0)
 		if run.f.splash>0:
-			check(absf(v._target_x(run.f.splash_x)+v.travel-v.camera.CRUISE_X-run.f.splash_x*World.TRACK_PIXELS)<.001,"Rozbryzg przestał trzymać się tafli")
+			check(absf(v.screen_x(run.f.splash_x)+v.travel-v.camera.CRUISE_X-run.f.splash_x*World.TRACK_PIXELS)<.001,"Rozbryzg przestał trzymać się tafli")
 			check(run.f.splash_x<run.f.x,"Rozbryzg zabrał się z kurczakiem")
 	check(run.skip_count==1 and run.f.y>1.0,"Brak odbicia od wody")
 	v.free()

@@ -44,4 +44,37 @@ func measure():
 			return
 		print("CPU ", scenario[0], " ", v.durations[SAMPLES/2], " ", v.durations[int(SAMPLES*.95)], " µs")
 	v.free()
+	collision_cost()
 	quit()
+
+
+# Jeden przebieg rozgrzewkowy i dziewięć mierzonych. 200 pozycji na cel.
+func collision_cost():
+	var collision = preload("res://physics/BossCollision.gd")
+	var enemies = preload("res://enemies/Enemies.gd")
+	var state = {"scale_dist":1.0, "x":0.0, "y":1.0, "angle":0.0, "t":15.0}
+	var dt := 1.0 / 144
+	var targets = enemies.FOES + enemies.BOSSES
+	for foe in targets:
+		collision.surface(foe, 12.0, 0.0, 1.0, 10.0)
+	var timings = []
+	for attempt in 10:
+		var start = Time.get_ticks_usec()
+		var hits = 0
+		for foe in targets:
+			for i in 200:
+				var side = -1.0 if i % 2 else 1.0
+				state.x = foe.x + (i - 100) * .16
+				state.y = (i % 37) / 37.0 * foe.h
+				state.angle = i * .115
+				state.t = 9.0 + dt * i
+				var previous = state.x - side * dt * 100
+				var hit = collision.crossing(foe, previous, state.y - .2, state.angle - .004, state, dt)
+				if not hit.is_empty():
+					hits += 1
+		if attempt:
+			timings.append(Time.get_ticks_usec() - start)
+		if hits != 1193:
+			push_error("Inna liczba trafień niż w v20 (oczekiwano 1193 z 2000)")
+	timings.sort()
+	print("CPU kolizje • mediana z 9 serii po 2000 sprawdzeń • ", timings[4], " µs")

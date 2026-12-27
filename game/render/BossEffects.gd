@@ -24,14 +24,14 @@ func _capture(v, hit):
 	# Fragment, iskry i punkt uderzenia zachowują współrzędne w świecie.
 	var h = Collision.height_for(hit.foe)
 	size = Vector2(h * Collision.WIDTH, h)
-	center = Vector2(v._target_x(hit.foe.x), v.ground - Collision.depth(hit.foe, h, hit.y) + h * 0.5)
-	touch = Vector2(v._target_x(hit.x), v.ground - World.pilot_height(hit.y)) + hit.point
+	center = Vector2(v.screen_x(hit.foe.x), v.ground - Collision.depth(hit.foe, h, hit.y) + h * 0.5)
+	touch = Vector2(v.screen_x(hit.x), v.ground - World.pilot_height(hit.y)) + hit.point
 
 
 func scene(v):
 	var hit = v.f.get("contact", {})
 	if not v.enemy.is_empty() and (hit.is_empty() or hit.broken):
-		var x = v._boss_x(v.enemy.x)
+		var x = v.screen_x(v.enemy.x)
 		if x >= -610 and x <= 1890:
 			v._enemy(v.enemy, x)
 	if hit.is_empty():

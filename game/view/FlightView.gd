@@ -32,6 +32,8 @@ var previous_time=-1.0
 var camera_speed=0.0
 var rotor_phase=0.0
 var throttle=0.0
+const SkyArt = preload("res://render/art/SkyArt.gd")
+const LandscapeArt = preload("res://render/art/LandscapeArt.gd")
 const Mill = preload("res://enemies/Windmill.gd")
 const FlightHud = preload("res://ui/FlightHud.gd")
 const FACES = FlightHud.FACES
@@ -63,8 +65,8 @@ func _ready():
 		birds.append(load("res://bird/%d.png"%i))
 	if _cache.is_empty():
 		_landmark_art()
-		sky.prepare(self)
-		landscape.prepare(self)
+		SkyArt.prepare(self)
+		LandscapeArt.prepare(self)
 		panel.prepare(self)
 		_characters()
 		arrival.prepare(self)
@@ -77,9 +79,10 @@ func _line(a,b,c,d,col=DARK,w=2):
 	draw_line(Vector2(a,b),Vector2(c,d),col,w,true)
 
 func _poly(pts:Array,col:Color,outline:Color=CLEAR,thick:float=1.6):
-	var arr=PackedVector2Array()
-	for i in range(0,pts.size(),2):
-		arr.append(Vector2(pts[i],pts[i+1]))
+	var arr := PackedVector2Array()
+	arr.resize(pts.size() >> 1)
+	for i in arr.size():
+		arr[i] = Vector2(pts[2*i], pts[2*i + 1])
 	if col.a>0:
 		draw_colored_polygon(arr,col)
 	if outline.a>0:
@@ -252,8 +255,10 @@ func _flag(x:float,s:String,col:Color):
 	_text(s,(w-17)*.5,-145,25,WHITE,hand,1)
 	_reset()
 
-func _target_x(meters):
-	return World.screen_x(World.track_m(meters,dist_scale), World.track_m(f.x,dist_scale), origin, World.TRACK_PIXELS)
+# Wejście w metrach licznika. Ta sama projekcja dla przeciwnika i znacznika.
+func screen_x(map_distance: float) -> float:
+	var target_m = World.track_m(map_distance, dist_scale)
+	return World.screen_x(target_m, World.track_m(f.x, dist_scale), origin, World.TRACK_PIXELS)
 
 func _course():
 	# Odstęp chorągiewek zmienia się w miejscu oazy. Oba rodzaje
@@ -262,11 +267,11 @@ func _course():
 	var far_tick=100.0 if dist_scale<=1 else pow(10.0,ceil(log(dist_scale*75)/log(10)))
 	var tick=100.0 if left<=World.OASIS else far_tick
 	var mark=maxf(tick,ceil(World.map_m(left,dist_scale)/tick)*tick)
-	var record_x=_target_x(f.record)
-	var enemy_x=_target_x(enemy.x) if not enemy.is_empty() else INF
+	var record_x=screen_x(f.record)
+	var enemy_x=screen_x(enemy.x) if not enemy.is_empty() else INF
 	for j in 11:
 		if mark>=f.goal:break
-		var px=_target_x(mark)
+		var px=screen_x(mark)
 		if px>1407:break
 		if absf(px-record_x)>=160 and absf(px-enemy_x)>=161 and mark!=World.OASIS:
 			_flag(px,_m(mark),Color("#477887"))
@@ -274,14 +279,14 @@ func _course():
 		mark=(floor(mark/tick)+1)*tick
 	if f.record>4 and absf(record_x-enemy_x)>275:
 		_flag(record_x,"Rekord "+_m(f.record),RED)
-	var goal_x=_target_x(f.goal)
+	var goal_x=screen_x(f.goal)
 	if ground<1226 and goal_x<1490:
 		_line(goal_x,ground-426,goal_x,ground,DARK,5)
 		for y in range(4):
 			for x in range(10):
 				_box(goal_x+x*19,ground-425+y*19,19,19,DARK if (y+x)%2==0 else WHITE)
 		_flag(goal_x,"META",Color("#327765"))
-	if f.act==2 and not f.get("duel",false):_oasis_sign(_target_x(World.OASIS))
+	if f.act==2 and not f.get("duel",false):_oasis_sign(screen_x(World.OASIS))
 	impact.scene(self)
 
 func _oasis_sign(x:float):
@@ -299,19 +304,12 @@ func _oasis_sign(x:float):
 	for y in [-221,-155]:_dot(-77 if y==-221 else -114,y,4,panel.INK)
 	_reset()
 
-# Sylwetka w świecie ma tę samą współrzędną co podłoże i chorągiewki.
-func _boss_x(meters):
-	return _target_x(meters)
-
-func _boss_size(foe):
-	return Collision.height_for(foe)
-
 func _boss_top(foe,visual):
 	return ground-Collision.depth(foe,visual,f.y)
 
 func _enemy(foe,where):
 	var sprite=foe.get("art_id",foe.index)
-	var h=_boss_size(foe)
+	var h = Collision.height_for(foe)
 	var top=_boss_top(foe,h)
 	if top>832:return
 	var w=h*Collision.WIDTH
@@ -477,7 +475,7 @@ func _pilot(shade):
 
 func _others():
 	for guest in f.companions:
-		var x=_target_x(guest.x)
+		var x=screen_x(guest.x)
 		var y=Camera.pilot_y(ground,guest.y)
 		var xc=clampf(x,75,1204)
 		var yc=clampf(y,132,minf(ground-World.pilot_height(0.0),672))
@@ -584,7 +582,7 @@ func _wash():
 		if water:_line(x-11,ground-3,x+14,ground-5,Color(WHITE,alpha*.67),2.5)
 
 func _splash():
-	var center=_target_x(f.splash_x)
+	var center=screen_x(f.splash_x)
 	if center< -210 or center>1490:return
 	var age=clampf(1.0-(f.splash-f.crash)/.65,0,1)
 	var spread=9+155*age

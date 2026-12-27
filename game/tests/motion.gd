@@ -70,7 +70,7 @@ func turn(fps,scale_factor,mark):
 			var ratio=shift/(distance*World.TRACK_PIXELS)
 			check(ratio>=.81999 and ratio<=1.18001,"Zły kierunek lub zbyt szybki ruch przy nawrocie")
 		map.locate(v)
-		check(absf(map.project(mark,1.0)-v._target_x(World.map_m(mark,scale_factor)))<.00001,"Cel odrywa się od terenu")
+		check(absf(map.project(mark,1.0)-v.screen_x(World.map_m(mark,scale_factor)))<.00001,"Cel odrywa się od terenu")
 		for rate in [map.FARM,map.GROVE,map.VERGE]:
 			var x=map.project(mark,rate)
 			check(absf(x-(map.CENTER+(mark*World.TRACK_PIXELS-v.travel)*rate))<.00001,"Inna pozycja kamery w warstwie tła")

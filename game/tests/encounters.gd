@@ -52,7 +52,7 @@ func verify():
 			f.ramp=1
 			await show_at(Enemies.FOES[0],5,10,20)
 			check(view.enemy.get("returning",false) and view.enemy.index==0,"Brak powracającego Pana Słomy")
-			check(absf(view.hud.marker_x-view._boss_x(Enemies.FOES[0].x))<.001,"Znacznik powracającego celu")
+			check(absf(view.hud.marker_x-view.screen_x(Enemies.FOES[0].x))<.001,"Znacznik powracającego celu")
 			f.revisit={}
 		view.hud.card_id=-1
 		f.ramp=1
@@ -72,7 +72,7 @@ func verify():
 			await show_at(foe,reach*.45,y,21)
 			var pos=view.hud.pin_position(view,foe.x)
 			check(view.hud.marker_x>view.actor.x and pos.is_finite() and pos.y>=525 and pos.y<735,"Niewidoczny znacznik "+foe.name)
-			var size=view._boss_size(foe)
+			var size=view.Collision.height_for(foe)
 			check(size>=800 and view._boss_top(foe,size)>=view.ground-World.elevation(foe.h)-32.01,"Rozmiar lub pułap bossa "+foe.name)
 			if y==foe.h:
 				check(absf(view._boss_top(foe,size)-view.actor.y)<.2,"Czubek poza progiem trafienia "+foe.name)
@@ -85,7 +85,7 @@ func verify():
 		await show_at(foe,-145,6600,-53)
 		check(view.hud.passed_time<0 and view.hud.marker_x<view.actor.x,"Nawrót "+foe.name)
 		await show_at(foe,-3,6200,-52)
-		check(absf(view._boss_x(foe.x)-view.hud.marker_x)<.001,"Wsteczny dolot "+foe.name)
+		check(absf(view.screen_x(foe.x)-view.hud.marker_x)<.001,"Wsteczny dolot "+foe.name)
 		# Wykrycie przy pierwszym wejściu w zasięg wysoko nad celem,
 		# także po ponownym utworzeniu kamery.
 		view.hud.card_id=-1

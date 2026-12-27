@@ -61,7 +61,7 @@ func _crossing(view):
 				view.sky._trail(view,0.0,.2)
 				check(absf(view.sky.trail[-1].x-m)<.001,"Skok smugi przy %d m"%mark)
 				check(absf(map.position_m-m)<.001,"Skok terenu przy %d m"%mark)
-				var dx=view._target_x(World.map_m(mark,rate))-view.origin
+				var dx=view.screen_x(World.map_m(mark,rate))-view.origin
 				check(absf(dx+i*.5*World.TRACK_PIXELS)<.001,"Skok punktu na ziemi przy %d m"%mark)
 				for layer in 7:
 					var a=map._tone(m-.05,layer)
@@ -178,7 +178,7 @@ func _visibility():
 		view._course()
 		var mark=6000.0 if m<6090 else 100000.0
 		var text=view._m(mark)
-		check(view.flags.has(text) and absf(view.flags[text]-view._target_x(mark))<.001,"Brak flagi przy %s"%text)
+		check(view.flags.has(text) and absf(view.flags[text]-view.screen_x(mark))<.001,"Brak flagi przy %s"%text)
 	view.free()
 
 func _climb():

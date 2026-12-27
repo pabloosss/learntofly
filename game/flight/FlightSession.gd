@@ -1,6 +1,5 @@
 extends "res://physics/FlightPhysics.gd"
 
-
 ## Przebieg pojedynczego lotu. Godot odmierza stałe kroki w _physics_process.
 ## Widok może wyświetlić dowolną liczbę klatek między wywołaniami step.
 const Roster = preload("res://enemies/EnemyRoster.gd")

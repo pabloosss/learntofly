@@ -1,7 +1,9 @@
 extends RefCounted
 ## Drewniana konstrukcja, tor i chorągiewki korzystają z profilu kamery.
 
-func _timber(v, a,b,size,wood):
+const FLAG_COLORS = [Color("#ce4033"), Color("#ffe19a"), Color("#289493")]
+
+func _timber(v, a: Vector2, b: Vector2, size: float, wood: Color) -> void:
 	v.draw_line(a,b,Color("#54372a"),size+4,true)
 	v.draw_line(a,b,wood,size,true)
 	var edge=(b-a).orthogonal().normalized()*size*.32
@@ -14,8 +16,7 @@ func _timber(v, a,b,size,wood):
 		v._oval(mid.x,mid.y+13,3,7,wood.darkened(.26))
 
 # Flagi wiszą w układzie przęseł. Przy oddalaniu kamery nie zmieniają fazy.
-func _bunting(v, a,b,span):
-	var colors=[Color("#ce4033"),Color("#ffe19a"),Color("#289493")]
+func _bunting(v, a: Vector2, b: Vector2, span: int) -> void:
 	var last=a
 	for i in 12:
 		var t=float(i+1)/12
@@ -24,29 +25,30 @@ func _bunting(v, a,b,span):
 		if i%2==1:
 			var start=a.lerp(b,t-1.0/6)+Vector2(0,76*(t-1.0/6)*(1.0-t+1.0/6))
 			var tip=(point+start)*.5+Vector2(4,27)
-			var col=colors[(i/2+span)%3]
+			var col=FLAG_COLORS[(i/2+span)%3]
 			v._poly([start.x,start.y,point.x,point.y,tip.x,tip.y],col,Color("#573928"),1.5)
 			v._poly([last.x,last.y,point.x-1,point.y+2,tip.x,tip.y-2],col.darkened(.17))
 		last=point
 
-func paint(v):
-	var length = v.camera.ramp_length
-	var lip=v.camera.ramp_lip
-	if lip*v.camera.track_zoom< -195 or lip>length+1530/v.camera.track_zoom or v.camera.rail(0)*v.camera.track_zoom>960:return
-	var scale_track=Vector2.ONE*v.camera.track_zoom
+func paint(v) -> void:
+	var zoom: float = v.camera.track_zoom
+	var length: float = v.camera.ramp_length
+	var lip: float = v.camera.ramp_lip
+	if lip*zoom< -195 or lip>length+1530/zoom or v.camera.rail(0)*zoom>960:return
+	var scale_track=Vector2.ONE*zoom
 	v.draw_set_transform(Vector2.ZERO,0,scale_track)
 	var beam=Color("#69452f")
 	var wood=Color("#c98548")
-	var l=lip-length
+	var start_x = lip - length
 	var y0=v.camera.rail(0)
 	var spans=ceili(length/138.0)
+	var lower: float = (v.ground - 7) / zoom
 	# Podwójne belki i stężenia. Nie rysuj odległych przęseł poza kadrem.
 	for j in spans+1:
 		var t=float(j)/spans
-		var x=l+length*t
-		if (x+140)*v.camera.track_zoom< -88 or x*v.camera.track_zoom>1380:continue
+		var x=start_x+length*t
+		if (x+140)*zoom< -88 or x*zoom>1380:continue
 		var y=v.camera.rail(t)
-		var lower=(v.ground-7)/v.camera.track_zoom
 		if y>lower:continue
 		if j<spans:
 			var dest=x+length/spans
@@ -57,7 +59,7 @@ func paint(v):
 				var bot=lerpf(y+30,lower,float(k+1)/rows)
 				var rt=lerpf(right+30,lower,float(k)/rows)
 				var rb=lerpf(right+30,lower,float(k+1)/rows)
-				if minf(top,rt)*v.camera.track_zoom>810:break
+				if minf(top,rt)*zoom>810:break
 				_timber(v, Vector2(x,top),Vector2(dest,rb),12,Color("#9a5d35"))
 				_timber(v, Vector2(x,bot),Vector2(dest,rt),11,Color("#d49c60"))
 				if k>0:_timber(v, Vector2(x,top),Vector2(dest,rt),13,wood)
@@ -70,14 +72,14 @@ func paint(v):
 		v._dot(x,y+47,4,Color("#dfce98"),v.DARK)
 		v._box(x-23,lower-12,46,16,Color("#8b8072"),v.DARK,2)
 	# Chorągiewka w miejscu startu i obrotowy rękaw na progu.
-	if l*v.camera.track_zoom> -199:
-		v.draw_set_transform(Vector2(l,y0)*v.camera.track_zoom,v.camera.slope(0),scale_track)
+	if start_x*zoom> -199:
+		v.draw_set_transform(Vector2(start_x,y0)*zoom,v.camera.slope(0),scale_track)
 		v._box(-118,0,120,31,wood,beam,3)
 		v._line(-118,4,0,4,Color("#ffe3a2"),6)
 		v.draw_set_transform(Vector2.ZERO,0,scale_track)
-		var tx=l-80
+		var tx=start_x-80
 		_timber(v, Vector2(tx,y0-54),Vector2(tx,y0+51),14,wood)
-		_timber(v, Vector2(tx,y0+43),Vector2(l,y0+109),11,wood)
+		_timber(v, Vector2(tx,y0+43),Vector2(start_x,y0+109),11,wood)
 		v._line(tx,y0-92,tx,y0+17,beam,6)
 		v._poly([tx,y0-89,tx-68,y0-86,tx-51,y0-67,tx-71,y0-48,tx,y0-50],v.RED,v.DARK)
 		v._poly([tx-3,y0-85,tx-55,y0-83,tx-44,y0-72,tx-4,y0-79],Color("#ff9981"))
@@ -85,10 +87,10 @@ func paint(v):
 		v._dot(tx,y0-94,7,Color("#ffd065"),v.DARK)
 		v._dot(tx+1,y0-96,3,Color("#fffbba"))
 	var end=v.camera.rail(1)
-	if lip*v.camera.track_zoom<1490 and end*v.camera.track_zoom<1050:
+	if lip*zoom<1490 and end*zoom<1050:
 		v._line(lip-14,end-175,lip-14,end+16,beam,6)
 		v._dot(lip-14,end-174,6,Color("#ffd156"),v.DARK)
-		v.draw_set_transform(Vector2(lip-14,end-165)*v.camera.track_zoom,-.095+.074*sin(v.clock*6),scale_track)
+		v.draw_set_transform(Vector2(lip-14,end-165)*zoom,-.095+.074*sin(v.clock*6),scale_track)
 		v._poly([0,-20,91,-8,91,9,0,20],Color("#c64636"),v.DARK,2)
 		for j in [17,53]:
 			var r=19-j*.119
@@ -101,9 +103,9 @@ func paint(v):
 		v.draw_set_transform(Vector2.ZERO,0,scale_track)
 	var n=ceili(length/37.0)
 	for i in n:
-		var a=l+length*i/n
-		if (a+38)*v.camera.track_zoom< -76 or a*v.camera.track_zoom>1356:continue
-		var b=l+length*(i+1)/n
+		var a=start_x+length*i/n
+		if (a+38)*zoom< -76 or a*zoom>1356:continue
+		var b=start_x+length*(i+1)/n
 		var y=v.camera.rail(float(i)/n)
 		var y2=v.camera.rail(float(i+1)/n)
 		var paint=Color("#d79555") if i%2 else Color("#c37b40")

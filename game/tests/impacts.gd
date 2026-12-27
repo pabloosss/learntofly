@@ -101,7 +101,7 @@ func _alignment(v,foe,side):
 		for distance in [55,23,9,4,1,.1,0,-1,-9]:
 			v.f.x=foe.x-side*distance
 			v.landscape.locate(v)
-			var x=v._boss_x(foe.x)
+			var x=v.screen_x(foe.x)
 			check(absf(x-v.landscape.project(foe.x,1.0))<.001,foe.name+" odjechał od gruntu")
 			if distance!=55:check(side*(x-prev)<0,foe.name+" zmienił kierunek")
 			prev=x

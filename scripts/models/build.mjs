@@ -4,11 +4,9 @@
 import fs from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
+import {groups} from './catalog.mjs'
 const root=new URL('../../game/',import.meta.url)
-const source=fs.readFileSync(new URL('progression/Catalog.gd',root),'utf8').split('const KIT = [')[1]
-const items=[...source.matchAll(/\{"id":\s*"([^"]+)",\s*"name":\s*"([^"]+)",\s*"art":\s*"([^"]+)"/g)]
 const families=['vehicles','wings','engines','loads']
-const start=['plank','napkin','none_boost','none_load']
 const dir=new URL('models/',root)
 fs.mkdirSync(dir,{recursive:true})
 const check=process.argv.includes('--check')
@@ -20,10 +18,7 @@ for (const [slot,family] of families.entries()){
     assert(model.length>70 && !/undefined|NaN|Infinity|<image|<script|<text/.test(model),'Błędna geometria '+id)
     models.set(id,model)
   })
-  const a=items.findIndex(i=>i[1]===start[slot])
-  const b=slot===3?items.length:items.findIndex(i=>i[1]===start[slot+1])
-  assert(a>=0 && b>a)
-  const ids=items.slice(a,b).map(i=>i[1])
+  const ids = groups[slot].map(item => item.id)
   if(slot===3)ids.push('parasol_folded')
   assert.deepEqual([...models.keys()].sort(),[...ids].sort())
   const cells=ids.map((id,i)=>`<g id="${id}" transform="translate(${i%4*440} ${Math.floor(i/4)*260})">\n${models.get(id).replaceAll('><','>\n<')}\n</g>`)

@@ -7,10 +7,9 @@ import vehicles from './vehicles.mjs'
 import wings from './wings.mjs'
 import engines from './engines.mjs'
 import loads from './loads.mjs'
+import {groups} from './catalog.mjs'
 
 const read=(path,enc)=>fs.readFileSync(new URL('../../game/'+path,import.meta.url),enc)
-const src=read('progression/Catalog.gd','utf8').split('const KIT = ')[1]
-const groups=JSON.parse(src.slice(0,src.indexOf('\n]\n]')+4))
 const titles=['Pojazdy','Skrzydła','Napędy','Ładunki']
 const drawings={}
 for(const build of [vehicles,wings,engines,loads])build((key,svg)=>{

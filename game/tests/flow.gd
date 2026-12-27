@@ -121,7 +121,7 @@ func run():
 	u._award(before_space)
 	check(12 in u.s.badges and before_space.bp==50,"Nagroda za kosmos musi być jednorazowa")
 	var data=bytes_to_var(var_to_bytes(u.s))
-	check(u._valid(data) and data==u.s and not u._valid({"version":1}),"Format zapisu")
+	check(u.SaveSlots.valid(data) and data==u.s and not u.SaveSlots.valid({"version":1}),"Format zapisu")
 	u.queue_free()
 	await process_frame
 	if errors==0:print("PASS  •  pierwsza gra, zakupy, 24 strony katalogu, pojedynek, oba finały i zapis")

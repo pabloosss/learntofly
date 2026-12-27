@@ -54,7 +54,7 @@ func replay(fps: int):
 		var guest = v.f.companions[0]
 		var m = World.OASIS + (t-.5) * SPEED
 		check(absf(World.track_m(v.f.x,RATE)-m)<.00001,"Nieciągły ruch lokalnej postaci")
-		check(absf(v._target_x(guest.x)-v.origin-World.TRACK_PIXELS)<.00001,"Ruch partnera w oazie")
+		check(absf(v.screen_x(guest.x)-v.origin-World.TRACK_PIXELS)<.00001,"Ruch partnera w oazie")
 		check(absf(guest.y-v.f.y-2.0)<.00001,"Ruch pionowy partnera")
 		check(absf(angle_difference(guest.angle,PI-.5+t))<.00001,"Skok partnera przy ±180°")
 		check(absf(v.frames.latest.companions[0].y-state.y-2.0)<.00001,"Interpolacja zmieniła stan fizyki")

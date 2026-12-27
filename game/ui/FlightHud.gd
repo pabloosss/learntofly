@@ -173,7 +173,7 @@ func _warning_distance(v, foe):
 
 func pin_position(v, world_x:float) -> Vector2:
 	var f = v.f
-	var d=v._boss_x(world_x)-v.origin
+	var d=v.screen_x(world_x)-v.origin
 	# Podczas zjazdu początek trasy może być daleko za ekranem.
 	# Kotwicą portretu jest wtedy kurczak widoczny na rampie.
 	var anchor=v.actor.x if f.get("ramp",1.0)<1.0 else v.origin
@@ -184,7 +184,7 @@ func pin_position(v, world_x:float) -> Vector2:
 		var sweep=room-near
 		var beyond=offset-near
 		var bend=minf(78.0,sweep*.42)
-		var span=maxf(1,absf(v._boss_x(f.x+warning_range)-v.origin)-near)
+		var span=maxf(1,absf(v.screen_x(f.x+warning_range)-v.origin)-near)
 		var u=clampf(beyond/span,0,1)
 		# Przy dalekich celach zostawiamy dużo miejsca na ruch portretu.
 		offset=near+bend*(1-exp(-beyond/bend))+(sweep-bend)*sqrt(u)*smoothstep(0,.15,u)
@@ -231,7 +231,7 @@ func _encounter(v, dx,reveal):
 	# Wskazówka celuje w najbliższy punkt strefy trafienia, także po jej minięciu
 	# i podczas lotu wysoko nad ziemią.
 	var altitude = World.pilot_height(f.y) - World.pilot_height(clampf(f.y,0.0,enemy.h))
-	var angle=atan2(altitude,v._target_x(enemy.x)-v.origin)
+	var angle=atan2(altitude,v.screen_x(enemy.x)-v.origin)
 	if dx==0.0 and low:angle=-PI*.5
 	var pulse=1.0+.026*sin(v.clock*12)*smoothstep(.72,1.0,incoming)
 	var close=1.0-smoothstep(65.0,138.0,pin.distance_to(v.actor))
