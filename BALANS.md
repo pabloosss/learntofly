@@ -1,14 +1,14 @@
 # Balans lotu i katalog sprzętu
 
-**Cel pierwszej wyprawy** to rozbicie siedmiu przeszkód i dotarcie do oazy na 6 000 m. W [trzech próbach przejścia](PROBA.md) zajęło to od 26 do 32 lotów. Test uwzględnia wypłaty za wyzwania. Gracz nie wydaje PB ani punktów postaci i leci bez reliktów oraz pomocy partnera.
+**Cel pierwszej wyprawy** to rozbicie siedmiu przeszkód i dotarcie do oazy na 6 000 m. W [trzech próbach v21](AUDYT.md) z krokiem 1/60 s zajęło to od 26 do 31 lotów. Test uwzględnia wypłaty za wyzwania. Gracz nie wydaje PB ani punktów postaci i leci bez reliktów oraz pomocy partnera.
 
-Ceny i parametry części pochodzą z [Catalog.gd](game/progression/Catalog.gd). [FlightSession.gd](game/flight/FlightSession.gd) oblicza lot co 1/60 s. [Progression.gd](game/progression/Progression.gd) prowadzi wyzwania, medale i sklep bonusowy. [Modes.gd](game/progression/Modes.gd) rozlicza dodatkowe tryby, a [Expeditions.gd](game/progression/Expeditions.gd) odpowiada za postać i polarną część gry.
+Ceny i parametry części pochodzą z [Catalog.gd](game/progression/Catalog.gd). [FlightSession.gd](game/flight/FlightSession.gd) wywołuje [fizykę](game/physics/FlightPhysics.gd) co 1/144 s. [Progression.gd](game/progression/Progression.gd) prowadzi wyzwania, medale i sklep bonusowy. [Modes.gd](game/progression/Modes.gd) rozlicza dodatkowe tryby, a [Expeditions.gd](game/progression/Expeditions.gd) odpowiada za postać i polarną część gry.
 
 ## Gdzie celować
 
-Trafienie wymaga przecięcia linii przeciwnika na wysokości **co najwyżej** równej wartości w tabeli. Można nadlecieć z obu stron. Jeśli miniesz cel za wysoko, zawróć z dopalaczem albo spróbuj następnego dnia. Gra zalicza cele po kolei.
+Trafienie wymaga kontaktu z obrysem przeciwnika na wysokości **co najwyżej** równej wartości w tabeli. Można nadlecieć z obu stron. Jeśli miniesz cel za wysoko, zawróć z dopalaczem albo spróbuj następnego dnia. Gra zalicza cele po kolei.
 
-W kampanii Aktu I pokonany przeciwnik znika na stałe, a słabsze uderzenie obniża jego wytrzymałość na kolejne loty. Przykładowo Kraken po trafieniu z siłą 250 ma już tylko 30 z 280 punktów. W trybie Seria wszystkie cele zaczynają każdą próbę z pełną wytrzymałością.
+W kampanii pokonany przeciwnik może wrócić na trasę. Ponowne trafienie daje efekt wizualny i dźwiękowy bez kolejnej nagrody i utraty pędu. Słabsze uderzenie w aktualny cel Aktu I obniża jego wytrzymałość na kolejne loty. Przykładowo Kraken po trafieniu z siłą 250 ma już tylko 30 z 280 punktów. W trybie Seria wszystkie cele zaczynają każdą próbę z pełną wytrzymałością.
 
 ### Sterowanie i asysta
 
@@ -30,7 +30,7 @@ Za pierwszy lot na wysokość **4 000 m** przysługuje medal „Kogut w kosmosie
 
 ### Cele Aktu I
 
-Dzień w ostatniej kolumnie pochodzi z próby z samą spacją przy włączonej asyście.
+Dzień w ostatniej kolumnie pochodzi z testu v21 z samą spacją, włączoną asystą i krokiem 1/60 s.
 
 | Cel | Odcinek | Dystans (m) | Wysokość (m) | Siła | Premia ($) | EXP | PB | Dzień w teście |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -38,11 +38,11 @@ Dzień w ostatniej kolumnie pochodzi z próby z samą spacją przy włączonej a
 | Don Śmigło | Wietrzne wzgórza | 720 | 48 | 120 | 150 | 50 | 10 | 9 |
 | Dziad Borowy | Las | 1 100 | 88 | 160 | 350 | 100 | 15 | 13 |
 | Kapitan Mewa | Wybrzeże | 1 850 | 160 | 220 | 1 000 | 200 | 25 | 16 |
-| Kraken | Morze | 2 950 | 300 | 280 | 2 500 | 400 | 50 | 21 |
-| Baron Głaz | Skaliste klify | 4 300 | 480 | 340 | 5 000 | 750 | 75 | 26 |
-| Faraon Piachu | Pustynia | 5 800 | 1 400 | 400 | 15 000 | 1 500 | 150 | 28 |
+| Kraken | Morze | 2 950 | 300 | 280 | 2 500 | 400 | 50 | 20 |
+| Baron Głaz | Skaliste klify | 4 300 | 480 | 340 | 5 000 | 750 | 75 | 25 |
+| Faraon Piachu | Pustynia | 5 800 | 1 400 | 400 | 15 000 | 1 500 | 150 | 27 |
 
-Za Faraonem do oazy pozostaje 200 m. W próbie z samą spacją gracz osłabił Faraona w dniu 27, a w dniu 28 przebił się przez niego i dotarł do mety. Po rozbiciu ostatniego celu droga do oazy pozostaje wolna nawet w razie wcześniejszego lądowania.
+Za Faraonem do oazy pozostaje 200 m. W próbie z samą spacją gracz osłabił Faraona w dniu 26, a w dniu 27 przebił się przez niego i dotarł do mety. Po rozbiciu ostatniego celu droga do oazy pozostaje wolna nawet w razie wcześniejszego lądowania.
 
 ### Trasa Aktu II
 
@@ -117,7 +117,7 @@ Rozbieg trwa 2,15 s. Aktywne pojazdy nagradzają naciśnięcie **E** od 68% rozb
 Bazowy czas szybowania służy do obliczenia tempa opadania. Faktyczna długość lotu zależy też od prędkości, kąta steru, dopalacza i zderzeń.
 
 - Punkt wyjścia to **7,8 s**. Dodaj czas skrzydeł z tabeli i 0,95 s za każdy poziom wysokości rampy. Pomnóż sumę przez mnożnik siły nośnej i korektę ładunku. Parasolka dodatkowo mnoży wynik przez 1,15.
-- Tabela pokazuje dodatek `1,24 × glide` zaokrąglony do 0,1 s. W obliczeniach gra używa pełnej wartości, a `glide` oznacza parametr skrzydeł z `Data.gd`.
+- Tabela pokazuje dodatek `1,24 × glide` zaokrąglony do 0,1 s. W obliczeniach gra używa pełnej wartości, a `glide` oznacza parametr skrzydeł z `Catalog.gd`.
 - Przy standardowym kącie rampy początkowa prędkość pionowa w m/s wynosi `3,18 + 0,052 × glide + 0,06 × poziom wysokości rampy`. Wznoszenie po wybiciu stopniowo wygasa.
 - **Czerwone pole prędkościomierza** zaczyna się przy limicie założonych skrzydeł. Możesz go przekroczyć, ale opór szybko rośnie. Nurkowanie pozwala odzyskać prędkość. Po wytraceniu rozpędu słabnie siła nośna i pojawia się ostrzeżenie o przeciągnięciu.
 - **Wirnik** ma własny zapas energii. Wystarcza na 72% bazowego czasu szybowania pomnożone przez współczynnik paliwa postaci. Po wyczerpaniu zapasu siła wirnika maleje jeszcze przez 1,4 s. Pasek „Wirnik” pokazuje zapas niezależnie od baku dopalacza.

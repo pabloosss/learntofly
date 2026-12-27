@@ -8,6 +8,10 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 21 • moduły gry i synchronizacja
+
+[Audyt, wyniki pomiarów i mapa kodu](AUDYT.md) opisują zmiany względem v20. Fizyka nadal wykonuje 144 kroki na sekundę. Rysowanie i obrys przeszkody korzystają z tych samych współrzędnych. W LAN odległość partnera pozostaje poprawna również wtedy, gdy gracze mają różne mnożniki za oazą. Do wspólnego lotu zaktualizujcie oba komputery. Wersja 21 czyta dotychczasowe trzy zapisy i kopie zapasowe.
+
 ## Wersja 20 • Zderzenia i ruch tła
 
 Boss stoi w stałym miejscu na trasie. Podany dystans wskazuje środek przeszkody, więc dziób kurczaka może dotknąć jej krawędzi kilka metrów wcześniej. Siła uderzenia i kierunek lotu wpływają na odbicie i rozrzut odłamków. Młyn na 720 m korzysta z tych samych rysunków co wiatraki na polach. Każde z jego czterech skrzydeł obraca się wokół wspólnej osi i może zatrzymać kurczaka.
@@ -40,7 +44,7 @@ W swobodnym locie skala mapy rośnie dopiero za oazą. Podczas polowań każdy m
 
 ### Jak działa zderzenie
 
-[FlightSession.gd](game/flight/FlightSession.gd) zapamiętuje trafiony cel, kierunek, wysokość, siłę i wynik zderzenia. [BossCollision.gd](game/physics/BossCollision.gd) pobiera z ilustracji lewy i prawy obrys sylwetki. Dzięki temu punkt uderzenia wypada na brzegu postaci. Ten sam moduł rysuje odrzut, odłamki i efekty. [OasisArrival.gd](game/render/OasisArrival.gd) zawiera scenkę z bocianami. [Catalog.gd](game/progression/Catalog.gd) przelicza dystans widoczny na liczniku na rzeczywisty ruch kamery i z powrotem.
+[FlightSession.gd](game/flight/FlightSession.gd) zapamiętuje trafiony cel, kierunek, wysokość, siłę i wynik zderzenia. [BossCollision.gd](game/physics/BossCollision.gd) pobiera z ilustracji lewy i prawy obrys sylwetki. Dzięki temu punkt uderzenia wypada na brzegu postaci. [BossEffects.gd](game/render/BossEffects.gd) rysuje odrzut i odłamki. [OasisArrival.gd](game/render/OasisArrival.gd) zawiera scenkę z bocianami. [World.gd](game/world/World.gd) przelicza dystans widoczny na liczniku na rzeczywisty ruch kamery i z powrotem.
 
 ## Wersja 13 • kreskówkowa obsada
 
@@ -66,7 +70,7 @@ godot --headless --path game --import
 godot --headless --path game --script res://tests/bake_rivals.gd
 ```
 
-W [FlightView.gd](game/view/FlightView.gd) każdy wpis w `FACES` podaje środek i promień portretu. Przy zmianie położenia twarzy sprawdź też, czy odległość w kółku zostawia odsłonięte oczy. Położenie portretu nie zmienia strefy trafienia.
+W [FlightHud.gd](game/ui/FlightHud.gd) każdy wpis w `FACES` podaje środek i promień portretu. Przy zmianie położenia twarzy sprawdź też, czy odległość w kółku zostawia odsłonięte oczy. Położenie portretu nie zmienia strefy trafienia.
 
 ## Wersja 12 • warsztat, trasa i przeciwnicy
 
@@ -82,7 +86,7 @@ Każdy z dziesięciu przeciwników ma własną sylwetkę. Na lodzie rozpoznasz P
 | Widok lotu, rampa, zegary i podpowiedzi | [FlightView.gd](game/view/FlightView.gd) i [FlightPanel.gd](game/ui/FlightPanel.gd) |
 | Pola, las, porty, fale i odbicia | [FlightLandscape.gd](game/render/FlightLandscape.gd) |
 | Światło, odległe szczyty, chmury, zorza i orbita | [FlightSky.gd](game/render/FlightSky.gd) |
-| Pocztówki i rysunki przeciwników | [game/art](game/art/) zawiera cztery pocztówki PNG oraz pliki od `foe0.webp` do `foe9.webp`. Kadry portretów określa tablica `FACES` w [FlightView.gd](game/view/FlightView.gd). |
+| Pocztówki i rysunki przeciwników | [game/art](game/art/) zawiera cztery pocztówki PNG oraz pliki od `foe0.webp` do `foe9.webp`. Kadry portretów określa tablica `FACES` w [FlightHud.gd](game/ui/FlightHud.gd). |
 
 Zmiany dotyczą oprawy. Zachowano model lotu, sterowanie, parametry wyposażenia, progi trafienia i format zapisu z v11. [Test spotkań](game/tests/encounters.gd) sprawdza też, czy każdy przeciwnik ma osobną ilustrację.
 
@@ -183,31 +187,22 @@ godot --headless --path game --import
 godot --path game
 ```
 
-Skrypty testowe omijają prawdziwy zapis gracza.
+### Testy
+
+W katalogu głównym uruchom zestaw za pomocą Pythona 3. Skrypt tworzy katalog tymczasowy i porównuje loty przy 30, 60, 120, 144 i 240 FPS. Opcjonalne flagi uruchamiają dodatkowo test LAN na 127.0.0.1 i pomiar czasu CPU.
 
 ```sh
-godot --headless --path game --script res://tests/balance.gd
-godot --headless --path game --script res://tests/meta.gd
-godot --headless --path game --script res://tests/flow.gd
-godot --headless --path game --script res://tests/piloting.gd
-godot --headless --path game --script res://tests/progression.gd
-godot --headless --path game --script res://tests/modes.gd
-godot --headless --path game --script res://tests/handling.gd
-godot --headless --path game --script res://tests/controls.gd
-godot --headless --path game --script res://tests/landscape.gd
-godot --headless --path game --script res://tests/encounters.gd
-godot --headless --path game --script res://tests/impacts.gd
-godot --headless --path game --script res://tests/oasis.gd
-godot --headless --path game --script res://tests/sky.gd
-godot --headless --path game --script res://tests/equipment.gd
-godot --headless --path game --script res://tests/motion.gd
-godot --headless --path game --script res://tests/models.gd
-godot --headless --path game --script res://tests/glide.gd
-godot --headless --path game --script res://tests/camera.gd
-godot --headless --path game --script res://tests/stability.gd --fixed-fps 144
+python3 scripts/test.py
+python3 scripts/test.py --loopback --profile
 ```
 
-W trzech próbach bez wydawania PB kurczak ukończył Akt I odpowiednio po 28, 26 i 32 lotach. Testy obejmują oba zakończenia, obroty w obu kierunkach, 19 modeli skrzydeł, 19 napędów, wszystkie poziomy rampy, lot wstecz, odbicia i powrót z kosmosu. Testy widoku sprawdzają przejścia między krainami, znaczniki wszystkich dziesięciu bossów, granice trafień i piętra nieba do 8 100 m. Próba sprzętu obejmuje osobny lot z każdą z 64 pozycji. Test ruchu tła sprawdza tempo przewijania przy 30, 60, 120 i 144 klatkach na sekundę. Dodatkowe próby sprawdzają odzyskanie sterowności po przeciągnięciu, przejście przez ±180°, prowadzenie kamery, pauzę i odbicie od wody. Testy zderzeń obejmują dolot z obu stron oraz trzy pełne loty od farmy do morsów. Test oazy sprawdza zakończenie i pominięcie animacji, pojedynczy zapis nagród oraz przelot nad Faraonem. Test finału Aktu II korzysta z przygotowanego zapisu.
+Pojedynczą próbę możesz uruchomić bez Pythona po zaimportowaniu gry.
+
+```sh
+godot --headless --path game --script res://tests/impacts.gd --fixed-fps 144
+```
+
+W trzech wariantach [testu kampanii](game/tests/balance.gd) przy ręcznym kroku 1/60 s kurczak ukończył Akt I odpowiednio po 27, 26 i 31 lotach w obu wersjach. Testy obejmują oba zakończenia, obroty w obu kierunkach, 19 modeli skrzydeł, 19 napędów, wszystkie poziomy rampy, lot wstecz, odbicia i powrót z kosmosu. Testy widoku sprawdzają przejścia między krainami, znaczniki wszystkich dziesięciu bossów, granice trafień i piętra nieba do 8 100 m. Próba sprzętu obejmuje osobny lot z każdą z 64 pozycji. Test ruchu tła sprawdza tempo przewijania przy 30, 60, 120 i 144 klatkach na sekundę. Dodatkowe próby sprawdzają odzyskanie sterowności po przeciągnięciu, przejście przez ±180°, prowadzenie kamery, pauzę i odbicie od wody. Testy zderzeń obejmują dolot z obu stron oraz trzy pełne loty od farmy do morsów. Test oazy sprawdza zakończenie i pominięcie animacji, pojedynczy zapis nagród oraz przelot nad Faraonem. Test finału Aktu II korzysta z przygotowanego zapisu.
 
 ## Eksport
 

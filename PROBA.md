@@ -1,4 +1,6 @@
-# Próba przejścia Aktu I
+# Archiwalne próby przejścia Aktu I
+
+> Poniższe wyniki dotyczą wcześniejszych wydań i używanych wówczas testów. [Audyt v21](AUDYT.md) zawiera bieżące porównanie z wersją 20. Gra od v18 pracuje przy 144 krokach fizyki na sekundę.
 
 **Oaza w dniu 28 przy samej spacji.** W piątym locie kurczak rozbił Pana Słomę. W ostatnim pokonał Faraona i dotarł do mety. Łącznie zdobył **55 623 $**, wydał **35 475 $** i zakończył kampanię z saldem **20 148 $**.
 
@@ -81,7 +83,7 @@ W tabeli porównuję **zmianę kąta** od chwili naciśnięcia. W obu wersjach K
 
 **Kierunek szybowania** mierzę przed dodaniem pionowego opadania. Po sekundzie w lewo na latawcu zmienił się o 102,46° w SWF, 5,40° w v6 i 101,98° w v7. W prawo było to odpowiednio −87,13°, −5,46° i −84,15°. Manekin bez skrzydeł obraca się bez zmiany tego kierunku. W v7 zachowałem niewielką możliwość korekty na papierze, odpowiednio +5,09° oraz −5,19°.
 
-Zwykła rozgrywka działa w 60 Hz. Przy tej częstotliwości pełna sekunda na podstawowym sprzęcie dała +68,09° i −67,38°. W teście 90,91 ms ostatni krok został skrócony do końca przedziału. W grze czas zależy od tego, w której klatce zarejestrowano wciśnięcie i puszczenie klawisza.
+W tej wersji zwykła rozgrywka działała w 60 Hz. Przy tej częstotliwości pełna sekunda na podstawowym sprzęcie dała +68,09° i −67,38°. W teście 90,91 ms ostatni krok został skrócony do końca przedziału. W grze czas zależy od tego, w której klatce zarejestrowano wciśnięcie i puszczenie klawisza.
 
 ## Wznoszenie i widoczność tła
 
