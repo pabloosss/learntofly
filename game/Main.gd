@@ -3,7 +3,10 @@ extends "res://Desk.gd"
 const Data = preload("res://Data.gd")
 const Sim = preload("res://Sim.gd")
 const FlightView = preload("res://FlightView.gd")
-const SAVE = "user://kurczak-v1.sav"
+# Pierwsza karta korzysta bezpośrednio z zapisu sprzed wprowadzenia menu.
+const SAVES = ["user://kurczak-v1.sav", "user://kurczak-v1-2.sav", "user://kurczak-v1-3.sav"]
+var save_slot=-1
+var default_slot=-1
 const KEYS = ["distance","altitude","duration","speed"]
 var modes=preload("res://Modes.gd").new()
 var progress=preload("res://Progression.gd").new()
@@ -46,13 +49,7 @@ func _ready():
 	get_tree().root.add_child.call_deferred(team)
 	saving=not ("--test-profile" in OS.get_cmdline_user_args())
 	s=initial()
-	if saving:
-		load_game()
-	meta.setup(self)
-	progress.setup(s)
-	go("ending" if s.epilogue else ("work" if s.started else "intro"))
-	if load_issue:
-		note("Nie udało się odczytać głównego zapisu. Sprawdź kopię w folderze gry.")
+	go("saves")
 
 func _exit_tree():
 	if is_instance_valid(team):
@@ -92,23 +89,49 @@ func _valid(v):
 		if typeof(v.get(key,{}))!=TYPE_DICTIONARY:return false
 	return true
 
-func load_game():
-	for file in [SAVE,SAVE+".bak"]:
-		if not FileAccess.file_exists(file): continue
+# Odczyt podglądu nie zmienia bieżącej gry ani jej ścieżki zapisu.
+func _slot_info(index):
+	if index==save_slot:return {"data":s,"backup":load_issue}
+	if not saving:return {}
+	var path=SAVES[index]
+	var found=false
+	for file in [path,path+".bak"]:
+		if not FileAccess.file_exists(file):continue
+		found=true
 		var h=FileAccess.open(file,FileAccess.READ)
 		if h and h.get_length()>4 and h.get_length()<4000000:
 			var v=h.get_var(false)
 			h.close()
-			if _valid(v):
-				s.merge(v,true)
-				return
-		load_issue=true
-	if load_issue:
-		saving=false
+			if _valid(v):return {"data":v,"backup":file!=path}
+	return {"damaged":true} if found else {}
+
+func _choose_slot(index):
+	if page!="saves" or index<0 or index>=SAVES.size():return
+	if index==save_slot:
+		go("work")
+		return
+	var slot=_slot_info(index)
+	if slot.get("damaged",false):
+		note("Nie można odczytać tego zapisu ani jego kopii.")
+		return
+	save_slot=index
+	load_issue=slot.get("backup",false)
+	s=initial()
+	s.merge(slot.get("data",{}),true)
+	meta.setup(self)
+	progress.setup(s)
+	result={}
+	last_page=0
+	modes.mode=""
+	modes.slot=0
+	go("ending" if s.epilogue else ("work" if s.started else "intro"))
+	if slot.is_empty():save_game()
+	elif load_issue:note("Wczytano kopię zapasową gry nr %d."%(index+1))
 
 func save_game():
-	if not saving: return
-	var out=FileAccess.open(SAVE+".tmp",FileAccess.WRITE)
+	if not saving or save_slot<0:return
+	var path=SAVES[save_slot]
+	var out=FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not out:
 		note("Zapis nie powiódł się. Sprawdź miejsce na dysku.")
 		return
@@ -120,18 +143,22 @@ func save_game():
 		note("Nie udało się ukończyć zapisu.")
 		return
 	var dir=DirAccess.open("user://")
-	var name=SAVE.get_file()
+	var name=path.get_file()
 	if dir.file_exists(name):
 		if load_issue:
-			dir.rename(name,name+".invalid")
+			if dir.rename(name,name+".invalid")!=OK:
+				note("Nie udało się zabezpieczyć uszkodzonego zapisu.")
+				return
 		else:
 			if dir.file_exists(name+".bak"):dir.remove(name+".bak")
 			if dir.rename(name,name+".bak")!=OK:
 				note("Nie można wykonać kopii zapisu.")
 				return
-	load_issue=false
 	if dir.rename(name+".tmp",name)!=OK:
+		load_issue=true
 		note("Błąd zapisu. Poprzedni stan pozostał w kopii.")
+		return
+	load_issue=false
 
 func level():
 	return 1+floori(sqrt(s.xp/75.0))
@@ -226,6 +253,7 @@ func go(screen,arg=0):
 	arg_now=arg
 	queue_redraw()
 	match page:
+		"saves":workshop.saves(self)
 		"intro","ending": _story()
 		"modes":modes.menu(self)
 		"prizes":workshop.prizes(self)
@@ -300,8 +328,8 @@ func _card(title):
 func _settings():
 	var p=_card("Ustawienia")
 	if page=="reset":
-		txt(p,"Usunąć postępy?",Rect2(45,180,840,96),57,"hand",RED,"center")
-		txt(p,"Oba akty, sprzęt i cały lokalny ekwipunek wrócą do stanu początkowego.",Rect2(126,292,680,103),32,"body",INK,"center")
+		txt(p,"Zacząć zapis %d od nowa?"%(save_slot+1),Rect2(45,180,840,96),57,"hand",RED,"center")
+		txt(p,"Postęp i sprzęt w tym zapisie zostaną wyzerowane. Pozostałe zapisy zachowasz.",Rect2(126,292,680,103),32,"body",INK,"center")
 		btn(p,"Zachowaj zapis",Rect2(75,481,365,86),go.bind("settings"),40,"go")
 		btn(p,"Usuń i zacznij od nowa",Rect2(470,481,393,86),_reset,34,"warn")
 		return
@@ -313,7 +341,7 @@ func _settings():
 		btn(p,"Tak" if s[pair[0]] else "Nie",Rect2(669,y,185,61),_toggle.bind(pair[0]),36,"active" if s[pair[0]] else "box")
 	btn(p,"Jak grać?",Rect2(65,480,328,80),go.bind("help"),47,"go")
 	btn(p,"Nowa gra",Rect2(526,480,328,80),go.bind("reset"),39,"warn")
-	txt(p,"Zapis po każdym locie i zakupie.",Rect2(64,583,510,66),31,"thin",BLUE)
+	txt(p,"Zapis %d  ·  Po każdym locie i zakupie."%(save_slot+1),Rect2(64,583,510,66),31,"thin",BLUE)
 	if not OS.has_feature("web"):
 		btn(p,"Zakończ grę",Rect2(526,587,328,62),_quit_game,36,"box")
 
@@ -557,6 +585,13 @@ func _land(show_arrival=false):
 
 func _unhandled_key_input(ev):
 	if not ev is InputEventKey or not ev.pressed or ev.echo:return
+	if page=="saves":
+		match ev.keycode:
+			KEY_ESCAPE:
+				if save_slot>=0:go("work")
+			KEY_1,KEY_2,KEY_3:_choose_slot(ev.keycode-KEY_1)
+			KEY_SPACE,KEY_ENTER:_choose_slot(default_slot)
+		return
 	match ev.keycode:
 		KEY_ESCAPE:
 			match page:

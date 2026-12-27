@@ -119,6 +119,53 @@ func _name(u, item) -> String:
 	var power = int(u.s.ench.get(item.id, 0))
 	return item.name + (" +%d" % power if power > 0 else "")
 
+func saves(u) -> void:
+	var title=u.paper(Rect2(303,31,674,107),-1.6,"grid","tape")
+	_row(u,title,"Wybierz zapis",Rect2(27,8,453,90),70,"hand",BLUE,"center")
+	u.pic(title,"path",Rect2(471,20,169,72))
+	var first_free=-1
+	u.default_slot=u.save_slot
+	for i in u.SAVES.size():
+		var info=u._slot_info(i)
+		var data=info.get("data",{})
+		if info.is_empty() and first_free<0:first_free=i
+		if not data.is_empty() and u.default_slot<0:u.default_slot=i
+		_save_card(u,i,info)
+	if u.default_slot<0:u.default_slot=first_free
+	var hint=u.paper(Rect2(236,692,808,73),.6,"yellow","")
+	_row(u,hint,"Gra zapisuje postęp po każdym locie i zakupie.",Rect2(21,3,766,65),33,"hand",INK,"center")
+	if u.save_slot>=0:
+		u.btn(u,"Wróć",Rect2(1072,697,170,64),u.go.bind("work"),37,"back")
+	elif not OS.has_feature("web"):
+		u.btn(u,"Wyjdź",Rect2(1072,697,170,64),u._quit_game,36,"box")
+
+func _save_card(u,i,info) -> void:
+	var active=i==u.save_slot
+	var data=info.get("data",{})
+	var broken=info.get("damaged",false)
+	var card=u.paper(Rect2(55+i*399,[173,159,171][i],370,488),[-2.2,1.3,-1.2][i],"photo","pin")
+	_row(u,card,"Zapis %d"%(i+1),Rect2(18,16,334,70),50,"hand",BLUE,"center")
+	var picture=["photo","running","oasis"][i]
+	if not data.is_empty():
+		picture="polar" if data.act==2 else ("running" if data.cleared>0 else "photo")
+	u.pic(card,picture,Rect2(23,87,324,213))
+	_dash(card,309,24,346)
+	if broken:
+		_row(u,card,"Nie można wczytać",Rect2(17,320,336,55),34,"hand",RED,"center")
+		_row(u,card,"Brak sprawnej kopii zapasowej",Rect2(16,386,338,62),24,"body",INK,"center")
+		return
+	if data.is_empty():
+		_row(u,card,"Wolne miejsce",Rect2(18,319,334,71),38,"hand",GREY,"center")
+	else:
+		var act="Akt II" if data.act==2 else "Akt I"
+		var dist=data.get("polar" if data.act==2 else "record",0)
+		var caption="%s   ·   Dzień %d"%[act,u.progress.day(data)]
+		if info.get("backup",false):caption+="   ·   Kopia"
+		_row(u,card,caption,Rect2(15,312,340,43),32,"hand",TEAL,"center")
+		_row(u,card,"Rekord  %s m    •    %s"%[u.num(dist),u.money(data.cash)],Rect2(16,355,338,38),24,"body",INK,"center")
+	var action="Wróć do gry" if active else ("Nowa gra" if data.is_empty() else "Wczytaj")
+	u.btn(card,action,Rect2(37,402,296,65),u._choose_slot.bind(i),41,"back" if active else "go")
+
 func _work(u) -> void:
 	u.paper(Rect2(-80, -25, 1000, 900), 2, "grid")
 	var page = u.paper(Rect2(-87, -102, 978, 968), -1.3)
@@ -202,26 +249,29 @@ func _navigation(u) -> void:
 		["cup", "Wyzwania", "challenges"],
 		["star", "Medale", "medals"],
 		["shop", "Sklep bonusowy", "bonus"],
+		["check", "Zapisy", "saves"],
 		["cog", "Ustawienia", "settings"]
 	]
 	if u.s.act == 2:
 		entries.append(["flag", "Ekspedycje", "expeditions"])
-	var step = 40 if u.s.act == 2 else 46
+	var step = 36 if u.s.act == 2 else 40
 	for j in range(entries.size()):
 		var entry = entries[j]
 		var b = u.btn(nav, "", Rect2(25, 147 + j * step, 327, step), u.go.bind(entry[2]))
 		var patch=Node2D.new()
 		b.add_child(patch)
-		var tint=Color(["#aadbe6","#bcdacc","#ffcd79","#ffd591","#ffe79d","#efba98","#c5d6de","#a8d7e3"][j])
+		var tint=Color(["#aadbe6","#bcdacc","#ffcd79","#ffd591","#ffe79d","#efba98","#ffe7aa","#c5d6de","#a8d7e3"][j])
 		patch.draw.connect(func():
 			patch.draw_circle(Vector2(24,step*.5),17,tint,true,-1,true)
 			if j>0:patch.draw_line(Vector2(51,0),Vector2(321,0),Color("#63695837"),1,true)
 		)
 		u.pic(b, entry[0], Rect2(11, (step - 26) * 0.5, 26, 26))
-		_row(u, b, entry[1], Rect2(57, -1, 268, step), 35 if step == 46 else 32, "hand")
+		_row(u, b, entry[1], Rect2(57, -1, 268, step), 32 if step == 40 else 30, "hand")
 		if entry[2]=="medals" or entry[2]=="challenges":
 			var count="%d / 50"%u.s.badges.size() if entry[2]=="medals" else "%d / 35"%u.s.get("trials",[]).size()
 			_row(u,b,count,Rect2(208,1,100,step-2),24,"body",TEAL,"right")
+		if entry[2] == "saves":
+			_row(u,b,"nr %d"%(u.save_slot+1),Rect2(206,3,104,step-4),26,"body",BLUE,"right")
 		if entry[2] == "player":
 			_row(u, b, "poz. %d" % u.level(), Rect2(206, 3, 104, step-4), 26, "body", BLUE, "right")
 	var snap = u.paper(Rect2(904, 518, 322, 281), 6, "photo", "tape")

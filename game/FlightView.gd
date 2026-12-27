@@ -1091,7 +1091,10 @@ func _warning_distance(foe):
 
 func _pin_position(world_x:float) -> Vector2:
 	var d=_boss_x(world_x)-origin
-	var room=1207.0-origin if d>0 else origin-73.0
+	# Podczas zjazdu początek trasy może być daleko za ekranem.
+	# Kotwicą portretu jest wtedy kurczak widoczny na rampie.
+	var anchor=actor.x if f.get("ramp",1.0)<1.0 else origin
+	var room=1207.0-anchor if d>0 else anchor-73.0
 	var near=minf(room*.62,402.0)
 	var offset=absf(d)
 	if offset>near:
@@ -1102,7 +1105,7 @@ func _pin_position(world_x:float) -> Vector2:
 		var u=clampf(beyond/span,0,1)
 		# Przy dalekich celach zostawiamy dużo miejsca na ruch portretu.
 		offset=near+bend*(1-exp(-beyond/bend))+(sweep-bend)*sqrt(u)*smoothstep(0,.15,u)
-	var x=origin+signf(d)*offset
+	var x=anchor+signf(d)*offset
 	var y=729.0-137.0*smoothstep(730,875,x)-38.0*smoothstep(958,1120,x)
 	if attached:y=minf(y,650.0)
 	return Vector2(x,y)
@@ -1118,7 +1121,7 @@ func _encounter(dx,reveal):
 	var missed=passed_time>=0
 	var green=Color("#18745d")
 	var danger=Color("#af392e")
-	var rim=green if low and strong and not missed else danger
+	var rim=green if repeat or (low and strong and not missed) else danger
 	var incoming=clampf(1.0-absf(dx)/warning_range,0,1)
 	var pin=_pin_position(enemy.x)
 	marker_x=pin.x
@@ -1167,6 +1170,10 @@ func _encounter(dx,reveal):
 		draw_arc(Vector2.ZERO,50,-PI*.5-hole,-PI*.5+hole,48,Color("#453b39"),6,true)
 	_poly([-49,24,49,24,46,52,-46,52],panel.INK,panel.HONEY,2.8)
 	_text("%d m"%ceili(absf(dx)),0,47,26,WHITE,marker,1)
+	if repeat:
+		_dot(-39,-42,17,green,panel.INK,3)
+		_line(-47,-42,-41,-36,WHITE,4)
+		_line(-41,-36,-30,-49,WHITE,4)
 	_move_canvas(pin.x,pin.y,angle,size)
 	_poly([52,-16,82,0,52,16,58,0],Color("#ffdd6d"),DARK,3.8)
 	_reset()
@@ -1182,11 +1189,14 @@ func _goal_card():
 		card_time=-1.0
 		passed_time=-1.0
 		target_side=0.0
-	if not indefinite and (f.ramp<1 or f.over):return
+	if not indefinite and f.over:return
 	if has_enemy:
-		# Portret jest aktywny od samego wybicia. Próg odległości dotyczy
-		# wyłącznie rozwinięcia karty u góry. Skala śledzenia jest stała,
-		# aby ani hamowanie, ani wejście w zasięg nie przestawiały kółka.
+		# W każdym nowym locie pokazujemy po kolei także powracające
+		# cele. Już na rampie widać kółko, pełną kartę dopiero po wybiciu.
+		if f.ramp<1:
+			warning_range=maxf(_warning_distance(enemy),absf(distance))
+			_encounter(distance,0.0)
+			return
 		if card_time<0:
 			var reach=_warning_distance(enemy)
 			if target_side==0:
