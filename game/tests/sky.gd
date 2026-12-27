@@ -1,8 +1,9 @@
 extends SceneTree
 
-const Data=preload("res://Data.gd")
-const View=preload("res://FlightView.gd")
-const Sim=preload("res://Sim.gd")
+const World = preload("res://world/World.gd")
+
+const View=preload("res://view/FlightView.gd")
+const Sim=preload("res://flight/FlightSession.gd")
 var failures=0
 
 # Rejestrujemy pozycje rzeczywiście rysowanych tekstur, również bez GPU.
@@ -39,7 +40,7 @@ class Clouds extends View:
 		if key in ["cloud","tuft","cirrus","feather","bank","tower"]:stamps[w]=[x,y,h,col.a]
 	func at(height,d):
 		travel=d
-		rise=camera.lift(Data.elevation(height))
+		rise=camera.lift(World.elevation(height))
 		stamps={}
 		sky._clouds(self,height/World.SPACE_HEIGHT,0.0)
 		return stamps
@@ -107,7 +108,7 @@ func _run():
 			await process_frame
 			check(view.zone==layers[h],"Strefa przy %s m • %s" % [h,view.zone])
 			check(view.actor.is_finite() and is_finite(view.rise),"Nieprawidłowa kamera")
-			if entered<0 and h>=Data.SPACE_HEIGHT:entered=f.t
+			if entered<0 and h>=World.SPACE_HEIGHT:entered=f.t
 			check(is_equal_approx(view.sky.entered,entered),"Przedwczesny lub powtórzony napis Kosmos")
 		heights.reverse()
 	check(view.sky.trail.size()>=3,"Zawracanie przerwało ślad lotu")

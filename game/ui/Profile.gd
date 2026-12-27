@@ -1,6 +1,9 @@
 extends "res://ui/Page.gd"
 
-const Meta = preload("res://Meta.gd")
+const World = preload("res://world/World.gd")
+const Enemies = preload("res://enemies/Enemies.gd")
+
+const Meta = preload("res://progression/Expeditions.gd")
 
 func show_page(u, page: String, arg: int) -> void:
 	if page == "player":
@@ -205,7 +208,7 @@ func _expedition(u, page: String) -> void:
 		u.btn(p, titles[i], Rect2(42 + 180 * i, 115, 171, 53), u.go.bind(ids[i]), 32, "active" if page == ids[i] else "box")
 	var daily = "Zadania na dziś    %d/3" % u.meta.completed(s)
 	var contract = "Brak kontraktu" if s.contract < 0 else Meta.JOBS[s.contract].name
-	var foe = "Bez bossa" if s.boss_id < 0 else Meta.BOSSES[s.boss_id].name
+	var foe = "Bez bossa" if s.boss_id < 0 else Enemies.BOSSES[s.boss_id].name
 	match page:
 		"tasks":
 			_row(u, p, "Wszystkie zadania są aktywne. Nowy zestaw o północy UTC.", Rect2(48, 177, 691, 42), 25, "body", GREY)
@@ -220,7 +223,7 @@ func _expedition(u, page: String) -> void:
 			_row(u, p, "Cel wyprawy", Rect2(47, 192, 230, 64), 38, "hand")
 			var destination = "Biegun  •  %s m" % u.num(u.goal())
 			if s.boss_id >= 0:
-				destination = "%s  •  %s m" % [foe, u.num(Meta.BOSSES[s.boss_id].x)]
+				destination = "%s  •  %s m" % [foe, u.num(Enemies.BOSSES[s.boss_id].x)]
 			_row(u, p, destination, Rect2(277, 190, 465, 65), 36, "body", BLUE, "right")
 			_row(u, p, "Najdalszy lot", Rect2(47, 255, 227, 60), 38, "hand")
 			_row(u, p, "%s m" % u.num(s.polar), Rect2(277, 254, 465, 60), 36, "body", TEAL, "right")
@@ -246,7 +249,7 @@ func _expedition(u, page: String) -> void:
 	var note = u.paper(Rect2(873, 487, 366, 260), -2.5, "yellow", "tape")
 	if s.boss_id < 0:
 		_row(u, note, "Skala mapy  " + u.meta.scale_label(s), Rect2(25, 29, 314, 54), 37, "hand", BLUE)
-		var message = "Skala działa za oazą (%s m). Każdy lot bez bossa na co najmniej 3 000 m zwiększa ją o 0,1." % u.num(Meta.DATA.OASIS)
+		var message = "Skala działa za oazą (%s m). Każdy lot bez bossa na co najmniej 3 000 m zwiększa ją o 0,1." % u.num(World.OASIS)
 		u.txt(note, message, Rect2(26, 87, 313, 151), 24, "body", INK)
 	else:
 		_row(u, note, "Serca   %s" % u.num(s.hearts), Rect2(24, 21, 315, 57), 38, "hand", RED)
@@ -279,8 +282,8 @@ func _job_rows(u, p) -> void:
 		u.btn(p, "Wstrzymaj" if selected else "Przyjmij", Rect2(577, y + 59, 166, 59), u.meta.toggle_selection.bind(u, "contract", i, "contracts"), 30, "active" if selected else "box")
 
 func _boss_rows(u, p) -> void:
-	for i in range(Meta.BOSSES.size()):
-		var b: Dictionary = Meta.BOSSES[i]
+	for i in range(Enemies.BOSSES.size()):
+		var b: Dictionary = Enemies.BOSSES[i]
 		var y = 235 + 148 * i
 		var selected = u.s.boss_id == i
 		_divider(p, y, 44, 745)

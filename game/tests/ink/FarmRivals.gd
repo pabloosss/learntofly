@@ -1,6 +1,6 @@
 extends RefCounted
 ## Rysunki w polu 260 × 320. Grubości podane przed skalowaniem do rozdzielczości gry.
-const Mill=preload("res://Windmill.gd")
+const Mill=preload("res://enemies/Windmill.gd")
 
 static func draw(id:int) -> String:
 	match id:

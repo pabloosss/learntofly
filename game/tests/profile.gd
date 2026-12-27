@@ -1,14 +1,14 @@
 extends SceneTree
 
 ## Mierzy budowę poleceń CanvasItem na CPU. Nie mierzy GPU ani VSync.
-class Probe extends "res://FlightView.gd":
+class Probe extends "res://view/FlightView.gd":
 	var durations := PackedInt64Array()
 	func _draw():
 		var start = Time.get_ticks_usec()
 		super._draw()
 		durations.append(Time.get_ticks_usec() - start)
 
-const Sim = preload("res://Sim.gd")
+const Sim = preload("res://flight/FlightSession.gd")
 const SAMPLES = 180
 
 func _initialize():

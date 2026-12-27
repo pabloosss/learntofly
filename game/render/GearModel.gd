@@ -1,7 +1,8 @@
 extends Control
+
+const Catalog = preload("res://progression/Catalog.gd")
 ## Część w katalogu i na planie lotu. W powietrzu FlightView korzysta
 ## z tej samej funkcji paint() we współrzędnych obracanej postaci.
-const DATA = preload("res://Data.gd")
 const ATLASES = [
 	preload("res://models/vehicles.svg"),
 	preload("res://models/wings.svg"),
@@ -26,10 +27,10 @@ var animate=false
 
 static func prepare():
 	if not cells.is_empty():return
-	for slot in DATA.KIT.size():
-		for i in DATA.KIT[slot].size():
-			cells[DATA.KIT[slot][i].id]=Vector2i(slot,i)
-	cells["parasol_folded"]=Vector2i(3,DATA.KIT[3].size())
+	for slot in Catalog.KIT.size():
+		for i in Catalog.KIT[slot].size():
+			cells[Catalog.KIT[slot][i].id]=Vector2i(slot,i)
+	cells["parasol_folded"]=Vector2i(3,Catalog.KIT[3].size())
 
 static func region(index:int)->Rect2:
 	return Rect2(Vector2(index%4,floori(index/4.0))*CELL,CELL)

@@ -1,12 +1,13 @@
 extends RefCounted
 
+const Enemies = preload("res://enemies/Enemies.gd")
+
 # Seria korzysta ze sprzętu z kampanii. Klasyczny i Arcade mają własne
 # zestawy. Każda zmiana zwraca cały koszt części, także na starcie z 0 $.
 const BUDGETS = [1000,5000,25000]
 const MULT = [2.6,2.2,1.75]
-const DATA = preload("res://Data.gd")
 const Equipment = preload("res://progression/Equipment.gd")
-const SIM = preload("res://Sim.gd")
+const SIM = preload("res://flight/FlightSession.gd")
 var mode = ""
 var slot = 0
 
@@ -16,7 +17,7 @@ func _key():
 func sheet(s):
 	var k=_key()
 	if not s.has(k):
-		s[k]={"act":1,"cleared":DATA.FOES.size(),"record":0,"gear":[0,0,0,0],"levels":[0,0,0],
+		s[k]={"act":1,"cleared":Enemies.FOES.size(),"record":0,"gear":[0,0,0,0],"levels":[0,0,0],
 			"budget":0 if mode=="classic" else BUDGETS[slot],"score":0,"day":1,"won":false}
 	return s[k]
 

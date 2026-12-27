@@ -1,8 +1,9 @@
 extends RefCounted
 
+const World = preload("res://world/World.gd")
+
 # Nagrody za pojedynczy lot są wypłacane w gotówce, a medale z całej
 # kariery dają PB. Kolejność identyfikatorów 0–12 pochodzi z pierwszych wydań.
-const DATA = preload("res://Data.gd")
 const ROMAN = ["I","II","III","IV","V"]
 const PRIZES = [10,25,60,150,350,600]
 const TRIALS = [
@@ -30,7 +31,7 @@ const MEDALS = [
 	["Bilet w jedną stronę","oasis",1,50,"Dotrzyj do oazy.","flag"],
 	["Łowca serc","boss",1,50,"Wygraj z polarnym bossem.","cup"],
 	["Zimny rekord","polar",10000,75,"Przeleć 10 km w Akcie II.","glider"],
-	["Kogut w kosmosie","altitude",DATA.SPACE_HEIGHT,50,"Dotrzyj do granicy kosmosu na wysokości 4 000 m.","rocket"],
+	["Kogut w kosmosie","altitude",World.SPACE_HEIGHT,50,"Dotrzyj do granicy kosmosu na wysokości 4 000 m.","rocket"],
 	["Stały bywalec","days",10,10,"Ukończ 10 lotów.","board"],
 	["Dyżurny pilot","days",25,20,"Ukończ 25 lotów.","board"],
 	["Weteran farmy","days",75,35,"Ukończ 75 lotów.","car"],

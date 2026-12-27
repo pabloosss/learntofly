@@ -1,5 +1,8 @@
 extends SceneTree
 
+const World = preload("res://world/World.gd")
+const Catalog = preload("res://progression/Catalog.gd")
+
 # Osobny profil w pamięci. Test nigdy nie zapisuje danych użytkownika.
 class Pilot extends "res://Main.gd":
 	func _ready():
@@ -53,9 +56,9 @@ func run():
 	for slot in u.kit.size():
 		u.equip(slot,u.kit[slot].size()-1)
 		check(u.s==maxed, "Zakup z zamkniętego katalogu Omega")
-	for i in u.Data.COSTS.size():
+	for i in Catalog.COSTS.size():
 		var before_cash = u.s.cash
-		for price in u.Data.COSTS[i]:
+		for price in Catalog.COSTS[i]:
 			check(u.Equipment.next_price(u.s,i)==price, "Cena kolejnego ulepszenia")
 			check(u.Equipment.upgrade(u.s,i)==u.Equipment.Purchase.BOUGHT, "Ulepszenie")
 			before_cash-=price
@@ -109,10 +112,10 @@ func run():
 	await process_frame
 	u._story_next()
 	check(u.s.finished and u.page=="work","Brak powrotu do rekordów")
-	var before_space={"distance":0,"altitude":u.Data.SPACE_HEIGHT-1,"speed":0,"duration":0,"won":false,"boss":false,"bp":0}
+	var before_space={"distance":0,"altitude":World.SPACE_HEIGHT-1,"speed":0,"duration":0,"won":false,"boss":false,"bp":0}
 	u._award(before_space)
 	check(12 not in u.s.badges,"Odznaka przed osiągnięciem kosmosu")
-	before_space.altitude=u.Data.SPACE_HEIGHT
+	before_space.altitude=World.SPACE_HEIGHT
 	before_space.bp=0
 	u._award(before_space)
 	u._award(before_space)

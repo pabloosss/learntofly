@@ -1,8 +1,9 @@
 extends SceneTree
 
-const View=preload("res://FlightView.gd")
-const Sim=preload("res://Sim.gd")
-const Data=preload("res://Data.gd")
+const World = preload("res://world/World.gd")
+
+const View=preload("res://view/FlightView.gd")
+const Sim=preload("res://flight/FlightSession.gd")
 var failures=0
 var checks=0
 
@@ -30,17 +31,17 @@ func profile(fps):
 	check(samples[0]<-40.0 and samples[2]>40.0,"Brak czytelnej zmiany przy wejściu w nurkowanie")
 	check(absf(samples[1])<10.0 and absf(samples[3])<10.0,"Kamera zbyt długo dogania postać")
 	for h in [0.0,3.8,20.0,600.0,4200.0,25.0,0.0]:
-		var y=v.camera.lift(Data.elevation(h))
+		var y=v.camera.lift(World.elevation(h))
 		var rise=v.camera.follow_height(y,dt,false)
 		check(rise>=0 and absf(rise-y)<105.0,"Skrajne prędkości")
 		check(v.camera.follow_height(y,dt,true)==y,"Przeniesiono zwłokę na kolejny lot")
-	v.camera.rig(deg_to_rad(179),Data.RAMP_TIME,dt,true)
+	v.camera.rig(deg_to_rad(179),World.RAMP_TIME,dt,true)
 	check(v.camera.deployment<.4,"Skrzydło powinno najpierw się rozwinąć")
-	v.camera.rig(deg_to_rad(-179),Data.RAMP_TIME+dt,dt,false)
+	v.camera.rig(deg_to_rad(-179),World.RAMP_TIME+dt,dt,false)
 	check(v.camera.wing_lag>0.0 and v.camera.wing_lag<deg_to_rad(2.0),"Skok na granicy ±180°")
 	for i in fps:
 		var angle=wrapf(deg_to_rad(-179)+TAU*i*dt,-PI,PI)
-		v.camera.rig(angle,Data.RAMP_TIME+dt*(i+2),dt,false)
+		v.camera.rig(angle,World.RAMP_TIME+dt*(i+2),dt,false)
 		check(absf(v.camera.wing_lag)<.12 and v.camera.deployment<=1.09,"Nadmierne wychylenie skrzydła")
 	check(is_equal_approx(v.camera.deployment,1.0),"Rozmiar skrzydła po starcie")
 	v.free()
@@ -57,10 +58,10 @@ func chase():
 		run.mouse_pitch=deg_to_rad(25.0 if tick<303 else -15.0)
 		run.step(1./60,0,tick<295)
 		var f=run.f
-		var e=Data.elevation(f.y)
+		var e=World.elevation(f.y)
 		var rise=v.camera.follow_height(v.camera.lift(e),1./60,f.ramp<1)
 		v.camera.pan(v,f.x,f.ramp,1./60,tick==0)
-		if f.t<Data.RAMP_TIME+.5:continue
+		if f.t<World.RAMP_TIME+.5:continue
 		var y=v.camera.FLOOR_Y+rise-e-32
 		high=maxf(high,y)
 		low=minf(low,y)
@@ -80,7 +81,7 @@ func spray():
 		run.step(1./60)
 		v.camera.pan(v,run.f.x,run.f.ramp,1./60,tick==0)
 		if run.f.splash>0:
-			check(absf(v._target_x(run.f.splash_x)+v.travel-v.camera.CRUISE_X-run.f.splash_x*Data.TRACK_PIXELS)<.001,"Rozbryzg przestał trzymać się tafli")
+			check(absf(v._target_x(run.f.splash_x)+v.travel-v.camera.CRUISE_X-run.f.splash_x*World.TRACK_PIXELS)<.001,"Rozbryzg przestał trzymać się tafli")
 			check(run.f.splash_x<run.f.x,"Rozbryzg zabrał się z kurczakiem")
 	check(run.skip_count==1 and run.f.y>1.0,"Brak odbicia od wody")
 	v.free()

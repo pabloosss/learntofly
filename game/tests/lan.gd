@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Team = preload("res://Team.gd")
+const Team = preload("res://net/Team.gd")
 const World = preload("res://world/World.gd")
 const Packet = preload("res://net/FlightPacket.gd")
 const DT = 1.0 / 144

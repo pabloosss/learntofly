@@ -1,9 +1,10 @@
 extends "res://physics/FlightPhysics.gd"
 
+
 ## Przebieg pojedynczego lotu. Godot odmierza stałe kroki w _physics_process.
 ## Widok może wyświetlić dowolną liczbę klatek między wywołaniami step.
 const Roster = preload("res://enemies/EnemyRoster.gd")
-const Impact = preload("res://BossImpact.gd")
+const Impact = preload("res://physics/BossCollision.gd")
 const BASE = {"speed": 1.0, "power": 1.0, "lift": 1.0, "fuel": 1.0, "pay": 1.0, "shade": "#ffffff"}
 
 var roster = Roster.new()

@@ -1,18 +1,19 @@
 extends RefCounted
 
+const Enemies = preload("res://enemies/Enemies.gd")
+
 ## Dobiera cele kampanii, serii i polowania. Pokonane cele wracają
 ## wyłącznie na bieżący lot, bez zmiany zapisu i bez kolejnej nagrody.
-const Data = preload("res://Data.gd")
-const Collision = preload("res://BossImpact.gd")
+const Collision = preload("res://physics/BossCollision.gd")
 const PASS_MARGIN_M = 38.0
 
 var _return_count = 0
 
 
 static func campaign_target(state) -> Dictionary:
-	if state.act != 1 or state.cleared >= Data.FOES.size():
+	if state.act != 1 or state.cleared >= Enemies.FOES.size():
 		return {}
-	var foe = Data.FOES[state.cleared].duplicate()
+	var foe = Enemies.FOES[state.cleared].duplicate()
 	foe.full_power = foe.power
 	foe.power = maxi(1, foe.power - state.get("damage", 0))
 	return foe
@@ -27,14 +28,14 @@ func setup(f: Dictionary, state, active: Dictionary, duel: bool, series: bool) -
 	_return_count = 0
 	if not duel:
 		if f.act == 1:
-			f.foes = Data.FOES.duplicate()
+			f.foes = Enemies.FOES.duplicate()
 			if not f.series:
 				f.next = state.cleared
 				_return_count = f.next
 				if f.next < f.foes.size():
 					f.foes[f.next] = campaign_target(state)
 		else:
-			_return_count = Data.FOES.size()
+			_return_count = Enemies.FOES.size()
 			if not active.is_empty():
 				f.foes.append(active)
 	advance_returning(f, 0)
@@ -43,7 +44,7 @@ func setup(f: Dictionary, state, active: Dictionary, duel: bool, series: bool) -
 func advance_returning(f: Dictionary, index: int) -> void:
 	f.revisit = {}
 	if index < _return_count:
-		f.revisit = Data.FOES[index].duplicate()
+		f.revisit = Enemies.FOES[index].duplicate()
 		f.revisit.returning = true
 
 

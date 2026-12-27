@@ -32,17 +32,17 @@ var previous_time=-1.0
 var camera_speed=0.0
 var rotor_phase=0.0
 var throttle=0.0
-const Mill = preload("res://Windmill.gd")
+const Mill = preload("res://enemies/Windmill.gd")
 const FlightHud = preload("res://ui/FlightHud.gd")
 const FACES = FlightHud.FACES
 var hud = FlightHud.new()
-var ramp = preload("res://view/RampPainter.gd").new()
-var arrival=preload("res://OasisArrival.gd").new()
-const Collision = preload("res://BossImpact.gd")
+var ramp = preload("res://render/RampPainter.gd").new()
+var arrival=preload("res://render/OasisArrival.gd").new()
+const Collision = preload("res://physics/BossCollision.gd")
 var impact = preload("res://render/BossEffects.gd").new()
-var landscape=preload("res://FlightLandscape.gd").new()
-var panel=preload("res://FlightPanel.gd").new()
-var sky=preload("res://FlightSky.gd").new()
+var landscape=preload("res://render/FlightLandscape.gd").new()
+var panel=preload("res://ui/FlightPanel.gd").new()
+var sky=preload("res://render/FlightSky.gd").new()
 const World = preload("res://world/World.gd")
 const Camera = preload("res://view/camera/FlightCamera.gd")
 var camera = Camera.new()
@@ -327,7 +327,7 @@ func _enemy(foe,where):
 
 # Ten sam sprzęt co w warsztacie. Położenie każdej części jest liczone
 # względem kurczaka przed obrotem całego zestawu.
-const Model=preload("res://GearModel.gd")
+const Model=preload("res://render/GearModel.gd")
 const WING_SCALE=.66
 const ENGINE_SCALE=.293
 var umbrella=0.0

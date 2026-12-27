@@ -1,9 +1,10 @@
 extends SceneTree
 
-const DATA=preload("res://Data.gd")
-const META=preload("res://Meta.gd")
-const SIM=preload("res://Sim.gd")
-const VIEW=preload("res://FlightView.gd")
+const Catalog = preload("res://progression/Catalog.gd")
+const Enemies = preload("res://enemies/Enemies.gd")
+
+const SIM=preload("res://flight/FlightSession.gd")
+const VIEW=preload("res://view/FlightView.gd")
 const World = preload("res://world/World.gd")
 const DT=1.0/60
 var checks=0
@@ -15,7 +16,7 @@ func check(ok,msg):
 		if errors<10:push_error(msg)
 		errors+=1
 
-class RivalCounter extends "res://FlightView.gd":
+class RivalCounter extends "res://view/FlightView.gd":
 	var count=0
 	func _enemy(_foe,_where):
 		count+=1
@@ -106,7 +107,7 @@ func _alignment(v,foe,side):
 			prev=x
 
 func _journeys():
-	for boss in META.BOSSES:
+	for boss in Enemies.BOSSES:
 		var state={"act":2,"gear":[11,17,16,11],"levels":[10,10,10],"record":6000,"cleared":7,"voyages":200,"polar":0}
 		var sim=SIM.new(state,SIM.BASE,boss)
 		var f=sim.f
@@ -144,7 +145,7 @@ func _returning_foes():
 	var direct = SIM.new(state)
 	var fresh = SIM.new(state, SIM.BASE, {}, false, true)
 	var duel = SIM.new(state, SIM.BASE, {}, true)
-	var base = DATA.FOES[1]
+	var base = Enemies.FOES[1]
 	check(repeat.f.foes[1].power == base.power - 17, "Brak zapisanych obrażeń")
 	check(repeat.f.foes[1].full_power == base.power, "Błędna maksymalna wytrzymałość")
 	check(fresh.f.foes[1].power == base.power and fresh.f.next == 0, "Obrażenia z kampanii przeszły do serii")
@@ -168,22 +169,22 @@ func _returning_foes():
 
 func _spent_loadout():
 	var state = {"act": 1, "gear": [0, 0, 0, 0], "levels": [0, 0, 0], "record": 0, "cleared": 0}
-	for slot in DATA.KIT[3].size():
-		if DATA.KIT[3][slot].flat <= 0:
+	for slot in Catalog.KIT[3].size():
+		if Catalog.KIT[3][slot].flat <= 0:
 			continue
 		state.gear[3] = slot
 		var sim = SIM.new(state)
 		var before = sim.f.duplicate()
-		sim.f.power = DATA.FOES[0].power
-		sim._hit(DATA.FOES[0])
-		check(before.gear[3] == DATA.KIT[3][slot].art, "Zniknięcie ładunku przed kontaktem")
+		sim.f.power = Enemies.FOES[0].power
+		sim._hit(Enemies.FOES[0])
+		check(before.gear[3] == Catalog.KIT[3][slot].art, "Zniknięcie ładunku przed kontaktem")
 		check(sim.spent and sim.f.gear[3] == "none", "Brak zużycia ładunku")
 
 
 func _scaled_contact():
 	# Polowania mają obecnie skalę ×1. Sprawdzamy też samą geometrię
 	# przy mnożniku, by wczesne odrzucanie nie obcinało zasięgu kolizji.
-	var foe = META.BOSSES[0]
+	var foe = Enemies.BOSSES[0]
 	for side in [1.0, -1.0]:
 		var f = _run_at(foe, side, false).f
 		var distance = f.x - foe.x
@@ -201,7 +202,7 @@ func _scaled_contact():
 func run():
 	var v=VIEW.new()
 	root.add_child(v)
-	for foe in DATA.FOES+META.BOSSES:
+	for foe in Enemies.FOES+Enemies.BOSSES:
 		_after_recoil(foe)
 		for side in [1.0,-1.0]:
 			_crossings(foe,side)

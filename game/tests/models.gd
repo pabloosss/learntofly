@@ -1,7 +1,8 @@
 extends SceneTree
 
-const Models=preload("res://GearModel.gd")
-const Data=preload("res://Data.gd")
+const Catalog = preload("res://progression/Catalog.gd")
+
+const Models=preload("res://render/GearModel.gd")
 
 class Pilot extends "res://Main.gd":
 	func _ready():
@@ -39,7 +40,7 @@ func run():
 	for slot in 4:
 		var texture=Models.ATLASES[slot]
 		var bounds=Rect2(Vector2.ZERO,texture.get_size())
-		var items=Data.KIT[slot]
+		var items=Catalog.KIT[slot]
 		for index in items.size():
 			var item=items[index]
 			check(item.id not in ids,item.id+" – powtórzone ID")
@@ -56,7 +57,7 @@ func run():
 	var before=u.s.duplicate(true)
 	var hovered=0
 	for slot in 4:
-		var items=Data.KIT[slot]
+		var items=Catalog.KIT[slot]
 		for page in ceili(items.size()/3.0):
 			u.last_page=page
 			u.go("catalog",slot)

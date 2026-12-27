@@ -40,7 +40,7 @@ W swobodnym locie skala mapy rośnie dopiero za oazą. Podczas polowań każdy m
 
 ### Jak działa zderzenie
 
-[Sim.gd](game/Sim.gd) zapamiętuje trafiony cel, kierunek, wysokość, siłę i wynik zderzenia. [BossImpact.gd](game/BossImpact.gd) pobiera z ilustracji lewy i prawy obrys sylwetki. Dzięki temu punkt uderzenia wypada na brzegu postaci. Ten sam moduł rysuje odrzut, odłamki i efekty. [OasisArrival.gd](game/OasisArrival.gd) zawiera scenkę z bocianami. [Data.gd](game/Data.gd) przelicza dystans widoczny na liczniku na rzeczywisty ruch kamery i z powrotem.
+[FlightSession.gd](game/flight/FlightSession.gd) zapamiętuje trafiony cel, kierunek, wysokość, siłę i wynik zderzenia. [BossCollision.gd](game/physics/BossCollision.gd) pobiera z ilustracji lewy i prawy obrys sylwetki. Dzięki temu punkt uderzenia wypada na brzegu postaci. Ten sam moduł rysuje odrzut, odłamki i efekty. [OasisArrival.gd](game/render/OasisArrival.gd) zawiera scenkę z bocianami. [Catalog.gd](game/progression/Catalog.gd) przelicza dystans widoczny na liczniku na rzeczywisty ruch kamery i z powrotem.
 
 ## Wersja 13 • kreskówkowa obsada
 
@@ -66,7 +66,7 @@ godot --headless --path game --import
 godot --headless --path game --script res://tests/bake_rivals.gd
 ```
 
-W [FlightView.gd](game/FlightView.gd) każdy wpis w `FACES` podaje środek i promień portretu. Przy zmianie położenia twarzy sprawdź też, czy odległość w kółku zostawia odsłonięte oczy. Położenie portretu nie zmienia strefy trafienia.
+W [FlightView.gd](game/view/FlightView.gd) każdy wpis w `FACES` podaje środek i promień portretu. Przy zmianie położenia twarzy sprawdź też, czy odległość w kółku zostawia odsłonięte oczy. Położenie portretu nie zmienia strefy trafienia.
 
 ## Wersja 12 • warsztat, trasa i przeciwnicy
 
@@ -78,11 +78,11 @@ Każdy z dziesięciu przeciwników ma własną sylwetkę. Na lodzie rozpoznasz P
 
 | Co chcesz zmienić | Gdzie szukać |
 | --- | --- |
-| Blat, papier, przyciski i strony warsztatu | [Drafting.gd](game/Drafting.gd), [Desk.gd](game/Desk.gd), [Workshop.gd](game/Workshop.gd) |
-| Widok lotu, rampa, zegary i podpowiedzi | [FlightView.gd](game/FlightView.gd) i [FlightPanel.gd](game/FlightPanel.gd) |
-| Pola, las, porty, fale i odbicia | [FlightLandscape.gd](game/FlightLandscape.gd) |
-| Światło, odległe szczyty, chmury, zorza i orbita | [FlightSky.gd](game/FlightSky.gd) |
-| Pocztówki i rysunki przeciwników | [game/art](game/art/) zawiera cztery pocztówki PNG oraz pliki od `foe0.webp` do `foe9.webp`. Kadry portretów określa tablica `FACES` w [FlightView.gd](game/FlightView.gd). |
+| Blat, papier, przyciski i strony warsztatu | [Drafting.gd](game/ui/Drafting.gd), [Desk.gd](game/ui/Desk.gd), [Workshop.gd](game/ui/Workshop.gd) |
+| Widok lotu, rampa, zegary i podpowiedzi | [FlightView.gd](game/view/FlightView.gd) i [FlightPanel.gd](game/ui/FlightPanel.gd) |
+| Pola, las, porty, fale i odbicia | [FlightLandscape.gd](game/render/FlightLandscape.gd) |
+| Światło, odległe szczyty, chmury, zorza i orbita | [FlightSky.gd](game/render/FlightSky.gd) |
+| Pocztówki i rysunki przeciwników | [game/art](game/art/) zawiera cztery pocztówki PNG oraz pliki od `foe0.webp` do `foe9.webp`. Kadry portretów określa tablica `FACES` w [FlightView.gd](game/view/FlightView.gd). |
 
 Zmiany dotyczą oprawy. Zachowano model lotu, sterowanie, parametry wyposażenia, progi trafienia i format zapisu z v11. [Test spotkań](game/tests/encounters.gd) sprawdza też, czy każdy przeciwnik ma osobną ilustrację.
 

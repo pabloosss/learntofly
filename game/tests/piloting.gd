@@ -1,8 +1,10 @@
 extends SceneTree
 
+const World = preload("res://world/World.gd")
+const Enemies = preload("res://enemies/Enemies.gd")
+
 # Kontrola lotu bez renderowania, profilu gracza i zapisu na dysk.
-const Data = preload("res://Data.gd")
-const Sim = preload("res://Sim.gd")
+const Sim = preload("res://flight/FlightSession.gd")
 const DT = 1.0 / 60.0
 var failures = 0
 
@@ -13,12 +15,12 @@ func check(ok, detail):
 
 func launch(wing=0):
 	var run = Sim.new({"act":1,"gear":[0,wing,0,0],"levels":[0,0,0],"record":0,"cleared":0})
-	for i in ceili(Data.RAMP_TIME/DT):
+	for i in ceili(World.RAMP_TIME/DT):
 		if run.f.ramp >= 1.0:
 			break
 		run.step(DT)
 	check(run.f.ramp == 1 and run.f.x == 0.0, "Start z rampy")
-	check(is_equal_approx(run.f.t,Data.RAMP_TIME) and run.f.start_h==9.0, "Czas i wysokość na końcu rampy")
+	check(is_equal_approx(run.f.t,World.RAMP_TIME) and run.f.start_h==9.0, "Czas i wysokość na końcu rampy")
 	return run
 
 func fly(run, frames, steer=0.0):
@@ -56,11 +58,11 @@ func _height_and_approach():
 			var force = floori(Vector2(hit.vx, hit.vy).length() * 3.6)
 			check(hit.power == force and absf(hit.x - 390.1) < 0.2, "Siła i położenie przy pierwszym kontakcie")
 	_return_flight([3,14,12,11],[3,4,8],1000,52,-55,160)
-	_return_flight([11,18,18,11],[10,10,10],Data.SPACE_HEIGHT,72,-57,1200)
-	var view = preload("res://FlightView.gd").new()
-	for h in [20,100,500,1000,2500,Data.SPACE_HEIGHT,7500]:
-		var y=view.camera.lift(Data.elevation(h))
-		var delta=view.camera.lift(Data.elevation(h+1))-y
+	_return_flight([11,18,18,11],[10,10,10],World.SPACE_HEIGHT,72,-57,1200)
+	var view = preload("res://view/FlightView.gd").new()
+	for h in [20,100,500,1000,2500,World.SPACE_HEIGHT,7500]:
+		var y=view.camera.lift(World.elevation(h))
+		var delta=view.camera.lift(World.elevation(h+1))-y
 		check(is_finite(y) and delta>=17.9 and delta<=34.1,"Ruch pionowy kamery przy %d m" % h)
 	view.free()
 
@@ -88,7 +90,7 @@ func _initialize():
 	check(base.duration - base.airborne > 0.8, "Osobny czas ślizgu")
 	check(base.distance >= 105 and base.distance <= 115, "Dystans pierwszego lotu")
 	var foe=idle.f.foes[0]
-	check(base.distance<foe.x and foe.x<=Data.radar_distance(foe), "Pierwszy lot powinien pokazać przeciwnika jeszcze przed spotkaniem")
+	check(base.distance<foe.x and foe.x<=Enemies.radar_distance(foe), "Pierwszy lot powinien pokazać przeciwnika jeszcze przed spotkaniem")
 
 	_controls(base)
 	_sea_and_reverse()
@@ -189,7 +191,7 @@ func _sea_and_reverse():
 			"backwards":check(r.backwards>150 and r.distance==0,"Sterowanie i naliczanie lotu wstecz")
 
 func _marker():
-	var view=preload("res://FlightView.gd").new()
+	var view=preload("res://view/FlightView.gd").new()
 	view.f={x=400.0}
 	var errors=0
 	for zoom in [0.0,0.2,0.5,0.9,1.0]:

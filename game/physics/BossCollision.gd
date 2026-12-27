@@ -3,7 +3,7 @@ extends RefCounted
 ## Przekroje sylwetek i wykrywanie pierwszego kontaktu w obrębie kroku.
 ## Współrzędne na trasie są w metrach, przekroje w pikselach świata.
 const World = preload("res://world/World.gd")
-const Mill = preload("res://Windmill.gd")
+const Mill = preload("res://enemies/Windmill.gd")
 const WIDTH = 260.0 / 320.0
 const ROWS = 120
 const COLUMNS = 98

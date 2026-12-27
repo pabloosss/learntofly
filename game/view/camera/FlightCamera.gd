@@ -3,7 +3,7 @@ extends RefCounted
 ## Czas podajemy w sekundach, dystans w metrach trasy, wynik w pikselach.
 
 const World = preload("res://world/World.gd")
-const Model = preload("res://GearModel.gd")
+const Model = preload("res://render/GearModel.gd")
 const CAR_SCALE = .535
 const RAMP_LENGTH=1540.0
 const RAMP_LENGTH_STEP=220.0

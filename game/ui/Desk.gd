@@ -17,7 +17,7 @@ var art = {}
 var toast
 var effects = preload("res://audio/SoundEffects.gd").new()
 
-const Draft=preload("res://Drafting.gd")
+const Draft=preload("res://ui/Drafting.gd")
 
 func _draw():
 	if page!="flight":Draft.table(self,page)
@@ -165,7 +165,7 @@ func btn(p,value,r,cb,px=35,style="text"):
 	p.add_child(b)
 	return b
 
-const GearModel=preload("res://GearModel.gd")
+const GearModel=preload("res://render/GearModel.gd")
 
 func gear_pic(p,item,r):
 	var a=GearModel.new()

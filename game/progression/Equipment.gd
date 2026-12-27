@@ -1,15 +1,16 @@
 extends RefCounted
 
+const Catalog = preload("res://progression/Catalog.gd")
+
 ## Kampania zachowuje zakupione części, tryby budżetowe zwracają ich pełny koszt.
-const Data = preload("res://Data.gd")
 enum Purchase { BOUGHT, EQUIPPED, MAX_LEVEL, LOCKED, INSUFFICIENT }
 
 static func max_level(index: int) -> int:
-	return Data.COSTS[index].size()
+	return Catalog.COSTS[index].size()
 
 static func next_price(state: Dictionary, index: int) -> int:
 	var level = state.levels[index]
-	return 0 if level >= max_level(index) else Data.COSTS[index][level]
+	return 0 if level >= max_level(index) else Catalog.COSTS[index][level]
 
 static func locked(item: Dictionary, omega: bool) -> bool:
 	return not omega and item.id.begins_with("omega_")
@@ -25,7 +26,7 @@ static func upgrade(state: Dictionary, index: int) -> Purchase:
 	return Purchase.BOUGHT
 
 static func equip(state: Dictionary, slot: int, index: int, omega: bool) -> Purchase:
-	var item = Data.KIT[slot][index]
+	var item = Catalog.KIT[slot][index]
 	if locked(item, omega):
 		return Purchase.LOCKED
 	var owned = item.id in state.owned
@@ -39,9 +40,9 @@ static func equip(state: Dictionary, slot: int, index: int, omega: bool) -> Purc
 
 # Pierwsze rzędy konstruktora to części. Następne to poziomy rampy i baku.
 static func row_limit(row: int, omega: bool) -> int:
-	if row >= Data.KIT.size():
-		return max_level(row - Data.KIT.size())
-	var parts = Data.KIT[row]
+	if row >= Catalog.KIT.size():
+		return max_level(row - Catalog.KIT.size())
+	var parts = Catalog.KIT[row]
 	var last = parts.size() - 1
 	while last > 0 and locked(parts[last], omega):
 		last -= 1
@@ -50,13 +51,13 @@ static func row_limit(row: int, omega: bool) -> int:
 static func cost_at_level(index: int, level: int) -> int:
 	var total = 0
 	for step in level:
-		total += Data.COSTS[index][step]
+		total += Catalog.COSTS[index][step]
 	return total
 
 static func total_cost(state: Dictionary) -> int:
 	var total = 0
-	for i in Data.KIT.size():
-		total += Data.KIT[i][state.gear[i]].price
-	for i in Data.COSTS.size():
+	for i in Catalog.KIT.size():
+		total += Catalog.KIT[i][state.gear[i]].price
+	for i in Catalog.COSTS.size():
 		total += cost_at_level(i, state.levels[i])
 	return total

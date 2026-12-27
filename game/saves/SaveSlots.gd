@@ -1,7 +1,9 @@
 extends RefCounted
 
+const Catalog = preload("res://progression/Catalog.gd")
+const Enemies = preload("res://enemies/Enemies.gd")
+
 ## Trzy niezależne zapisy v1. Odczyt podglądu nie zmienia aktywnej gry.
-const Data = preload("res://Data.gd")
 const NAMES = ["kurczak-v1.sav", "kurczak-v1-2.sav", "kurczak-v1-3.sav"]
 const MAX_BYTES = 4000000
 
@@ -20,15 +22,15 @@ static func initial() -> Dictionary:
 static func _valid_kit(data: Dictionary) -> bool:
 	if not data.get("gear") is Array or not data.get("levels") is Array:
 		return false
-	if data.gear.size() != Data.KIT.size() or data.levels.size() != Data.COSTS.size():
+	if data.gear.size() != Catalog.KIT.size() or data.levels.size() != Catalog.COSTS.size():
 		return false
 	for i in data.gear.size():
 		var item = data.gear[i]
-		if not item is int or item < 0 or item >= Data.KIT[i].size():
+		if not item is int or item < 0 or item >= Catalog.KIT[i].size():
 			return false
 	for i in data.levels.size():
 		var level = data.levels[i]
-		if not level is int or level < 0 or level > Data.COSTS[i].size():
+		if not level is int or level < 0 or level > Catalog.COSTS[i].size():
 			return false
 	return true
 
@@ -50,7 +52,7 @@ static func _valid_modes(data: Dictionary) -> bool:
 		var slot = data[key]
 		if not slot is Dictionary or not _valid_kit(slot):
 			return false
-		if slot.get("act") != 1 or slot.get("cleared") != Data.FOES.size() or not slot.get("won") is bool:
+		if slot.get("act") != 1 or slot.get("cleared") != Enemies.FOES.size() or not slot.get("won") is bool:
 			return false
 		for field in ["record", "budget", "score", "day"]:
 			if not slot.get(field) is int or slot[field] < 0:
@@ -63,7 +65,7 @@ static func valid(data) -> bool:
 	for key in ["act", "day", "cash", "xp", "cleared", "bp"]:
 		if not data.get(key) is int or data[key] < 0:
 			return false
-	if data.act not in [1,2] or data.cleared > Data.FOES.size():
+	if data.act not in [1,2] or data.cleared > Enemies.FOES.size():
 		return false
 	if not _valid_kit(data) or not _valid_modes(data):
 		return false
@@ -75,7 +77,7 @@ static func valid(data) -> bool:
 	var damage = data.get("damage", 0)
 	if not damage is int or damage < 0:
 		return false
-	if damage > 0 and (data.cleared >= Data.FOES.size() or damage >= Data.FOES[data.cleared].power):
+	if damage > 0 and (data.cleared >= Enemies.FOES.size() or damage >= Enemies.FOES[data.cleared].power):
 		return false
 	# Wcześniejsze wersje v1 nie miały dziennika ani części statystyk.
 	# Sprawdzamy dane używane przed migracją, bez wymagania nowych pól.

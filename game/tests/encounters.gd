@@ -1,9 +1,10 @@
 extends SceneTree
 
-const Data=preload("res://Data.gd")
-const Meta=preload("res://Meta.gd")
-const Sim=preload("res://Sim.gd")
-const View=preload("res://FlightView.gd")
+const World = preload("res://world/World.gd")
+const Enemies = preload("res://enemies/Enemies.gd")
+
+const Sim=preload("res://flight/FlightSession.gd")
+const View=preload("res://view/FlightView.gd")
 var errors=0
 var checks=0
 var view
@@ -30,7 +31,7 @@ func verify():
 	view=View.new()
 	root.add_child(view)
 	view.size=Vector2(1280,800)
-	var actors=Data.FOES+Meta.BOSSES
+	var actors=Enemies.FOES+Enemies.BOSSES
 	var seen={}
 	for i in actors.size():
 		var foe=actors[i]
@@ -49,15 +50,15 @@ func verify():
 		# sprawdzamy powracający cel, potem izolujemy bieżącego bossa.
 		if i>0:
 			f.ramp=1
-			await show_at(Data.FOES[0],5,10,20)
+			await show_at(Enemies.FOES[0],5,10,20)
 			check(view.enemy.get("returning",false) and view.enemy.index==0,"Brak powracającego Pana Słomy")
-			check(absf(view.hud.marker_x-view._boss_x(Data.FOES[0].x))<.001,"Znacznik powracającego celu")
+			check(absf(view.hud.marker_x-view._boss_x(Enemies.FOES[0].x))<.001,"Znacznik powracającego celu")
 			f.revisit={}
 		view.hud.card_id=-1
 		f.ramp=1
 		f.t=7
-		var reach=Data.radar_distance(foe)
-		check(reach>=400 and (i==0 or second or reach>Data.radar_distance(actors[i-1])),"Zasięg "+foe.name)
+		var reach=Enemies.radar_distance(foe)
+		check(reach>=400 and (i==0 or second or reach>Enemies.radar_distance(actors[i-1])),"Zasięg "+foe.name)
 		if i==6:check(reach>=3000,"Ostatni cel musi dawać czas na nurkowanie")
 		await show_at(foe,reach+1100,2,12)
 		check(view.hud.marker_x>=0 and view.hud.card_time<0,"Brak dalekiego portretu lub przedwczesna karta "+foe.name)
@@ -72,7 +73,7 @@ func verify():
 			var pos=view.hud.pin_position(view,foe.x)
 			check(view.hud.marker_x>view.actor.x and pos.is_finite() and pos.y>=525 and pos.y<735,"Niewidoczny znacznik "+foe.name)
 			var size=view._boss_size(foe)
-			check(size>=800 and view._boss_top(foe,size)>=view.ground-Data.elevation(foe.h)-32.01,"Rozmiar lub pułap bossa "+foe.name)
+			check(size>=800 and view._boss_top(foe,size)>=view.ground-World.elevation(foe.h)-32.01,"Rozmiar lub pułap bossa "+foe.name)
 			if y==foe.h:
 				check(absf(view._boss_top(foe,size)-view.actor.y)<.2,"Czubek poza progiem trafienia "+foe.name)
 		await show_at(foe,0,6800,68)
@@ -108,7 +109,7 @@ func verify():
 	var last=Sim.new({"act":1,"gear":[0,0,0,0],"levels":[0,0,0],"record":0,"cleared":0},Sim.BASE,{},true)
 	view.f=last.f
 	view.f.ramp=1
-	await show_at(Data.FOES[0],13,6,40)
+	await show_at(Enemies.FOES[0],13,6,40)
 	check(view.hud.marker_x<0,"Portret w pojedynku na dystans")
 	view.queue_free()
 	await process_frame

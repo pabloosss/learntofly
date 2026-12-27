@@ -47,7 +47,7 @@ Kwoty w nawiasach podano w dolarach gry. Ceny pochodzą z tabel sprzętu i nie p
 
 ## Jak sprawdzono działanie
 
-W dostarczonym `secure_Learn2Fly.swf` sprawdzono tablice nazw, cen i parametrów oraz funkcje odpowiedzialne za skok, szybowanie, wirniki, zapłon i zderzenia. W Jeszcze dolecę! odpowiadają im [katalog](game/Data.gd) i [symulacja](game/Sim.gd).
+W dostarczonym `secure_Learn2Fly.swf` sprawdzono tablice nazw, cen i parametrów oraz funkcje odpowiedzialne za skok, szybowanie, wirniki, zapłon i zderzenia. W Jeszcze dolecę! odpowiadają im [katalog](game/progression/Catalog.gd) i [symulacja](game/flight/FlightSession.gd).
 
 [Test sprzętu](game/tests/equipment.gd) wykonuje osobny lot dla każdego z 64 wpisów. Zmienia jedną pozycję w zestawie startowym. Nie ma przeszkód, premii ani asysty. Osobne próby sprawdzają też wybicie, skręt, opór ponad limitem, paliwo, ponowne użycie napędu, siłę przy 100 km/h i jednorazowe efekty gadżetów. Test nie obejmuje wszystkich kombinacji wyposażenia ani ręcznego rozegrania każdego z 51 wariantów SWF.
 

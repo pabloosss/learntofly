@@ -1,8 +1,9 @@
 extends RefCounted
 
+const Catalog = preload("res://progression/Catalog.gd")
+
 ## Model ruchu w metrach, sekundach i radianach. Jeden obiekt na lot.
 ## Pole f zawiera stan udostępniany widokowi po każdym kroku.
-const DATA = preload("res://Data.gd")
 const World = preload("res://world/World.gd")
 const LEVEL_RATE = deg_to_rad(300.0)
 
@@ -67,10 +68,10 @@ var time_air = 0.0
 
 
 func _configure_physics(state: Dictionary, effects: Dictionary) -> void:
-	car = DATA.KIT[0][state.gear[0]]
-	wing = DATA.KIT[1][state.gear[1]]
-	engine = DATA.KIT[2][state.gear[2]]
-	loadout = DATA.KIT[3][state.gear[3]]
+	car = Catalog.KIT[0][state.gear[0]]
+	wing = Catalog.KIT[1][state.gear[1]]
+	engine = Catalog.KIT[2][state.gear[2]]
+	loadout = Catalog.KIT[3][state.gear[3]]
 	buffs = effects
 	auto_aim = state.get("assist", true)
 	var height = 9.0 + 5.5 * state.levels[1]
@@ -422,7 +423,7 @@ func _bounce(jump: float, retained: float) -> void:
 
 func _touch_down() -> void:
 	f.y = 0.0
-	var water = World.over_water(f.act, f.x, f.goal, not f.foes.is_empty(), f.scale_dist)
+	var water = World.over_water(f.act, f.x, f.scale_dist)
 	var incidence = rad_to_deg(atan2(-f.vy, absf(f.vx)))
 	if water:
 		# Środek rozbryzgu zostaje w punkcie zetknięcia z wodą.

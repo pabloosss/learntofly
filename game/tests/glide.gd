@@ -1,9 +1,10 @@
 extends SceneTree
 
+const World = preload("res://world/World.gd")
+
 # Osobne testy kierunku szybowania i prędkości względem ziemi.
 # Wszystkie próby startują z rampy i używają wyłącznie sterowania gracza.
-const Sim = preload("res://Sim.gd")
-const Data = preload("res://Data.gd")
+const Sim = preload("res://flight/FlightSession.gd")
 var failures=0
 var checks=0
 
@@ -15,7 +16,7 @@ func check(ok,why):
 
 func launch(wing,dt,height=10,car=0):
 	var run=Sim.new({"act":1,"gear":[car,wing,0,0],"levels":[0,height,0],"record":0,"cleared":0,"assist":false},Sim.BASE,{},true)
-	for i in ceili(Data.RAMP_TIME/dt):run.step(dt)
+	for i in ceili(World.RAMP_TIME/dt):run.step(dt)
 	check(run.f.ramp==1.0,"Próba nie wystartowała")
 	return run
 

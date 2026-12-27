@@ -1,5 +1,7 @@
 extends SceneTree
 
+const World = preload("res://world/World.gd")
+
 # Sprawdzamy obsługę rzeczywistych zdarzeń spacji, od dźwięku po zużycie
 # paliwa. Profil działa tylko w pamięci, bez zapisu na dysk.
 class Pilot extends "res://Main.gd":
@@ -39,7 +41,7 @@ func run():
 		key(true)
 		tick(2)
 		key(false)
-		tick(ceili(u.Data.RAMP_TIME*60)-42+8)
+		tick(ceili(World.RAMP_TIME*60)-42+8)
 		check(u.sim.f.ramp==1.0,"Brak startu na końcu rampy")
 		check(u.sim.f.fuel==1.0 and not u.sim.f.boost,"Zużycie po naciśnięciu na rampie")
 		key(true)

@@ -41,9 +41,9 @@ Otwórz plik w przeglądarce. Wybierz zakładkę i model, użyj strzałek w lewo
 
 ## Edycja i testy
 
-1. Znajdź identyfikator części w [Data.gd](game/Data.gd) i zmień jej geometrię w odpowiednim pliku `.mjs`. Pole `id` wybiera wygląd. Pole `art` pozostaje używane przez fizykę do rozpoznawania rodzin sprzętu.
+1. Znajdź identyfikator części w [Catalog.gd](game/progression/Catalog.gd) i zmień jej geometrię w odpowiednim pliku `.mjs`. Pole `id` wybiera wygląd. Pole `art` pozostaje używane przez fizykę do rozpoznawania rodzin sprzętu.
 2. Uruchom poniższe polecenia. Generator dopasuje kolejność modeli do katalogu i sprawdzi, czy każdy wpis ma rysunek. W repozytorium zachowaj zarówno kod, jak i zbudowane arkusze SVG z ustawieniami importu. Gotowa gra działa bez Node.js.
-3. Jeżeli zmieniasz miejsca mocowania, sprawdź [GearModel.gd](game/GearModel.gd) oraz [FlightView.gd](game/FlightView.gd). Pierwszy plik odpowiada za wycinki arkuszy i wirniki, drugi za pozycje części, linki, pracę napędu i rozkładanie parasolki.
+3. Jeżeli zmieniasz miejsca mocowania, sprawdź [GearModel.gd](game/render/GearModel.gd) oraz [FlightView.gd](game/view/FlightView.gd). Pierwszy plik odpowiada za wycinki arkuszy i wirniki, drugi za pozycje części, linki, pracę napędu i rozkładanie parasolki.
 
 ```sh
 node scripts/models/build.mjs

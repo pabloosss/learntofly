@@ -1,9 +1,11 @@
 extends SceneTree
 
+const Catalog = preload("res://progression/Catalog.gd")
+const Enemies = preload("res://enemies/Enemies.gd")
+
 # Osobne próby każdego elementu w Godocie. Każda próba zaczyna się
 # na podstawowej rampie. Brak bonusów, celu oraz automatycznego celowania.
-const Sim = preload("res://Sim.gd")
-const Data = preload("res://Data.gd")
+const Sim = preload("res://flight/FlightSession.gd")
 const DT = 1.0/60
 var flights = 0
 var checks = 0
@@ -92,7 +94,7 @@ func payload(i, item):
 	run.f.power = run.impact_power()
 	verify(run.f.power==roundi(100*item.mass)+item.flat,item,"siła przy 100 km/h")
 	if item.flat>0:
-		run._hit(Data.FOES[0])
+		run._hit(Enemies.FOES[0])
 		run.f.speed = 100.0/3.6
 		verify(run.spent and run.impact_power()==roundi(100*item.mass),item,"zużycie premii po trafieniu")
 	if item.id=="spring":
@@ -123,9 +125,9 @@ func full_flight(slot, i, item):
 func _initialize():
 	var count = 0
 	var ids = {}
-	for slot in Data.KIT.size():
-		for i in Data.KIT[slot].size():
-			var item=Data.KIT[slot][i]
+	for slot in Catalog.KIT.size():
+		for i in Catalog.KIT[slot].size():
+			var item=Catalog.KIT[slot][i]
 			count+=1
 			verify(not item.id.is_empty() and not ids.has(item.id),item,"niepowtarzalny identyfikator")
 			ids[item.id]=true

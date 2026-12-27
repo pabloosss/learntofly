@@ -1,8 +1,10 @@
 extends SceneTree
 
+const World = preload("res://world/World.gd")
+const Catalog = preload("res://progression/Catalog.gd")
+
 # Ciągłość ruchu przy starcie, po puszczeniu steru oraz po naciśnięciu S.
-const Sim = preload("res://Sim.gd")
-const Data = preload("res://Data.gd")
+const Sim = preload("res://flight/FlightSession.gd")
 const DT = 1.0/60.0
 var failures = 0
 var max_nose = 0.0
@@ -14,13 +16,13 @@ func check(ok,reason):
 		push_error(reason)
 
 func ramp():
-	var frames = roundi(Data.RAMP_TIME/DT)
-	check(frames==129 and is_equal_approx(Data.RAMP_TIME,2.15),"Czas zjazdu po rampie")
+	var frames = roundi(World.RAMP_TIME/DT)
+	check(frames==129 and is_equal_approx(World.RAMP_TIME,2.15),"Czas zjazdu po rampie")
 	for rank in range(11):
 		var run = Sim.new({"act":1,"gear":[0,0,0,0],"levels":[rank,rank,0],"record":0,"cleared":0})
 		var f = run.f
 		check(f.run_level==rank and f.start_h==9.0+5.5*rank,"Wysokość lub długość rampy")
-		check(f.ramp_duration==Data.RAMP_TIME and is_equal_approx(f.run_speed*3.6,56.0+7.0*rank),"Prędkość zależna od poziomu rampy")
+		check(f.ramp_duration==World.RAMP_TIME and is_equal_approx(f.run_speed*3.6,56.0+7.0*rank),"Prędkość zależna od poziomu rampy")
 		for i in frames:
 			var speed = f.vx
 			run.step(DT)
@@ -183,10 +185,10 @@ func _initialize():
 	for hz in [30,120]:
 		var speeds = energy(hz)
 		for i in 3:check(absf(base[i]-speeds[i])<0.25,"Ster zależny od częstotliwości fizyki")
-	for wing in Data.KIT[1].size():
+	for wing in Catalog.KIT[1].size():
 		for direction in [-1,1]:
 			steering(wing,direction)
-	for engine in Data.KIT[2].size():
+	for engine in Catalog.KIT[2].size():
 		throttle(engine)
 	check(max_nose<=5.01,"Przeskok dzioba na starcie lub przy wyrównaniu")
 	check(max_release<=4.2,"Skok kierunku lotu po puszczeniu steru")

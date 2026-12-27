@@ -3,7 +3,7 @@ extends RefCounted
 # Wszystkie warstwy korzystają z jednej współrzędnej trasy. Punkty profilu,
 # odcień zbocza i gatunek drzewa zależą od miejsca, nie od pozycji gracza.
 const World = preload("res://world/World.gd")
-const Mill = preload("res://Windmill.gd")
+const Mill = preload("res://enemies/Windmill.gd")
 const DENSITY = World.TRACK_PIXELS
 # Obiekty na jednym zboczu dzielą z nim przesunięcie kamery.
 const FARM = .19

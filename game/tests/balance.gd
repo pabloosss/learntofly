@@ -1,10 +1,12 @@
 extends SceneTree
 
+const Catalog = preload("res://progression/Catalog.gd")
+const Enemies = preload("res://enemies/Enemies.gd")
+
 ## Test przejścia Aktu I na czystym zapisie. Wykorzystuje te same ceny,
 ## fizykę, progi i nagrody co gra. Lista określa kolejność, dzień zależy od salda.
-const DATA = preload("res://Data.gd")
-const SIM = preload("res://Sim.gd")
-const PROGRESS = preload("res://Progression.gd")
+const SIM = preload("res://flight/FlightSession.gd")
+const PROGRESS = preload("res://progression/Progression.gd")
 const STEP = 1.0 / 60.0
 const UPGRADES = ["długość", "wysokość", "paliwo"]
 const PLAN = [
@@ -42,12 +44,12 @@ func _offer(state: Dictionary, id: String) -> Dictionary:
 	var upgrade = UPGRADES.find(id)
 	if upgrade >= 0:
 		var level: int = state.levels[upgrade]
-		if level < DATA.COSTS[upgrade].size():
-			return {"upgrade":upgrade, "name":"%s %d" % [id,level + 1], "price":DATA.COSTS[upgrade][level]}
+		if level < Catalog.COSTS[upgrade].size():
+			return {"upgrade":upgrade, "name":"%s %d" % [id,level + 1], "price":Catalog.COSTS[upgrade][level]}
 	else:
-		for slot in range(DATA.KIT.size()):
-			for index in range(DATA.KIT[slot].size()):
-				var item: Dictionary = DATA.KIT[slot][index]
+		for slot in range(Catalog.KIT.size()):
+			for index in range(Catalog.KIT[slot].size()):
+				var item: Dictionary = Catalog.KIT[slot][index]
 				if item.id == id:
 					return {"slot":slot, "index":index, "name":item.name, "price":item.price}
 	return {}
@@ -142,7 +144,7 @@ func _campaign(direction: int, verbose: bool) -> int:
 			var impact = ", ".join(report) if not report.is_empty() else r.message
 			print("D%02d  %s  •  %d m  •  +%d $  •  saldo %d $  %s" % [day, purchases, r.distance, r.cash, state.cash, impact])
 		if r.won:
-			if state.cleared != DATA.FOES.size() or r.distance < sim.f.goal or earned - spent != state.cash:
+			if state.cleared != Enemies.FOES.size() or r.distance < sim.f.goal or earned - spent != state.cash:
 				return _fail("Niepełna trasa lub niespójny bilans.")
 			if verbose:
 				print("  ·  ".join(passed))

@@ -1,7 +1,8 @@
 extends "res://ui/Page.gd"
 
-const Progression = preload("res://Progression.gd")
-const Data = preload("res://Data.gd")
+const Enemies = preload("res://enemies/Enemies.gd")
+
+const Progression = preload("res://progression/Progression.gd")
 const DULL = "#687278"
 
 # Lewa strona jest spisem. Na przypiętej kartce po prawej zmienia się
@@ -69,7 +70,7 @@ func _trial_info(u,p,idx,row,k):
 	var goal=t[3][k]
 	var desc=t[5]
 	if row==4:
-		var enemy=Data.FOES[int(goal)-1]
+		var enemy=Enemies.FOES[int(goal)-1]
 		desc="%s   •   %s m\nRozbij cel na wysokości do %d m. Wymagana siła wynosi %d."%[enemy.name,u.num(enemy.x),enemy.h,enemy.power]
 	elif row==5:
 		desc="Rozbij %d przeszkody w jednym locie. Możesz powtórzyć trasę w trybie Seria."%goal if goal<5 else "Rozbij 5 przeszkód w jednym locie. Możesz powtórzyć trasę w trybie Seria."
@@ -96,7 +97,7 @@ func _trials(u):
 			var done=id in u.s.trials
 			var goal=t[3][k]
 			var label=u.num(goal)+t[2]
-			if row==4:label="%s m"%u.num(Data.FOES[int(goal)-1].x)
+			if row==4:label="%s m"%u.num(Enemies.FOES[int(goal)-1].x)
 			if row in [5,6]:label="%d×"%goal
 			var b=u.btn(p,"",Rect2(212+k*tick,y,tick-6,50),func():pass,28,"buy" if done else "tab")
 			var c=TEAL if done else BLUE

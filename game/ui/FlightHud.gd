@@ -1,6 +1,7 @@
 extends RefCounted
+
+const Enemies = preload("res://enemies/Enemies.gd")
 ## Przyrządy, znacznik celu i komunikaty korzystają z gotowego kadru lotu.
-const DATA = preload("res://Data.gd")
 const World = preload("res://world/World.gd")
 
 var card_id=-1
@@ -166,7 +167,7 @@ func paint(v):
 # nurkowanie. Raz znalezionego celu nie tracimy po zwolnieniu ani minięciu.
 func _warning_distance(v, foe):
 	var f = v.f
-	var base=DATA.radar_distance(foe)
+	var base=Enemies.radar_distance(foe)
 	var extra=maxf(0.0,f.y-foe.h)
 	return maxf(base,maxf(absf(f.vx)*v.dist_scale*11.0,extra*1.65))
 

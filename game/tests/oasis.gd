@@ -21,7 +21,7 @@ class Pilot extends "res://Main.gd":
 		saves.append(s.duplicate(true))
 
 const STEP=1.0/60.0
-const ARRIVAL=preload("res://OasisArrival.gd")
+const ARRIVAL=preload("res://render/OasisArrival.gd")
 var errors=0
 
 func check(ok,why):

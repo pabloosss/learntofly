@@ -2,7 +2,7 @@
 
 **Cel pierwszej wyprawy** to rozbicie siedmiu przeszkód i dotarcie do oazy na 6 000 m. W [trzech próbach przejścia](PROBA.md) zajęło to od 26 do 32 lotów. Test uwzględnia wypłaty za wyzwania. Gracz nie wydaje PB ani punktów postaci i leci bez reliktów oraz pomocy partnera.
 
-Ceny i parametry części pochodzą z [Data.gd](game/Data.gd). [Sim.gd](game/Sim.gd) oblicza lot co 1/60 s. [Progression.gd](game/Progression.gd) prowadzi wyzwania, medale i sklep bonusowy. [Modes.gd](game/Modes.gd) rozlicza dodatkowe tryby, a [Meta.gd](game/Meta.gd) odpowiada za postać i polarną część gry.
+Ceny i parametry części pochodzą z [Catalog.gd](game/progression/Catalog.gd). [FlightSession.gd](game/flight/FlightSession.gd) oblicza lot co 1/60 s. [Progression.gd](game/progression/Progression.gd) prowadzi wyzwania, medale i sklep bonusowy. [Modes.gd](game/progression/Modes.gd) rozlicza dodatkowe tryby, a [Expeditions.gd](game/progression/Expeditions.gd) odpowiada za postać i polarną część gry.
 
 ## Gdzie celować
 

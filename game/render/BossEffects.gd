@@ -1,9 +1,9 @@
 extends RefCounted
 
 ## Oprawa zdarzenia z symulacji. Rysowanie nie rozstrzyga o trafieniu.
-const Collision = preload("res://BossImpact.gd")
+const Collision = preload("res://physics/BossCollision.gd")
 const World = preload("res://world/World.gd")
-const Mill = preload("res://Windmill.gd")
+const Mill = preload("res://enemies/Windmill.gd")
 const INK = Color("#211935")
 const GOLD = Color("#ffd22b")
 const CREAM = Color("#fffbe3")

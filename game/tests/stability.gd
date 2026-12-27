@@ -2,9 +2,9 @@ extends SceneTree
 
 # Użyj np. --fixed-fps 144. Prawdziwa pętla Godota opróżnia kolejkę
 # rysowania również pomiędzy krokiem fizyki a klatką ekranową.
-const Sim=preload("res://Sim.gd")
+const Sim=preload("res://flight/FlightSession.gd")
 
-class Pilot extends "res://FlightView.gd":
+class Pilot extends "res://view/FlightView.gd":
 	var run
 	var ticks=0
 	# Ten sam odcinek wznoszenia przy każdej częstotliwości fizyki.

@@ -1,11 +1,11 @@
 // Uruchom z dowolnego katalogu: node scripts/models/build.mjs
-// Atlas jest ułożony według Data.KIT. Nazwy plików i indeksy są wspólne
+// Atlas jest ułożony według Catalog.KIT. Nazwy plików i indeksy są wspólne
 // dla warsztatu i lotu, także gdy dwie części należą do jednej rodziny fizyki.
 import fs from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 const root=new URL('../../game/',import.meta.url)
-const source=fs.readFileSync(new URL('Data.gd',root),'utf8').split('const KIT = [')[1]
+const source=fs.readFileSync(new URL('progression/Catalog.gd',root),'utf8').split('const KIT = [')[1]
 const items=[...source.matchAll(/\{"id":\s*"([^"]+)",\s*"name":\s*"([^"]+)",\s*"art":\s*"([^"]+)"/g)]
 const families=['vehicles','wings','engines','loads']
 const start=['plank','napkin','none_boost','none_load']

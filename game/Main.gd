@@ -1,27 +1,30 @@
-extends "res://Desk.gd"
+extends "res://ui/Desk.gd"
 
-const Data = preload("res://Data.gd")
+const World = preload("res://world/World.gd")
+const Catalog = preload("res://progression/Catalog.gd")
+const Enemies = preload("res://enemies/Enemies.gd")
+
 const EnemyRoster = preload("res://enemies/EnemyRoster.gd")
-const Sim = preload("res://Sim.gd")
-const FlightView = preload("res://FlightView.gd")
+const Sim = preload("res://flight/FlightSession.gd")
+const FlightView = preload("res://view/FlightView.gd")
 const Equipment = preload("res://progression/Equipment.gd")
 const SaveSlots = preload("res://saves/SaveSlots.gd")
 var save_store = SaveSlots.new()
 var save_slot=-1
 var default_slot=-1
 const KEYS = ["distance","altitude","duration","speed"]
-var modes=preload("res://Modes.gd").new()
-var progress=preload("res://Progression.gd").new()
-var kit=Data.KIT
-var foes=Data.FOES
+var modes=preload("res://progression/Modes.gd").new()
+var progress=preload("res://progression/Progression.gd").new()
+var kit=Catalog.KIT
+var foes=Enemies.FOES
 var controls = preload("res://flight/FlightControls.gd").new()
 var menus = preload("res://ui/Menus.gd").new()
 var profile = preload("res://ui/Profile.gd").new()
 var rewards = preload("res://ui/Rewards.gd").new()
 var mode_pages = preload("res://ui/ModePages.gd").new()
-var workshop=preload("res://Workshop.gd").new()
-var meta=preload("res://Meta.gd").new()
-var team=preload("res://Team.gd").new()
+var workshop=preload("res://ui/Workshop.gd").new()
+var meta=preload("res://progression/Expeditions.gd").new()
+var team=preload("res://net/Team.gd").new()
 var result={}
 var duo=0
 var first={}
@@ -120,7 +123,7 @@ func target():
 	return EnemyRoster.campaign_target(s)
 
 func goal():
-	return Data.OASIS if s.act==1 else Data.POLAR_GOAL
+	return World.OASIS if s.act==1 else World.POLAR_GOAL
 
 func record():
 	return s.record if s.act==1 else s.polar
@@ -374,7 +377,7 @@ func _land(show_arrival=false):
 		else:
 			s.finished=true
 		s.epilogue=true
-	if r.altitude>=Data.SPACE_HEIGHT and not r.message:
+	if r.altitude>=World.SPACE_HEIGHT and not r.message:
 		r.message="W kosmosie! Najwyższy punkt lotu to %s m."%num(r.altitude)
 	if not r.message:
 		r.message="Kup dłuższą rampę. Krótko stuknij A, żeby unieść dziób. Przytrzymaj, żeby zrobić obrót." if s.day==2 and s.cash>=25 else "Ustaw niewielki kąt, puść klawisz i szybuj. Dopalacz przedłuży lot."

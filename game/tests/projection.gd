@@ -2,8 +2,8 @@ extends SceneTree
 
 ## Ekran szybszy niż fizyka. Kamera i partner muszą zobaczyć ten sam moment.
 const World = preload("res://world/World.gd")
-const View = preload("res://FlightView.gd")
-const Sim = preload("res://Sim.gd")
+const View = preload("res://view/FlightView.gd")
+const Sim = preload("res://flight/FlightSession.gd")
 const PHYSICS_HZ = 144
 const RATE = 1000.0
 const SPEED = 21.0

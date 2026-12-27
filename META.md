@@ -1,6 +1,6 @@
 # Postać i wyprawy polarne
 
-W kampanii można lecieć solo albo we dwójkę przez LAN na komputerach. Klawisz **F** wysyła partnerowi porcję paliwa. Każdy pilot zachowuje własny postęp. Ekwipunek jest lokalny, a wymiana przez Steam pozostaje w planie. Reguły rozwoju znajdują się w `game/Meta.gd`.
+W kampanii można lecieć solo albo we dwójkę przez LAN na komputerach. Klawisz **F** wysyła partnerowi porcję paliwa. Każdy pilot zachowuje własny postęp. Ekwipunek jest lokalny, a wymiana przez Steam pozostaje w planie. Reguły rozwoju znajdują się w `game/progression/Expeditions.gd`.
 
 ## Od pierwszego lotu
 

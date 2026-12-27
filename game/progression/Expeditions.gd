@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Enemies = preload("res://enemies/Enemies.gd")
+
 ## Postać, lokalny ekwipunek i wyprawy. Main zapisuje wynik całego lotu
 ## po wywołaniu settle. Otwieranie skrzynek i zmiany w warsztacie zapisujemy tu.
 
@@ -21,13 +23,6 @@ const SKINS = [
 	{"name":"Wrzosowy", "shade":"#c3a0ff"},
 	{"name":"Błękitny", "shade":"#86d8ff"},
 	{"name":"Malinowy", "shade":"#ff8baf"}
-]
-# Wspólny numer 7 określa rozmiar i podstawę na lodzie. Każdy mors ma własny rysunek.
-const DATA = preload("res://Data.gd")
-const BOSSES = [
-	{"name":"Pan Wąs", "art_id":7, "x":DATA.OASIS + 1250, "h": 620, "power":220, "index":7, "biome":"Kry lodowe", "cash":600, "xp":60, "bp":0},
-	{"name":"Baron Kieł", "art_id":8, "x":DATA.OASIS + 2650, "h": 600, "power":320, "index":7, "biome":"Fiordy", "cash":1150, "xp":115, "bp":0},
-	{"name":"Król Lodowca", "art_id":9, "x":DATA.OASIS + 4100, "h": 560, "power":450, "index":7, "biome":"Lodowiec", "cash":2000, "xp":200, "bp":0}
 ]
 const DAYS = [
 	{"name":"Poczta lotnicza", "text":"Ukończ trzy loty.", "goal":3, "unit":"", "cash":1800},
@@ -65,7 +60,7 @@ func setup(u) -> void:
 		s.skin = 0
 	if s.contract < -1 or s.contract >= JOBS.size():
 		s.contract = -1
-	if s.boss_id < -1 or s.boss_id >= BOSSES.size():
+	if s.boss_id < -1 or s.boss_id >= Enemies.BOSSES.size():
 		s.boss_id = -1
 	refresh_day(s)
 
@@ -121,9 +116,9 @@ func effects(u) -> Dictionary:
 
 func boss(u) -> Dictionary:
 	var i: int = u.s.boss_id
-	if u.s.act != 2 or u.duo != 0 or i < 0 or i >= BOSSES.size():
+	if u.s.act != 2 or u.duo != 0 or i < 0 or i >= Enemies.BOSSES.size():
 		return {}
-	return BOSSES[i].duplicate()
+	return Enemies.BOSSES[i].duplicate()
 
 func _progress(u, r: Dictionary, id: int, old: int) -> int:
 	match id:

@@ -69,7 +69,7 @@ func clear_trail():
 	was_in_space=false
 	entered=-10.0
 
-# Pierwsze pułapy są w metrach, wyższe w ułamkach progu z Data.
+# Pierwsze pułapy są w metrach, wyższe w ułamkach progu z World.
 # Ta sama funkcja prowadzi nas z powrotem przez wszystkie piętra nieba.
 func zone_at(h:float,land:String)->String:
 	if h>=SPACE:return "Kosmos"
