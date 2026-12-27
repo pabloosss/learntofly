@@ -175,6 +175,7 @@ func gear_pic(p,item,r):
 	a.size=r.size
 	a.pivot_offset=r.size/2
 	a.animate=s.get("motion",true) and r.size.x>230
+	if s.get("act",1)==2 and s.has("lab") and page!="build":a.polar_state=s
 	a.choose(item.id)
 	p.add_child(a)
 	return a

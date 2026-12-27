@@ -78,6 +78,9 @@ func _player(u) -> void:
 	var p = _page(u, "Karta pilota")
 	var left = u.meta.unspent_points(u)
 	var sums = u.meta.effects(u)
+	if u.s.act==2:
+		sums.merge({"drag":1.0,"thrust":1.0})
+		u.research.effects(u.s,sums)
 	_row(u, p, "Wolne punkty", Rect2(47, 105, 212, 56), 37, "hand")
 	_row(u, p, str(left), Rect2(246, 105, 100, 54), 46, "marker", TEAL)
 	_row(u, p, "Każdy awans daje jeden punkt.", Rect2(355, 107, 390, 52), 27, "body", GREY, "right")
@@ -95,7 +98,7 @@ func _player(u) -> void:
 		if left >= 5:
 			u.btn(p, "+5", Rect2(688, y + 7, 62, 52), u.meta.allocate.bind(u, i, 5), 32, "buy")
 	_divider(p, 567, 44, 751)
-	u.txt(p, "Suma obejmuje punkty, relikty i ulepszenia założonego sprzętu.", Rect2(46, 579, 428, 89), 25, "body", BLUE)
+	u.txt(p, "Suma obejmuje punkty, relikty, bazę i założone ulepszenia.", Rect2(46, 579, 428, 89), 25, "body", BLUE)
 	u.btn(p, "Rozdaj od nowa", Rect2(488, 598, 263, 65), u.meta.refund.bind(u), 33, "box")
 	var card = u.paper(Rect2(875, 42, 359, 373), 3.1, "photo", "pin")
 	u.pic(card, "bird1", Rect2(41, 26, 277, 176)).modulate = Color(sums.shade)
@@ -221,7 +224,7 @@ func _expedition(u, page: String) -> void:
 			_boss_rows(u, p)
 		_:
 			_row(u, p, "Cel wyprawy", Rect2(47, 192, 230, 64), 38, "hand")
-			var destination = "Biegun  •  %s m" % u.num(u.goal())
+			var destination = "Wolny lot po rekord" if s.finished else "Biegun  •  %s m" % u.num(u.goal())
 			if s.boss_id >= 0:
 				destination = "%s  •  %s m" % [foe, u.num(Enemies.BOSSES[s.boss_id].x)]
 			_row(u, p, destination, Rect2(277, 190, 465, 65), 36, "body", BLUE, "right")
@@ -248,12 +251,12 @@ func _expedition(u, page: String) -> void:
 	u.btn(card, "Lecimy!", Rect2(35, 306, 281, 81), u.start, 55, "go")
 	var note = u.paper(Rect2(873, 487, 366, 260), -2.5, "yellow", "tape")
 	if s.boss_id < 0:
-		_row(u, note, "Skala mapy  " + u.meta.scale_label(s), Rect2(25, 29, 314, 54), 37, "hand", BLUE)
-		var message = "Skala działa za oazą (%s m). Każdy lot bez bossa na co najmniej 3 000 m zwiększa ją o 0,1." % u.num(World.OASIS)
-		u.txt(note, message, Rect2(26, 87, 313, 151), 24, "body", INK)
+		_row(u,note,"Baza wypraw",Rect2(25,22,314,50),38,"hand",BLUE)
+		u.txt(note,"Za dystans, moduły i polowania dostajesz gwiazdki. Premie działają w obu aktach.",Rect2(26,72,312,108),24,"body",INK)
+		u.btn(note,"Baza  •  Gwiazdki  %d"%u.Acts.stars(s),Rect2(30,184,302,59),u.go.bind("base"),32,"buy")
 	else:
 		_row(u, note, "Serca   %s" % u.num(s.hearts), Rect2(24, 21, 315, 57), 38, "hand", RED)
-		u.txt(note, "Miń oazę i leć do morsa. Z bossem skala wynosi ×1 i nie rośnie.", Rect2(25, 73, 316, 112), 23, "body", INK)
+		u.txt(note, "Leć z oazy prosto na morsa. Po trafieniu polowanie się kończy.", Rect2(25, 73, 316, 112), 23, "body", INK)
 		u.btn(note, "Zdejmij bossa", Rect2(35, 187, 293, 56), u.meta.toggle_selection.bind(u, "boss_id", s.boss_id, page), 30, "box")
 
 func _daily_rows(u, p) -> void:

@@ -1,5 +1,10 @@
 extends Control
 
+const Island = preload("res://render/IslandParts.gd")
+const Gear = preload("res://progression/PolarGear.gd")
+const TROPICAL = ["plank","napkin","cola","cornbag"]
+var polar_state = {}
+var mounts = {}
 const Vehicles = preload("res://render/VehicleMotion.gd")
 const Catalog = preload("res://progression/Catalog.gd")
 ## Część w katalogu i na planie lotu. W powietrzu FlightView korzysta
@@ -64,20 +69,34 @@ static func _rotor(c,id,r,phase,flight):
 	c.draw_circle(hub,scale_x*10.0,tip,true,-1,true)
 	c.draw_circle(hub-Vector2(2,3)*scale_x,scale_x*3.5,Color.WHITE,true,-1,true)
 
-static func paint(c,id:String,r:Rect2,phase=0.0,flight=false):
+static func vehicle(c,id:String,r:Rect2,t:float,travel:float,speed:float,spring:float,frame:Transform2D,kick:float,parts:Dictionary):
+	if not parts.is_empty() and id=="plank":
+		c.draw_set_transform_matrix(frame)
+		Island.paint(c,id,r,t)
+	else:
+		Vehicles.paint(c,id,r,t,travel,speed,spring,frame,kick)
+	r.position.y+=spring*r.size.y/CELL.y
+	Island.hardware(c,0,r,parts.get(id,0),t)
+
+static func paint(c,id:String,r:Rect2,phase=0.0,flight=false,parts={},time=-1.0):
 	prepare()
 	if not cells.has(id):return
 	var cell=cells[id]
 	if cell.x == 0:
-		Vehicles.paint(c,id,r)
+		vehicle(c,id,r,time,time*180.0,.38,0,Transform2D.IDENTITY,0,parts)
 		return
-	c.draw_texture_rect_region(ATLASES[cell.x],r,region(cell.y))
+	if not parts.is_empty() and id in TROPICAL:
+		Island.paint(c,id,r,time)
+	else:
+		c.draw_texture_rect_region(ATLASES[cell.x],r,region(cell.y))
 	if ENDS.has(id):_rotor(c,id,r,phase,flight)
+	Island.hardware(c,cell.x,r,parts.get("parasol" if id=="parasol_folded" else id,0),time)
 
 func choose(id:String):
 	model_id=id
 	spin=0
-	set_process(animate and (ENDS.has(id) or FOOT_Y.has(id)))
+	if not polar_state.is_empty():mounts[id]=Gear.mask(polar_state,id)
+	set_process(animate and (ENDS.has(id) or FOOT_Y.has(id) or not mounts.is_empty()))
 	queue_redraw()
 
 func _process(dt):
@@ -87,7 +106,4 @@ func _process(dt):
 func _draw():
 	var dim=CELL*minf(size.x/CELL.x,size.y/CELL.y)
 	var frame=Rect2((size-dim)*.5,dim)
-	if animate and FOOT_Y.has(model_id):
-		Vehicles.paint(self,model_id,frame,spin,spin*180.0,.38)
-	else:
-		paint(self,model_id,frame,spin*4.4)
+	paint(self,model_id,frame,spin*4.4,false,mounts,spin if animate else -1.0)

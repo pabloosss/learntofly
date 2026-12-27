@@ -153,6 +153,17 @@ func _mill(x:float,y:float,s:float):
 
 func _update_zone():
 	var m=World.track_m(f.x,dist_scale)
+	if f.act==2:
+		# Oazę i lód oddziela jeden ocean, również w locie powrotnym.
+		polar=smoothstep(World.SOUTH_SEA+250,World.ICE_SHORE+270,m)
+		sea=smoothstep(World.SOUTH_SEA-350,World.SOUTH_SEA+90,m)-smoothstep(World.ICE_SHORE-150,World.ICE_SHORE+220,m)
+		oasis=1.0-smoothstep(220,World.SOUTH_SEA-110,m)
+		desert=1.0-smoothstep(280,World.SOUTH_SEA+90,m)
+		zone="Oaza" if m<World.SOUTH_SEA-260 else "Plaża"
+		for i in World.SOUTH_STOPS.size():
+			if m<World.SOUTH_STOPS[i]:break
+			zone="Ocean Południowy" if i==0 else World.SOUTH_NAMES[i]
+		return
 	var p=m/float(World.OASIS)
 	polar=0.0
 	oasis=smoothstep(.971,.998,p)
@@ -166,15 +177,6 @@ func _update_zone():
 	if m>=World.SEA_END:zone="Klify"
 	if p>.774:zone="Pustynia"
 	if p>.978:zone="Oaza"
-	if f.act==2 and m>World.OASIS:
-		polar=smoothstep(World.SOUTH_SEA+60,World.ICE_SHORE,m)
-		sea=smoothstep(World.OASIS+70,World.SOUTH_SEA+100,m)-smoothstep(World.ICE_SHORE-150,World.ICE_SHORE+220,m)
-		oasis=1.0-smoothstep(World.OASIS+110,World.SOUTH_SEA+20,m)
-		desert=1.0-smoothstep(World.OASIS+100,World.SOUTH_SEA+90,m)
-		if m>=World.SOUTH_SEA-120:zone="Plaża"
-		if m>World.SOUTH_SEA:zone="Ocean Południowy"
-		if m>=World.ICE_SHORE-380:zone="Kra lodowa"
-		if m>=World.ICE_SHORE:zone="Antarktyda"
 
 func record_step(state: Dictionary) -> void:
 	frames.record(state)
@@ -266,11 +268,8 @@ func screen_x(map_distance: float) -> float:
 	return World.screen_x(target_m, World.track_m(f.x, dist_scale), origin, World.TRACK_PIXELS)
 
 func _course():
-	# Odstęp chorągiewek zmienia się w miejscu oazy. Oba rodzaje
-	# oznaczeń mogą być w tym samym kadrze podczas przekraczania granicy.
 	var left=World.track_m(f.x,dist_scale)-(origin+284)/World.TRACK_PIXELS
-	var far_tick=100.0 if dist_scale<=1 else pow(10.0,ceil(log(dist_scale*75)/log(10)))
-	var tick=100.0 if left<=World.OASIS else far_tick
+	var tick=100.0
 	var mark=maxf(tick,ceil(World.map_m(left,dist_scale)/tick)*tick)
 	var record_x=screen_x(f.record)
 	var enemy_x=screen_x(enemy.x) if not enemy.is_empty() else INF
@@ -278,9 +277,14 @@ func _course():
 		if mark>=f.goal:break
 		var px=screen_x(mark)
 		if px>1407:break
-		if absf(px-record_x)>=160 and absf(px-enemy_x)>=161 and mark!=World.OASIS:
-			_flag(px,_m(mark),Color("#477887"))
-		if mark>=World.OASIS:tick=far_tick
+		if absf(px-record_x)>=160 and absf(px-enemy_x)>=161:
+			var stop=World.SOUTH_STOPS.find(int(mark)) if f.act==2 else -1
+			if stop>=0 and not f.get("duel",false):
+				_expedition_sign(px,World.SOUTH_NAMES[stop])
+			elif f.act==1 and mark==World.OASIS and f.get("free_flight",false):
+				_flag(px,"Oaza",Color("#0c9489"))
+			else:
+				_flag(px,_m(mark),Color("#477887"))
 		mark=(floor(mark/tick)+1)*tick
 	if f.record>4 and absf(record_x-enemy_x)>275:
 		_flag(record_x,"Rekord "+_m(f.record),RED)
@@ -291,10 +295,9 @@ func _course():
 			for x in range(10):
 				_box(goal_x+x*19,ground-425+y*19,19,19,DARK if (y+x)%2==0 else WHITE)
 		_flag(goal_x,"META",Color("#327765"))
-	if f.act==2 and not f.get("duel",false):_oasis_sign(screen_x(World.OASIS))
 	impact.scene(self)
 
-func _oasis_sign(x:float):
+func _expedition_sign(x:float,landmark:String):
 	if x< -275 or x>1520 or ground>1040:return
 	_move_canvas(x,ground,-.04)
 	_box(-9,-274,18,276,Color("#bf6731"),panel.INK,4)
@@ -302,7 +305,7 @@ func _oasis_sign(x:float):
 	_dot(0,-274,11,panel.HONEY,panel.INK,4)
 	_poly([-98,-251,68,-251,97,-223,68,-193,-98,-193],Color("#0c9489"),panel.INK,5)
 	_line(-92,-245,69,-245,Color("#46dcb2"),5)
-	_text("OAZA", -9,-207,44,panel.IVORY,marker,1)
+	_text(landmark.to_upper(), -9,-210,32,panel.IVORY,marker,1)
 	_poly([-135,-187,99,-187,132,-159,99,-128,-135,-128],panel.HONEY,panel.INK,5)
 	_line(-129,-181,99,-181,panel.IVORY,4)
 	_text("ANTARKTYDA",-10,-145,33,panel.INK,marker,1)
@@ -357,7 +360,7 @@ func _vehicle(id: String, center: Vector2, angle: float, released = -1.0) -> flo
 	var frame=Transform2D(angle,Vector2(zoom,zoom),0.0,center)
 	var r=Rect2(Vector2(-220,-228)*Camera.CAR_SCALE, Model.CELL*Camera.CAR_SCALE)
 	if not motion:
-		Model.Vehicles.paint(self,id,r,-1,0,0,0,frame)
+		Model.vehicle(self,id,r,-1,0,0,0,frame,0,f.get("mounts",{}))
 		return 0.0
 	if f.get("kicked",false) and kicked_at<0:kicked_at=clock
 	var kick=0.0 if kicked_at<0 else 1.0-smoothstep(.035,.31,clock-kicked_at)
@@ -371,7 +374,7 @@ func _vehicle(id: String, center: Vector2, angle: float, released = -1.0) -> flo
 		spring=-6.0*sin(24*released)*exp(-9*released)
 		speed=1.0-smoothstep(0,.26,released)
 	if id in Model.Vehicles.RUNNERS:spring=0.0
-	Model.Vehicles.paint(self,id,r,clock,travel,speed,spring,frame,kick)
+	Model.vehicle(self,id,r,clock,travel,speed,spring,frame,kick,f.get("mounts",{}))
 	return spring
 
 func _wing(id):
@@ -381,7 +384,7 @@ func _wing(id):
 		var b=Vector2(-25 if x==164 else 5,-2)
 		draw_line(a,b,DARK,3.8,true)
 		draw_line(a,b,Color("#d4ae73"),1.25,true)
-	Model.paint(self,id,Rect2(origin_w,Model.CELL*WING_SCALE),rotor_phase*8,true)
+	Model.paint(self,id,Rect2(origin_w,Model.CELL*WING_SCALE),rotor_phase*8,true,f.get("mounts",{}),clock if motion else -1.0)
 	if id=="kite":
 		# Wstążka za lewym rogiem. Jej końcówka reaguje na prędkość.
 		var a=origin_w+Vector2(22,196)*WING_SCALE
@@ -442,7 +445,7 @@ func _motor(id):
 	_line(-53,-8,-6,4,DARK,7)
 	_line(-53,-8,-6,4,Color("#b4b8ac"),3)
 	_exhaust(id,nozzle.x,nozzle.y)
-	Model.paint(self,id,Rect2(corner,Model.CELL*ENGINE_SCALE))
+	Model.paint(self,id,Rect2(corner,Model.CELL*ENGINE_SCALE),0,true,f.get("mounts",{}),clock if motion else -1.0)
 
 func _payload(id):
 	if id=="none_load" or f.gear[3]=="none":return
@@ -455,10 +458,10 @@ func _payload(id):
 		draw_line(handle,top,DARK,3.5,true)
 		if open<.5:
 			var dim=Model.CELL*.34
-			Model.paint(self,"parasol_folded",Rect2(top-Vector2(dim.x*.86,dim.y*.5),dim))
+			Model.paint(self,"parasol_folded",Rect2(top-Vector2(dim.x*.86,dim.y*.5),dim),0,true,f.get("mounts",{}),clock if motion else -1.0)
 		else:
 			var k=lerpf(.27,.44,open)
-			Model.paint(self,id,Rect2(top-Vector2(230,214)*k,Model.CELL*k))
+			Model.paint(self,id,Rect2(top-Vector2(230,214)*k,Model.CELL*k),0,true,f.get("mounts",{}),clock if motion else -1.0)
 		return
 	var k=.232 if id in ["cornbag","potato","spring","meteor"] else .215
 	var h=lerpf(22.0,41.0,smoothstep(.05,1.9,f.y))
@@ -469,7 +472,7 @@ func _payload(id):
 	var dim=Model.CELL*k
 	if id=="spring":
 		dim.y*=lerpf(.49,1.,smoothstep(.0,.85,f.y))
-	Model.paint(self,id,Rect2(center-dim*.5,dim))
+	Model.paint(self,id,Rect2(center-dim*.5,dim),0,true,f.get("mounts",{}),clock if motion else -1.0)
 
 func _bird(n,x,y,w,cx,cy,mod=Color.WHITE):
 	var im=birds[n]

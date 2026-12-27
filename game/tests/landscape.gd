@@ -14,7 +14,7 @@ func _coast(view,act,scale_dist,border):
 	var map=view.landscape
 	view.dist_scale=scale_dist
 	view.origin=468.0
-	view.f={"act":act,"x":0.0,"goal":6000 if act==1 else 5000000,"foes":[]}
+	view.f={"act":act,"x":0.0,"goal":6000 if act==1 else World.POLAR_GOAL,"foes":[]}
 	var outward=[]
 	for direction in [1,-1]:
 		var last=INF if direction==1 else -INF
@@ -46,12 +46,12 @@ func _crossing(view):
 	view.f={"act":2,"x":0.0,"y":9.0,"angle":0.0,"foes":[{}],"goal":World.POLAR_GOAL}
 	for rate in [1.0,1.7,100.0,1201.0]:
 		view.dist_scale=rate
-		for sample in [[12,"Łąki"],[1050,"Lasy"],[2150,"Morze"],[4200,"Klify"],[5400,"Pustynia"],
-				[6000,"Oaza"],[6240,"Plaża"],[6350,"Ocean Południowy"],[6800,"Kra lodowa"],[7250,"Antarktyda"]]:
+		for sample in [[12,"Oaza"],[770,"Plaża"],[2150,"Ocean Południowy"],[4200,"Kry lodowe"],
+				[9000,"Fiordy"],[15700,"Lodowiec"],[24000,"Biegun"]]:
 			view.f.x=World.map_m(sample[0],rate)
 			view._update_zone()
 			check(view.zone==sample[1],"Zła kraina w Akcie II przy %d m"%sample[0])
-		for mark in [(World.SEA_END+World.SOUTH_SEA)*.5,World.OASIS,World.SOUTH_SEA,World.ICE_SHORE]:
+		for mark in World.SOUTH_STOPS:
 			view.sky.clear_trail()
 			for i in range(-4,5):
 				var m=mark+i*.5
@@ -67,16 +67,13 @@ func _crossing(view):
 					var a=map._tone(m-.05,layer)
 					var b=map._tone(m+.05,layer)
 					check(maxf(absf(a.r-b.r),maxf(absf(a.g-b.g),absf(a.b-b.b)))<.002,"Skok koloru przy %d m"%mark)
-		# Te same wzgórza i światło w obu aktach aż po oazę.
-		for m in [10,1050,2150,3800,4200,5100,5820,6000]:
-			view.f.x=m
-			view.f.act=1
-			map.locate(view)
-			var tone=map._tone(m,4)
-			var crest=map._profile(m,.053,48,310,134,4)
-			view.f.act=2
-			map.locate(view)
-			check(tone==map._tone(m,4) and is_equal_approx(crest,map._profile(m,.053,48,310,134,4)),"Akt II zmienił krajobraz przy %d m"%m)
+		view.f.x=10.0
+		view.f.act=1
+		map.locate(view)
+		var farm=map._tone(10,4)
+		view.f.act=2
+		map.locate(view)
+		check(farm!=map._tone(10,4),"Brak oazy na starcie drugiego aktu")
 
 # Zbieramy położenia zamiast rysować w teście uruchamianym bez okna.
 class Spy:
@@ -88,8 +85,8 @@ class Spy:
 	var canvas=Transform2D.IDENTITY
 	func _flag(x:float,s:String,_col:Color):
 		flags[s]=x
-	func _oasis_sign(x:float):
-		flags[_m(World.OASIS)]=x
+	func _expedition_sign(x:float,landmark:String):
+		flags[landmark]=x
 	func _mill(x:float,y:float,s:float):
 		mills.append(x)
 		super._mill(x,y,s)
@@ -152,32 +149,28 @@ func _visibility():
 				expected=view.sprites.duplicate()
 				check(not expected.is_empty(),"Brak krajobrazu w %d m"%m)
 			else:check(view.sprites==expected,"Zmiana kształtu lub położenia obiektu w %d m"%m)
-	# Wybór morsa nie może wymazać gospodarstw, klifów ani oazy.
+	# Oaza, wybrzeże i stacje pozostają na miejscu podczas polowań.
 	view.f.act=2
 	view.f.goal=World.POLAR_GOAL
 	view.rise=44
 	view.origin=500.0
-	for rate in [1.0,1000.0]:
-		view.dist_scale=rate
-		view.f.foes=[{}] if rate==1 else []
-		for part in [[12,"barn",map._fields],[2077,"lighthouse",map._harbour],
-				[4190,"arch",map._headlands],[5010,"pyramid",map._headlands],
-				[6035,"palace",map._dunes],[6240,"spring",map._groves],
-				[6760,"ice",map._headlands],[7221,"station",map._outposts]]:
-			view.f.x=World.map_m(part[0],rate)
+	view.dist_scale=1.0
+	for hunt in [true,false]:
+		view.f.foes=[{}] if hunt else []
+		for part in [[35,"palace",map._resort],[792,"lighthouse",map._resort],
+				[4160,"ice",map._headlands],[7470,"station",map._outposts]]:
+			view.f.x=part[0]
 			map.locate(view)
 			view.sprites.clear()
 			part[2].call(view)
 			check(view.sprites.any(func(sprite):return sprite[0]==part[1] and absf(sprite[1].get_center().x-view.origin)<160),"Brak %s przy %d m w Akcie II"%[part[1],part[0]])
-	# Flaga oazy nie może zniknąć, kiedy licznik na ekranie już przyspieszył.
-	view.dist_scale=1000.0
-	view.f.merge({"record":0,"impact":0,"crash":0,"next":0,"scale_dist":view.dist_scale},true)
-	for m in [5999.0,6000.0,6001.0,6094.0]:
-		view.f.x=World.map_m(m,view.dist_scale)
+	view.f.merge({"record":0,"impact":0,"crash":0,"next":0,"scale_dist":1.0},true)
+	for i in World.SOUTH_STOPS.size()-1:
+		var mark=World.SOUTH_STOPS[i]
+		var text=World.SOUTH_NAMES[i]
+		view.f.x=mark-1
 		view.flags.clear()
 		view._course()
-		var mark=6000.0 if m<6090 else 100000.0
-		var text=view._m(mark)
 		check(view.flags.has(text) and absf(view.flags[text]-view.screen_x(mark))<.001,"Brak flagi przy %s"%text)
 	view.free()
 
@@ -209,12 +202,12 @@ func _climb():
 		[643,"cottage",240,map._valley],[1055,"summit",450,map._peaks],
 		[1972,"cottage",120,map._fields],[2077,"lighthouse",410,map._harbour],
 		[4190,"arch",410,map._headlands],[5010,"pyramid",240,map._headlands],
-		[6035,"palace",180,map._dunes],[7221,"station",150,map._outposts]
+		[6035,"palace",180,map._dunes],[7470,"station",150,map._outposts]
 	]:
 		var south=sample[1]=="station"
 		view.dist_scale=1000.0 if south else 1.0
 		view.f.act=2 if south else 1
-		view.f.goal=5000000 if south else World.OASIS
+		view.f.goal=World.POLAR_GOAL if south else World.OASIS
 		view.f.x=World.map_m(sample[0],view.dist_scale)
 		var last=Rect2()
 		var last_lift=0.0

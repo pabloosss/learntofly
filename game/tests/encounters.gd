@@ -48,7 +48,8 @@ func verify():
 		view.f=f
 		# Teleportacja w show_at nie wykonuje kroków Sim. Najpierw
 		# sprawdzamy powracający cel, potem izolujemy bieżącego bossa.
-		if i>0:
+		if second:check(f.revisit.is_empty(),"Cel z farmy w Akcie II")
+		elif i>0:
 			f.ramp=1
 			await show_at(Enemies.FOES[0],5,10,20)
 			check(view.enemy.get("returning",false) and view.enemy.index==0,"Brak powracającego Pana Słomy")

@@ -102,7 +102,7 @@ func setup(s):
 		"oasis":int(s.act==2),"south":int(s.finished),"cash":s.cash,"boss":int(10 in s.badges)})
 
 func day(s):
-	return s.day - int(s.perks[0]) if s.get("perks",[]).size()>0 else s.day
+	return maxi(1,s.day - int(s.perks[0])) if s.get("perks",[]).size()>0 else s.day
 
 func omega(s):
 	return s.get("perks",[]).size()>9 and s.perks[9]>0

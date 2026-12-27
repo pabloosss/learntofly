@@ -8,12 +8,17 @@ const RAMP_TIME = 2.15
 const OASIS = 6000
 const SEA_START = 2120.0
 const SEA_END = 3890.0
-const SOUTH_SEA = 6300.0
-const ICE_SHORE = 7100.0
-const POLAR_GOAL = 5000000
+# W Akcie II zerowym kilometrem jest warsztat w oazie.
+const SOUTH_SEA = 900
+const ICE_SHORE = 4200
+const FJORDS = 9000
+const GLACIER = 15000
+const POLAR_GOAL = 24000
+const SOUTH_STOPS = [SOUTH_SEA, ICE_SHORE, FJORDS, GLACIER, POLAR_GOAL]
+const SOUTH_NAMES = ["Ocean", "Kry lodowe", "Fiordy", "Lodowiec", "Biegun"]
 
 
-# Mnożnik działa tylko na licznik za oazą. Prędkość fizyczna się nie zmienia.
+# Stary format trasy obsługiwał mnożnik za oazą. Oba akty używają teraz skali 1.
 static func track_m(x: float, rate: float) -> float:
 	return x if rate <= 1.0 or x <= OASIS else OASIS + (x - OASIS) / rate
 
@@ -24,7 +29,9 @@ static func map_m(m: float, rate: float) -> float:
 
 static func over_water(act: int, x: float, rate: float) -> bool:
 	var m = track_m(x, rate)
-	return (m > SEA_START and m < SEA_END) or (act == 2 and m > SOUTH_SEA and m < ICE_SHORE)
+	if act == 2:
+		return m > SOUTH_SEA and m < ICE_SHORE
+	return m > SEA_START and m < SEA_END
 
 
 # Obie pozycje podajemy w fizycznych metrach trasy, także w Akcie II.

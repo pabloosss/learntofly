@@ -5,6 +5,7 @@ extends Control
 const ATLAS = preload("res://ui/barn/Workshop.svg")
 const Draft = preload("res://ui/Drafting.gd")
 const Equipment = preload("res://progression/Equipment.gd")
+const PolarDecor = preload("res://ui/barn/PolarDecor.gd")
 const SPOTS = {
 	"map": Rect2(394,86,254,172),
 	"cup": Rect2(690,88,210,130),
@@ -42,6 +43,8 @@ func setup(u):
 		_mast.draw_line(Vector2.ZERO,Vector2(0,70),Color("#ffbc21"),3.8,true)
 	)
 	_ramp = _cut(opening,Rect2(552,185,356,356))
+	if _polar:
+		PolarDecor.paint_ramp(_ramp)
 	_ramp.offset = -_ramp.region_rect.size
 	_ramp.position = Vector2(1582,572) - opening.position
 	_set_ramp(_levels(u))
@@ -50,6 +53,8 @@ func setup(u):
 	sock.draw.connect(_draw_sock.bind(sock))
 	_mast.add_child(sock)
 	_arrange_props()
+	if _polar:
+		PolarDecor.pin(_props.map, u.s.polar)
 	if u.s.motion:
 		var flutter := sock.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		for a in [0.07,-0.10,0.12,-0.05,0.03,-0.07]:
@@ -87,15 +92,19 @@ func _draw():
 	_wall()
 	_outside()
 	_table()
+	if _polar:
+		PolarDecor.supplies(self)
 
 func _wall():
-	Draft.quad(self,Rect2(0,0,1600,900),Color("#69343b"),Color("#864641"))
+	var upper = Color("#183d53") if _polar else Color("#69343b")
+	var lower = Color("#397779") if _polar else Color("#864641")
+	Draft.quad(self,Rect2(0,0,1600,900),upper,lower)
 	for i in 18:
 		var x := 1.0 + i*73.5
 		if i%3==0:
 			draw_rect(Rect2(x,0,73.5,900),Color("#320f261c"))
-		draw_line(Vector2(x,0),Vector2(x,900),Color("#461e2b"),3.4)
-		draw_line(Vector2(x+4,0),Vector2(x+4,900),Color("#ac64503b"),2)
+		draw_line(Vector2(x,0),Vector2(x,900),Color("#173346") if _polar else Color("#461e2b"),3.4)
+		draw_line(Vector2(x+4,0),Vector2(x+4,900),Color("#83e9db3b") if _polar else Color("#ac64503b"),2)
 		var y := (i*251)%540
 		_poly([x+22,y,x+17,y+140,x+23,y+200,x+21,y+149], "#4314293a")
 	# Poprzeczki, rygle i łaty dachu.
@@ -118,7 +127,10 @@ func _wall():
 	_poly([330,122,439,-3,452,-3,345,119],"#ef853d")
 
 func _outside():
-	_stamp(Rect2(1230,133,355,571),Rect2(986,3,337,549))
+	if _polar:
+		PolarDecor.beach(self)
+	else:
+		_stamp(Rect2(1230,133,355,571),Rect2(986,3,337,549))
 	# Kratownica zostaje za słupami wrót również przy najdłuższej rampie.
 	_poly([1205,98,1593,98,1593,136,1205,150],"#cf6735",6)
 	_poly([1234,237,1318,141,1350,141,1234,274],"#df7736",5)

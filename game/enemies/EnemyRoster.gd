@@ -34,10 +34,8 @@ func setup(f: Dictionary, state, active: Dictionary, duel: bool, series: bool) -
 				_return_count = f.next
 				if f.next < f.foes.size():
 					f.foes[f.next] = campaign_target(state)
-		else:
-			_return_count = Enemies.FOES.size()
-			if not active.is_empty():
-				f.foes.append(active)
+		elif not active.is_empty():
+			f.foes.append(active)
 	advance_returning(f, 0)
 
 

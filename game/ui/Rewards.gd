@@ -361,7 +361,7 @@ func _shop_info(u,p,i,marks):
 			_angle(u,p,sketch)
 		elif i==10:
 			var choices=["Jesień","Oaza","Biegun"]
-			var count=1+int(u.s.act==2)+int(u.s.finished)
+			var count=1+int(u.s.get("oasis_done",u.s.act==2))+int(u.s.finished or u.s.get("old_finished",false))
 			_line(u,p,"Odkryte sceny   %d / 3"%count,Rect2(27,324,355,56),32,"hand",BLUE,"center")
 			for k in range(count):
 				u.btn(p,choices[k],Rect2(25+k*(364.0/count),390,357.0/count,69),u.go.bind("archive",k),30,"go")

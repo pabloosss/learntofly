@@ -15,9 +15,9 @@ const FOES = [
 
 # Wspólny numer 7 określa rozmiar i podstawę na lodzie. Każdy mors ma własny rysunek.
 const BOSSES = [
-	{"name":"Pan Wąs", "art_id":7, "x":World.OASIS + 1250, "h": 620, "power":220, "index":7, "biome":"Kry lodowe", "cash":600, "xp":60, "bp":0},
-	{"name":"Baron Kieł", "art_id":8, "x":World.OASIS + 2650, "h": 600, "power":320, "index":7, "biome":"Fiordy", "cash":1150, "xp":115, "bp":0},
-	{"name":"Król Lodowca", "art_id":9, "x":World.OASIS + 4100, "h": 560, "power":450, "index":7, "biome":"Lodowiec", "cash":2000, "xp":200, "bp":0}
+	{"name":"Pan Wąs", "art_id":7, "x":World.ICE_SHORE + 600, "h": 620, "power":220, "index":7, "biome":"Kry lodowe", "cash":600, "xp":60, "bp":0},
+	{"name":"Baron Kieł", "art_id":8, "x":World.FJORDS + 600, "h": 600, "power":320, "index":7, "biome":"Fiordy", "cash":1150, "xp":115, "bp":0},
+	{"name":"Król Lodowca", "art_id":9, "x":World.GLACIER + 600, "h": 560, "power":450, "index":7, "biome":"Lodowiec", "cash":2000, "xp":200, "bp":0}
 ]
 
 # Minimalny poziomy zasięg karty z siłą i pułapem. Rosnące odległości między celami

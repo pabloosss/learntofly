@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Polar = preload("res://progression/PolarGear.gd")
 const Catalog = preload("res://progression/Catalog.gd")
 
 ## Model ruchu w metrach, sekundach i radianach. Jeden obiekt na lot.
@@ -75,10 +76,11 @@ var time_air = 0.0
 
 
 func _configure_physics(state: Dictionary, effects: Dictionary) -> void:
-	car = Catalog.KIT[0][state.gear[0]]
-	wing = Catalog.KIT[1][state.gear[1]]
-	engine = Catalog.KIT[2][state.gear[2]]
-	loadout = Catalog.KIT[3][state.gear[3]]
+	var parts = Polar.KIT if effects.has("mounts") else Catalog.KIT
+	car = parts[0][state.gear[0]]
+	wing = parts[1][state.gear[1]]
+	engine = parts[2][state.gear[2]]
+	loadout = parts[3][state.gear[3]]
 	buffs = effects
 	auto_aim = state.get("assist", true)
 	var height = 9.0 + 5.5 * state.levels[1]
@@ -135,6 +137,7 @@ func _configure_physics(state: Dictionary, effects: Dictionary) -> void:
 		"rotor_power": 1.0 if rotor else 0.0,
 		"max_charges": int(volume), "charges": int(volume) if engine.mode == 3 else 0,
 		"gear": [car.art, wing.art, engine.art, loadout.art], "ids": [car.id, wing.id, engine.id, loadout.id],
+		"mounts": effects.get("mounts",{}),
 		"trim": 0.0, "stall": false, "soft": false, "guided": false, "submerged": false,
 		"spins": 0, "spin_flash": 0.0, "splash": 0.0, "drag_pct": 0.0, "cap": max_speed,
 		"power": 0, "over": false, "crash": 0.0,

@@ -23,10 +23,14 @@ func _init(state, effects = BASE, active = {}, duel = false, series = false):
 	roster.setup(f, state, active, duel, series)
 	f.record = state.record if f.act == 1 else state.polar
 	f.goal = World.OASIS if f.act == 1 else World.POLAR_GOAL
-	f.scale_dist = 1.0 if f.act == 1 or duel or not active.is_empty() else 1.0 + state.voyages * 0.1
+	f.scale_dist = 1.0
+	# Rekordy po ukończeniu aktu nie uruchamiają finału po raz drugi.
+	var completed = state.get("oasis_done", false) if f.act == 1 else state.get("finished", false)
+	f.free_flight = completed and not f.series and not duel and active.is_empty()
+	if f.free_flight:
+		f.goal = 99999999
 	f.impact = 0.0
 	f.contact = {}
-	f.oasis_at = -10.0
 	f.arrival = false
 	f.shade = buffs.shade
 	f.hud_level = buffs.get("hud", 0)
@@ -105,8 +109,6 @@ func step(dt: float, steer: float = 0.0, held = false, tapped = false, kick = fa
 		f.contact = {}
 	var enemy = Roster.current(f)
 	_advance_motion(dt, steer, enemy, held, tapped, level)
-	if f.act == 2 and previous < World.OASIS and f.x >= World.OASIS:
-		f.oasis_at = f.t
 	_check_contacts(enemy, previous, previous_y, previous_angle, dt)
 	_check_finish()
 
@@ -134,15 +136,16 @@ func _check_finish() -> void:
 		else:
 			report = "Wróć po pominięty cel. Na trasie czeka %s." % f.foes[f.next].name
 		_end()
-	if time_air > 180.0:
+	if not f.free_flight and time_air > (600.0 if f.act == 2 and not f.duel else 180.0):
 		_end()
 
 
 func results() -> Dictionary:
-	# Płacimy za fizycznie pokonaną trasę. Rekord uwzględnia mnożnik za oazą.
+	# Ten sam zarobek na starcie, mniejsza dodatkowa premia za długie loty polarne.
 	var raw = maxf(0.0, World.track_m(f.x, f.scale_dist))
+	var premium = 0.06 if f.act == 2 else 0.20
 	var payout = [
-		floori(raw * 0.32 + maxf(0.0, raw - 1000.0) * 0.20),
+		floori(raw * 0.32 + maxf(0.0, raw - 1000.0) * premium),
 		floori(altitude),
 		floori(time_air),
 		floori(peak * 0.14),

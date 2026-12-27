@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Acts = preload("res://progression/Acts.gd")
 const Enemies = preload("res://enemies/Enemies.gd")
 
 ## Postać, lokalny ekwipunek i wyprawy. Main zapisuje wynik całego lotu
@@ -108,6 +109,8 @@ func effects(u) -> Dictionary:
 		out[STATS[i]] += stat_bonus(u.s.stats[i])
 		if i in u.s.relics:
 			out[STATS[i]] += float(RELICS[i].bonus)
+	Acts.effects(u.s,out)
+	if u.s.act!=2:return out
 	for slot in range(SLOT_STATS.size()):
 		var item: Dictionary = u.gear(slot)
 		if not empty_slot(item):
@@ -250,7 +253,3 @@ func completed(s: Dictionary) -> int:
 		if s.calendar.progress[i] >= DAYS[daily_id(s, i)].goal:
 			done += 1
 	return done
-
-func scale_label(s) -> String:
-	var scale_dist = 1.0 if s.boss_id >= 0 else 1.0 + 0.1 * s.get("voyages", 0)
-	return "×" + String.num(scale_dist, 1).replace(".", ",")

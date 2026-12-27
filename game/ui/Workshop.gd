@@ -108,7 +108,7 @@ func _fly(u, root, box: Rect2, title: String, cb: Callable, size: int) -> void:
 	title_ink.add_theme_constant_override("outline_size",5)
 
 func _name(u, item) -> String:
-	var power = int(u.s.ench.get(item.id, 0))
+	var power = int(u.s.ench.get(item.id, 0)) if u.s.act==2 else 0
 	return item.name + (" +%d" % power if power > 0 else "")
 
 func saves(u) -> void:
@@ -217,8 +217,12 @@ func _catalog(u, slot: int) -> void:
 	var desc = u.txt(book, worn.desc, Rect2(34, 490, 443, 75), 29, "thin", BLUE, "center")
 	_description(desc,worn.desc,29,75)
 	var upgrade = null
-	if u.s.act == 2 and worn.art != "none":
-		upgrade = u.btn(book, "Ulepsz sprzęt", Rect2(119, 565, 274, 49), u.go.bind("enchant", slot), 32, "buy")
+	if u.s.act == 2:
+		u.btn(book,"Badania",Rect2(40,564,209,53),u.open_research.bind(slot,u.s.gear[slot]),34,"active")
+		if worn.art!="none":
+			upgrade = u.btn(book, "Ulepsz sprzęt", Rect2(260,565,207,52), u.go.bind("enchant", slot), 31,"buy")
+		else:
+			_row(u,book,"Wolne PN  %s"%u.num(u.s.lab.free),Rect2(258,565,210,52),27,"body",TEAL,"center")
 	# Tylko podgląd. Zakup i zakładanie nadal wymagają kliknięcia.
 	var preview = func(part):
 		if not is_instance_valid(photo):return
@@ -265,6 +269,11 @@ func _catalog_item(u, book, slot: int, index: int, y: int, height: int) -> Butto
 		status="Odblokuj w sklepie bonusowym"
 		color=RED
 	var action=u.go.bind("bonus",9) if locked else u.equip.bind(slot,index)
+	if u.s.act==2 and not locked and not u.Polar.available(u.s,item):
+		action=u.open_research.bind(slot,index)
+		var data = u.research.page(u,slot,index)
+		status="Zbadaj  •  %d PN"%data.part.cost if data.part.state=="research" else "Zobacz wymagania  ›"
+		color=BLUE
 	var b = u.btn(book, "", Rect2(529, y, 476, height), action)
 	if worn:
 		var tick=Node2D.new()
@@ -318,7 +327,7 @@ func _stamp(u, parent, box: Rect2) -> Label:
 func _plan(u) -> void:
 	var photo = u.paper(Rect2(45, 170, 459, 414), -6.3, "photo", "tape")
 	var polar = u.s.act == 2 and not u.duo
-	u.pic(photo, "photo" if polar else "running", Rect2(15, 17, 429, 308))
+	u.pic(photo, "polar" if polar else "running", Rect2(15, 17, 429, 308))
 	var shout = ["Sam widziałem.\nOn leci!", "Machaj do nich!", "A gdzie jest\nhamulec?", "Kto ostatni,\nten jajko!"][int(u.s.day - 1) % 4]
 	var balloon = Rect2(25, 20, 179, 76)
 	if polar:
@@ -371,9 +380,9 @@ func _plan(u) -> void:
 		]
 	elif polar:
 		lesson = [
-			"Bossowie z aktu I już pokonani!",
-			"Po %s m miniesz oazę. Leć dalej!" % u.num(World.OASIS),
-			"Za plażą czeka Ocean Południowy."
+			"Ruszamy z oazy. Za plażą czeka ocean.",
+			"Każda część zdobywa w locie własne PN.",
+			"W Badaniach odblokujesz nowy sprzęt."
 		]
 	if not lesson.is_empty():
 		for i in range(lesson.size()):
@@ -408,8 +417,8 @@ func _goals(u, plan) -> void:
 			label = u.foes[i].name if known else "?   %s m" % u.num(u.foes[i].x)
 		var left = 19 + 159 * (i % 4)
 		var top = 96 if i < 4 else 158
-		var reached = i < u.s.cleared
-		var current = i == u.s.cleared
+		var reached = i < u.s.cleared or u.s.oasis_done
+		var current = i == u.s.cleared and not reached
 		if current:
 			var bg = Polygon2D.new()
 			bg.polygon = PackedVector2Array([Vector2(left, top+15), Vector2(left+151, top+7), Vector2(left+155, top+41), Vector2(left+6, top+49)])
@@ -421,7 +430,9 @@ func _goals(u, plan) -> void:
 			_ink(plan, [Vector2(left+15, top+33), Vector2(left+145, top+22)], 2.9, "#a33b2fcd")
 	_dash(plan, 219, 27, 646)
 	var target = u.target()
-	if target.is_empty():
+	if u.s.oasis_done:
+		_row(u,plan,"Oaza zdobyta! Leć dalej po rekord.",Rect2(28,228,619,68),36,"hand",TEAL,"center")
+	elif target.is_empty():
 		_row(u, plan, "Trasa wolna!   Do oazy  %s m" % u.num(u.goal()), Rect2(28, 228, 619, 68), 36, "hand", TEAL, "center")
 	elif not _known(u, u.s.cleared):
 		var reveal_at = maxi(0,target.x-Enemies.radar_distance(target))
@@ -456,17 +467,21 @@ func _expedition(u, page) -> void:
 	if not target.is_empty():
 		_target_stats(u, page, target)
 		return
-	var labels = ["Oaza", "Skala za oazą", "Cel wyprawy"]
-	var values = [u.num(World.OASIS) + " m", u.meta.scale_label(u.s), u.num(u.goal()) + " m"]
+	var labels = ["Ocean", "Kry lodowe", "Biegun" if not u.s.finished else "Po finale"]
+	var values = [u.num(World.SOUTH_SEA)+" m", u.num(World.ICE_SHORE)+" m", u.num(u.goal())+" m" if not u.s.finished else "Wolny lot"]
 	for i in range(labels.size()):
 		var x = 26 + i * 206
 		_row(u, page, labels[i], Rect2(x, 227, 206, 29), 22, "body", GREY, "center")
 		_row(u, page, values[i], Rect2(x, 255, 206, 43), 33, "marker", BLUE, "center")
 
-# Szkic kolejnych krain. Odległości pod mapką liczymy zawsze od farmy.
+# Wyprawa ma własną skalę. Polowanie kończy się w krainie wybranego morsa.
 func _polar_route(u, page, target) -> void:
-	var stops = ["Farma", "Las", "Morze", "Pustynia", "Oaza", "Ocean", target.get("biome", "Antarktyda")]
-	var centers = [60, 149, 238, 327, 416, 505, 602]
+	var stops = ["Oaza"] + World.SOUTH_NAMES
+	var stamps = [4,5,0,1,6,3]
+	if not target.is_empty():
+		stops.resize(3+u.s.boss_id)
+	var centers = []
+	for k in stops.size():centers.append(70+roundi(535.0*k/(stops.size()-1)))
 	var sketch = Node2D.new()
 	page.add_child(sketch)
 	sketch.draw.connect(func():
@@ -477,43 +492,36 @@ func _polar_route(u, page, target) -> void:
 				var end = centers[i+1] - x - 34
 				sketch.draw_dashed_line(Vector2(33, 0), Vector2(end, 0), Color(BLUE), 2.5, 5, true, true)
 				u.Draft.polygon(sketch, [end-6,-5, end+2,0, end-6,5], Color(BLUE))
-			_route_stamp(u.Draft, sketch, i)
+			_route_stamp(u.Draft, sketch, stamps[i])
 		sketch.draw_set_transform(Vector2.ZERO)
 	)
 	for i in range(stops.size()):
-		var width = 114 if i == 6 else 89
-		var color = RED if i == 6 else BLUE
+		var width = 104
+		var color = RED if i == stops.size()-1 else BLUE
 		_row(u, page, stops[i], Rect2(centers[i] - width * 0.5, 170, width, 36), 23, "body", color, "center")
 
 func _route_stamp(draft, c, i: int) -> void:
 	var edge = Color("#283c48")
-	var sky = ["#bbe9f9", "#d9f4dc", "#a9e5ff", "#ffcb81", "#ffebad", "#97d4ee", "#b4d7ff"]
+	var sky = ["#80c5df", "#c5e1ed", "#a9e5ff", "#b9dbe6", "#ffebad", "#97d4ee", "#b4d7ff"]
 	c.draw_circle(Vector2(1, 3), 29, Color("#24334735"), true, -1, true)
 	c.draw_circle(Vector2.ZERO, 29, Color("#fff9dd"), true, -1, true)
 	c.draw_circle(Vector2.ZERO, 29, edge, false, 2.4, true)
 	c.draw_circle(Vector2.ZERO, 25, Color(sky[i]), true, -1, true)
 	match i:
 		0:
-			draft.polygon(c, [-15,15, -15,-5, 0,-16, 15,-5, 15,15], Color("#eb5e46"), edge, 2)
-			draft.polygon(c, [-20,-5, 0,-20, 20,-5, 16,-1, 0,-13, -16,-1], Color("#fff6d8"), edge, 2)
-			c.draw_rect(Rect2(-7, 0, 14, 15), edge)
-			for side in [-1, 1]:
-				c.draw_line(Vector2(-5*side, 2), Vector2(5*side, 13), Color.WHITE, 2, true)
+			for a in [Vector2(-7,6), Vector2(9,-10)]:
+				var x=a.x
+				var y=a.y
+				draft.polygon(c,[x-13,y,x-5,y-7,x+9,y-5,x+13,y+1,x+6,y+8,x-9,y+7],Color("#89d8ee"),edge,2)
+				draft.polygon(c,[x-13,y,x-5,y-7,x+9,y-5,x+13,y+1,x+4,y+3,x-8,y+3],Color.WHITE,edge,1)
 		1:
-			for side in [1, -1]:
-				var x = side*7
-				var y = side*4
-				c.draw_line(Vector2(x, 8+y), Vector2(x, 16+y), edge, 4, true)
-				var fir = [x-13,11+y, x-6,1+y, x-10,1+y, x,-17+y, x+10,1+y, x+6,1+y, x+13,11+y]
-				draft.polygon(c, fir, Color("#6cbf46" if side == 1 else "#21a17c"), edge, 2)
-		2:
-			draft.polygon(c, [-17,6, -10,15, 11,15, 17,6], Color("#ee6345"), edge, 2)
-			draft.polygon(c, [-2,-19, -2,5, 15,1], Color.WHITE, edge, 2)
-			draft.polygon(c, [-6,-11, -6,2, -17,2], Color("#ffcd40"), edge, 2)
+			draft.polygon(c,[-21,9,-14,-13,-6,-10,-1,8,7,-11,15,-18,22,10],Color("#4c7b91"),edge,2)
+			draft.polygon(c,[-21,7,-10,5,9,7,21,6,14,16,-13,15],Color("#2687b4"),edge,2)
+			c.draw_line(Vector2(-4,10),Vector2(12,10),Color.WHITE,2,true)
 		3:
-			c.draw_circle(Vector2(10, -11), 8, Color("#fff788"), true, -1, true)
-			draft.polygon(c, [-20,12, -3,-15, 20,12], Color("#fff09b"), edge, 2)
-			draft.polygon(c, [-3,-15, 20,12, 4,12], Color("#da8242"), edge, 1.8)
+			draft.polygon(c,[-19,11,0,7,20,11,9,17,-12,16],Color.WHITE,edge,2)
+			c.draw_line(Vector2(-6,13),Vector2(-6,-19),edge,3,true)
+			draft.polygon(c,[-6,-18,17,-12,-6,-4],Color("#f6513d"),edge,2)
 		4:
 			draft.polygon(c, [-18,13, -8,8, 7,7, 18,13, 11,17, -11,17], Color("#5dc8dc"), edge, 2)
 			draft.polygon(c, [-5,11, -2,-1, 5,-10, 4,-2, 1,11], Color("#ce8050"), edge, 2)
@@ -599,7 +607,9 @@ func _results(u) -> void:
 		var gain = "+%s EXP" % u.num(r.xp) if not mode else ("Klasyczny" if mode=="classic" else "")
 		if r.bp > 0:
 			gain += ("   ·   " if gain else "")+"+%s PB" % u.num(r.bp)
-		if r.get("challenge_cash",0)>0:
+		if r.has("pn"):
+			gain+="  •  +%d PN na część  •  +%d wolnych"%[r.pn,r.free_pn]
+		if r.get("challenge_cash",0)>0 and not r.has("pn"):
 			gain+="   +"+u.money(r.challenge_cash)+" z wyzwań"
 		_row(u, page, gain, Rect2(68, 441, 395, 62), 39, "hand", TEAL)
 		_row(u, page, "Razem    %s" % ((u.num(r.cash)+" pkt") if arcade else u.money(r.cash)), Rect2(466, 441, 417, 62), 42, "hand", TEAL, "right")
@@ -619,6 +629,8 @@ func _results(u) -> void:
 	else:
 		u.btn(page, "Tryby" if series else ("Zestaw" if mode else "Warsztat"), Rect2(52, 589, 260, 83), u.after_results, 43)
 		_ink(page, [Vector2(94,631),Vector2(55,632),Vector2(65,622),Vector2(55,632),Vector2(66,641)], 2.7)
+		if r.has("pn"):
+			u.btn(page,"Badania",Rect2(324,594,186,74),u.open_research.bind(1,u.s.gear[1]),34,"active")
 		_fly(u, page, Rect2(531, 579, 368, 97), "Rewanż!" if duel else "Jeszcze raz!", u.retry, 54)
 
 func _rewards(u):

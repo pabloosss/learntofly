@@ -25,6 +25,8 @@ const CHALK = [Color("#a1baae"),Color("#9ab59d"),Color("#e3ce9e"),Color("#acc875
 const SAND = [Color("#e2b87d"),Color("#d79164"),Color("#ffd270"),Color("#f29f46"),Color("#ffd971"),Color("#ffc454"),Color("#c56839")]
 const GARDEN = [Color("#edc68d"),Color("#deaf71"),Color("#bec576"),Color("#8cbe70"),Color("#64a877"),Color("#afcf6a"),Color("#548e5f")]
 const FROST = [Color("#9dbbd2"),Color("#7296b4"),Color("#bddfeb"),Color("#92bfdb"),Color("#c8e7f2"),Color("#ecfafd"),Color("#a2cde6")]
+const FJORD = [Color("#57799d"),Color("#375378"),Color("#5a90a8"),Color("#4795ac"),Color("#9acedb"),Color("#d2f3ff"),Color("#6eafcb")]
+const GLACIER = [Color("#b8c5ed"),Color("#9398d3"),Color("#c0cef8"),Color("#b5c5ee"),Color("#e7eafe"),Color("#fffafa"),Color("#afbdec")]
 var position_m := 0.0
 var offset := 0.0
 var start := 0.0
@@ -68,9 +70,7 @@ func _init():
 func locate(v):
 	position_m = World.track_m(v.f.x,v.dist_scale)
 	offset = v.origin-CENTER
-	# Zmieniamy parę brzegów w głębi pustyni, kiedy oba akweny są
-	# daleko poza kadrem wszystkich warstw, również przy locie wstecz.
-	south = v.f.act==2 and position_m>(World.SEA_END+World.SOUTH_SEA)*.5
+	south = v.f.act==2
 	start = World.SOUTH_SEA if south else World.SEA_START
 	end = World.ICE_SHORE if south else World.SEA_END
 	# Z bliska plany przesuwają się w dół razem z kamerą. W miarę wznoszenia
@@ -92,13 +92,14 @@ func _cells(spacing:float,rate:float,pad:float=240.0):
 	return range(floori(meter(VIEW_LEFT-pad,rate)/spacing),ceili(meter(VIEW_RIGHT+pad,rate)/spacing)+1)
 
 func _sea_at(m:float,width:float):
-	var near=maxf(World.OASIS,start-width) if south else start-width
-	return smoothstep(near,start+width,m)-smoothstep(end-width,end+width,m)
+	return smoothstep(start-width,start+width,m)-smoothstep(end-width,end+width,m)
 
 func _tone(m:float,j:int)->Color:
-	if south and m>World.OASIS:
-		if m<start:return GARDEN[j].lerp(SAND[j],smoothstep(World.OASIS+55,start-35,m))
-		return SAND[j].lerp(FROST[j],smoothstep(start+50,end-120,m))
+	if south:
+		if m<start:return GARDEN[j].lerp(SAND[j],smoothstep(start-420,start-35,m))
+		if m<end:return SAND[j].lerp(FROST[j],smoothstep(start+50,end-120,m))
+		if m<World.FJORDS+480:return FROST[j].lerp(FJORD[j],smoothstep(World.FJORDS-480,World.FJORDS+480,m))
+		return FJORD[j].lerp(GLACIER[j],smoothstep(World.GLACIER-560,World.GLACIER+560,m))
 	if m<355:return MEADOW[j]
 	if m<610:return MEADOW[j].lerp(WHEAT[j],smoothstep(355,610,m))
 	if m<750:return WHEAT[j]
@@ -116,7 +117,10 @@ func _profile(m:float,rate:float,amp:float,width:float,drop:float,seed:float):
 	var a=m*rate*.136+seed
 	var deep=_sea_at(m,width)
 	var swell=sin(a)+.39*cos(a*2.7)
-	if m>4200:
+	if south and m>end:
+		var fjord=smoothstep(World.FJORDS-500,World.FJORDS+400,m)-smoothstep(World.GLACIER-400,World.GLACIER+500,m)
+		swell=lerpf(swell*.71,1.58*absf(swell)-1.0,fjord)
+	elif not south and m>4200:
 		var desert=smoothstep(4200,4690,m)-smoothstep(5710,6080,m)
 		swell=lerpf(swell,1.42*sin(a*.89)+.42*sin(a*1.78),desert)
 	return amp*swell*(1.0-deep)+drop*deep
@@ -171,9 +175,11 @@ func paint(v):
 		_fieldwork(v,false)
 		_orchards(v)
 		_fields(v)
-	if not south or position_m<start+180:_dunes(v)
+	if south:
+		if position_m<start+180:_resort(v)
+	else:_dunes(v)
 	_ridge(v,3,GROVE,569+lift*.337,20,72,318,4)
-	if not south or position_m<start+140:_groves(v)
+	if not south:_groves(v)
 	_ridge(v,4,VERGE,618+lift*.626,15,29,270,8)
 	_haze(v)
 	_verge(v)
@@ -231,7 +237,7 @@ func _haze(v):
 # Na dużej wysokości wciąż widać grzbiet gór za bliższymi zboczami.
 func _peaks(v):
 	var y=568+lift*.098
-	if y>1080:return
+	if y>(1230 if south else 1080):return
 	for i in _cells(211,.074,450.0):
 		var m=i*211.0
 		if south:
@@ -239,6 +245,9 @@ func _peaks(v):
 		elif m<705 or m>1540:continue
 		var s=.82+.48*v._rand(i+61)
 		var x=project(m,.074)
+		if south:
+			var fjord=smoothstep(World.FJORDS-500,World.FJORDS+400,m)-smoothstep(World.GLACIER-400,World.GLACIER+500,m)
+			s*=.78+.73*fjord
 		v._blit("summit",x-270*s,y-211*s,540*s,211*s,Color("#d0e5f8") if south else Color.WHITE)
 
 func _headlands(v):
@@ -250,7 +259,7 @@ func _headlands(v):
 			var x=project(m,.137)
 			var s=.52+.67*v._rand(i+278)
 			v._blit("ice",x-160*s,horizon+6-174*s,320*s,200*s,Color("#cae6fb"))
-		if position_m>start:return
+		return
 	if horizon>1050:return
 	for m in [3950,4046,4190,4334,4465]:
 		var x=project(m,.151)
@@ -329,7 +338,19 @@ func _water(v):
 
 # Dachy są widoczne jeszcze przez chwilę, gdy tafla jest już pod kadrem.
 func _islands(v):
-	if south or horizon>913:return
+	if horizon>913:return
+	if south:
+		for i in _cells(191,.074,320):
+			var m=(i+.48*v._rand(i+59))*191
+			if m<start+130 or m>end-400:continue
+			var x=project(m,.074)
+			var s=.55+.65*v._rand(i+80)
+			if m<lerpf(start,end,.48):
+				v._blit("isle",x-216*s,horizon-84*s,432*s,88*s,Color("#d4f1f3"))
+				v._blit("palm",x-24*s,horizon-142*s,70*s,99*s,Color("#bfdbd0"))
+			else:
+				v._blit("ice",x-160*s,horizon-169*s,320*s,200*s,Color("#b8d5f1"))
+		return
 	for m in [2270,2601,2744,3046,3158,3376,3455,3718]:
 		var x=project(m,.074)
 		if x<VIEW_LEFT-269 or x>VIEW_RIGHT+269:continue
@@ -446,6 +467,32 @@ func _fields(v):
 		v._reset()
 		v._line(x-23,by+1,x+20,by+1,v.WHITE,2.4)
 
+# Pałac stoi przy wyjeździe z oazy. Dalsze palmy i wieża nad oceanem
+# pozostają przy swoich zboczach również przy zawracaniu.
+func _resort(v):
+	if 536+lift*.176>1112:return
+	for m in [-98,35,286,558,792]:
+		var x=project(m,FARM)
+		if x<VIEW_LEFT-305 or x>VIEW_RIGHT+305:continue
+		var y=_farm_y(m)+36
+		if m==792:
+			_shade(v,x,y-3,172)
+			v._blit("lighthouse",x-66,y-224,132,227)
+			v._dot(x,y-179,4.0+1.6*sin(v.clock*2),Color("#fff6b8"))
+		else:
+			_shade(v,x,y-3,406)
+			v._blit("palace",x-202,y-214,404,217)
+	for i in _cells(32,FARM):
+		var m=(i+.5*v._rand(i+22))*32
+		if m>start-80:continue
+		var s=.44+.28*v._rand(i)
+		v._blit("palm",project(m,FARM)-88*s,_farm_y(m)+43-231*s,176*s,250*s,Color("#c7dca8"))
+	for i in _cells(109,FARM,438):
+		var m=i*109
+		if m>start-180:continue
+		var x=project(m,FARM)
+		v._blit("spring",x-416,_farm_y(m)+40,832,54)
+
 func _dunes(v):
 	var y=536+lift*.176
 	if y>1112:return
@@ -455,7 +502,7 @@ func _dunes(v):
 		if x<VIEW_LEFT-180 or x>VIEW_RIGHT+270:continue
 		_shade(v,x,y-3,296)
 		v._blit("mesa",x-154,y-128,309,131,Color("#f9dcc4"))
-	for m in [5792,6035,6190 if south else 6314]:
+	for m in [5792,6035,6314]:
 		var x=project(m,FARM)
 		y=_farm_y(m)+39
 		if x<VIEW_LEFT-240 or x>VIEW_RIGHT+370:continue
@@ -463,7 +510,7 @@ func _dunes(v):
 		v._blit("palace",x-202,y-214,404,217)
 	for i in _cells(31,FARM):
 		var m=i*31.0
-		if m<5720 or (south and m>start-80):continue
+		if m<5720:continue
 		var s=.44+.28*v._rand(i)
 		v._blit("palm",project(m,FARM)-88*s,_farm_y(m)+43-231*s,176*s,250*s,Color("#c7dca8"))
 
@@ -472,7 +519,7 @@ func _groves(v):
 	if y<878:
 		for i in _cells(21,GROVE):
 			var m=(i+.65*v._rand(i+208))*21
-			if (m>2050 and m<3980) or (south and m>start-30):continue
+			if m>2050 and m<3980:continue
 			var x=project(m,GROVE)
 			var mark=_grove_y(m)+12+v._rand(i+7)*24
 			var s=.35+v._rand(i+117)*.54
@@ -516,7 +563,6 @@ func _groves(v):
 		v._blit("stones",x-108*s,y-97*s,216*s,97*s)
 	var water_y=588+lift*.337
 	for m in [5820,5960,6100,6240,6380]:
-		if south and m>start-45:continue
 		var x=project(m,GROVE)
 		if x<VIEW_LEFT-624 or x>VIEW_RIGHT+624:continue
 		v._blit("spring",x-610,water_y-17,1220,74)
@@ -526,13 +572,23 @@ func _groves(v):
 
 func _outposts(v):
 	var y=566+lift*.25
-	if y>1020:return
-	for i in _cells(249,.254,324):
-		var m=i*249.0
-		if m<end:continue
-		var x=project(m,.254)
-		_shade(v,x,y-3,350)
-		v._blit("station",x-175,y-184,350,189)
+	if y<=1020:
+		for i in _cells(249,.254,324):
+			var m=i*249.0
+			if m<end or (i%3!=0 and m<World.GLACIER):continue
+			var x=project(m,.254)
+			_shade(v,x,y-3,350)
+			v._blit("station",x-175,y-184,350,189)
+	if 497+lift*.176>1090:return
+	if position_m<World.FJORDS-800 or position_m>World.GLACIER+800:return
+	for i in _cells(86,FARM,376):
+		var m=i*86
+		if m<World.FJORDS-300 or m>World.GLACIER+320:continue
+		var x=project(m,FARM)
+		var s=.66+.45*v._rand(i+735)
+		var floor_y=_farm_y(m)+29
+		v._blit("arch" if i%4==0 else "chalk",x-325*s,floor_y-220*s,650*s,220*s,Color("#89c4e7"))
+		v._blit("ice",x+115*s,floor_y-104*s,190*s,118*s,Color("#d6edff"))
 
 func _verge(v):
 	# Drzewa i płot stoją na bliższym stoku. Sam tor lotu, rampa
@@ -544,8 +600,19 @@ func _verge(v):
 			var m=39*i
 			if m<end:continue
 			var size=.52+v._rand(89+i)*.76
+			if m>World.GLACIER:size*=.42
 			v._blit("ice",project(m,VERGE)-160*size,ground-173*size,320*size,200*size)
 		if position_m>start+80:return
+		for i in _cells(28,VERGE):
+			var m=(i+.62*v._rand(i+209))*28
+			if m>start-20:continue
+			var x=project(m,VERGE)
+			var s=.54+v._rand(i+42)*.58
+			var y=_edge_y(m)+29
+			_shade(v,x,y-3,154*s)
+			v._blit("palm",x-88*s,y-235*s,176*s,250*s)
+			v._blit("tussocks",x-72*s,y-13*s,144*s,25*s)
+		return
 	for i in _cells(26,VERGE,345):
 		var m=i*26+6*v._rand(i+209)
 		if m>1820:continue
@@ -577,7 +644,7 @@ func _verge(v):
 		else:v._blit("stones",x-85*s,ground-9-75*s,170*s,77*s)
 	for i in _cells(34,VERGE):
 		var m=34*i
-		if m<4450 or (south and m>start-20):continue
+		if m<4450:continue
 		ground=_edge_y(m)+47
 		var x=project(m,VERGE)-65*v._rand(i+24)
 		var size=.43+v._rand(i+42)*.66
@@ -654,7 +721,7 @@ func _surface(v):
 		var bank=absf(m-start)<4.0 or absf(m-end)<4.0
 		var upper=_tone(m,5)
 		var lower=_tone(m,6)
-		var grass=m<1950 or (m>3970 and m<4370) or (m>5860 and (not south or m<start-110))
+		var grass=m<start-215 if south else m<1950 or (m>3970 and m<4370) or m>5860
 		v._move_canvas(x,y)
 		if grass:
 			# Źdźbła zmieniają położenie, wielkość i liczbę w kolejnych

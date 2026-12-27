@@ -23,7 +23,15 @@ const OptionsPanel = preload("res://ui/OptionsPanel.gd")
 const KEYS = ["distance","altitude","duration","speed"]
 var modes=preload("res://progression/Modes.gd").new()
 var progress=preload("res://progression/Progression.gd").new()
-var kit=Catalog.KIT
+const Acts = preload("res://progression/Acts.gd")
+const Polar = preload("res://progression/PolarGear.gd")
+var research = preload("res://progression/Research.gd").new()
+var lab_ui = preload("res://ui/ResearchPage.gd").new()
+var campaigns = preload("res://ui/CampaignPages.gd").new()
+var study_index = 0
+var kit: Array:
+	get:
+		return Polar.KIT if s.get("act",1)==2 and not modes.mode else Catalog.KIT
 var foes=Enemies.FOES
 var controls = preload("res://flight/FlightControls.gd").new()
 var menus = preload("res://ui/Menus.gd").new()
@@ -49,7 +57,9 @@ var saving=true
 var load_issue=false
 
 func initial() -> Dictionary:
-	return SaveSlots.initial()
+	var data = SaveSlots.initial()
+	Acts.setup(data,SaveSlots.initial())
+	return data
 
 # Godot uwzględnia rozmiar okna, ale układ kartek ma jeszcze własną skalę.
 # Zapewnij zapas na obroty i ogranicz liczbę rozmiarów glifów podczas zmiany okna.
@@ -134,11 +144,12 @@ func _load_slot(index:int) -> bool:
 		return false
 	save_slot=index
 	load_issue=slot.get("backup",false)
-	s=initial()
+	s=SaveSlots.initial()
 	s.merge(slot.get("data",{}),true)
 	video.apply_game(self)
 	meta.setup(self)
 	progress.setup(s)
+	Acts.setup(s,SaveSlots.initial())
 	result={}
 	last_page=0
 	modes.mode=""
@@ -198,9 +209,44 @@ func upgrade(index: int) -> void:
 			else:
 				go("work")
 
+func switch_act(next: int) -> void:
+	if page not in ["acts","ending"] or not s.oasis_done:return
+	s.epilogue=false
+	Acts.travel(s,next)
+	result={}
+	last_page=0
+	save_game()
+	go("work")
+
+func open_research(slot: int,index: int) -> void:
+	if s.act!=2:return
+	study_index=index
+	go("research",slot)
+
+func return_catalog(slot: int,index: int) -> void:
+	var order = workshop._catalog_order(kit[slot],slot)
+	var size_page = workshop.WINGS_PER_PAGE if slot==1 else workshop.PER_PAGE
+	last_page = floori(float(order.find(index))/size_page)
+	go("catalog",slot)
+
+func study_action(slot: int,index: int,n: int) -> void:
+	if page!="research" or s.act!=2 or arg_now!=slot or index!=study_index:return
+	var previous = Acts.earned(s)
+	var warning = research.act(self,slot,index,n)
+	if not warning.is_empty():
+		note(warning)
+		return
+	save_game()
+	sound("buy")
+	go("research",slot)
+	if Acts.earned(s)>previous:note("Nowa gwiazdka! Rozbuduj bazę w menu Aktów.")
+
 func equip(slot: int, index: int) -> void:
 	var old = s.gear[slot]
 	match Equipment.equip(s, slot, index, progress.omega(s)):
+		Equipment.Purchase.NEED_RESEARCH:
+			open_research(slot,index)
+			return
 		Equipment.Purchase.LOCKED:
 			note("Najpierw odblokuj katalog Omega w sklepie bonusowym.")
 			return
@@ -280,6 +326,9 @@ func go(screen,arg=0):
 			FarmUI.mount(self,panel)
 			panel.setup(self,arg)
 		"intro","ending": menus.story(self)
+		"acts":campaigns.acts(self)
+		"base":campaigns.base(self)
+		"research":lab_ui.show_page(self,arg)
 		"modes":mode_pages.menu(self)
 		"prizes":workshop.prizes(self)
 		"build":mode_pages.builder(self)
@@ -303,6 +352,9 @@ func go(screen,arg=0):
 
 func _story_next():
 	if page=="ending":
+		if s.act==1:
+			switch_act(2)
+			return
 		s.epilogue=false
 		save_game()
 	go("work")
@@ -335,6 +387,7 @@ func _launch():
 	var mods=meta.effects(self)
 	if not duo:
 		progress.effects(s,mods)
+		if s.act==2 and not modes.mode:research.effects(s,mods)
 	sim=modes.launch(self,mods) if modes.mode else Sim.new(s,mods,meta.boss(self),duo!=0)
 	sim.f.lan=team.online()
 	view=FlightView.new()
@@ -435,6 +488,8 @@ func _land(show_arrival=false):
 		go("results")
 		return
 	var prev_level=level()
+	var old_stars=Acts.earned(s)
+	var prestige=Acts.prestige(s)
 	var had_boss=not meta.boss(self).is_empty()
 	if s.act==1:
 		s.record=maxf(s.record,r.distance)
@@ -443,8 +498,7 @@ func _land(show_arrival=false):
 		s.cleared=mini(foes.size(),s.cleared+r.hits)
 	else:
 		s.polar=maxf(s.polar,r.distance)
-		if not had_boss and r.raw>=3000.0:
-			s.voyages+=1
+		research.settle(s,r)
 		if s.finished and r.won:
 			r.won=false
 	for i in range(4):
@@ -461,16 +515,21 @@ func _land(show_arrival=false):
 		extra+="   Nowy poziom %d! Rozdaj punkty w profilu."%level()
 	if r.won:
 		if s.act==1:
-			s.act=2
+			s.oasis_done=true
 		else:
 			s.finished=true
 		s.epilogue=true
+	var stars=Acts.earned(s)-old_stars
+	if stars>0:r.unlocks.append("Gwiazdki bazy  +%d"%stars)
+	if Acts.prestige(s)>prestige:r.unlocks.append("Prestiż  %d"%Acts.prestige(s))
 	if r.altitude>=World.SPACE_HEIGHT and not r.message:
 		r.message="W kosmosie! Najwyższy punkt lotu to %s m."%num(r.altitude)
 	if not r.message:
 		r.message="Kup dłuższą rampę. Krótko stuknij A, żeby unieść dziób. Przytrzymaj, żeby zrobić obrót." if s.day==2 and s.cash>=25 else "Ustaw niewielki kąt, puść klawisz i szybuj. Dopalacz przedłuży lot."
 		if s.act==2:
-			r.message="Wyprawy   %s    •    Za oazą   ×%.1f"%[num(s.voyages),1.0 if had_boss else 1.0+s.voyages*0.1]
+			if had_boss:r.message="Obniż lot przed morsem. Zwiększ siłę, zakładając ładunek."
+			elif s.finished:r.message="Wolny lot  •  Rekord %s m  •  Prestiż %d/3" % [num(s.polar),Acts.prestige(s)]
+			else:r.message="W Badaniach wybierz moduł, zbadaj go za PN i kup za pieniądze."
 	save_game()
 	if show_arrival:
 		arrival_note=extra.strip_edges()
@@ -495,7 +554,13 @@ func _unhandled_key_input(ev):
 			match page:
 				"flight":_pause()
 				"results":after_results()
-				"ending","intro":_story_next()
+				"ending":
+					if s.act==1:switch_act(1)
+					else:_story_next()
+				"intro":_story_next()
+				"acts":go("work")
+				"base":go("acts")
+				"research":return_catalog(arg_now,study_index)
 				"archive":go("bonus",10)
 				"build":go("modes")
 				"prizes":go("results")

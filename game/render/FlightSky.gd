@@ -91,7 +91,7 @@ func paint(v,h):
 	# Każdy punkt trasy ma stałe światło. Po zawróceniu zmierzch nad
 	# piaskiem i chłodniejsze światło nad lasem wracają w tych samych miejscach.
 	var m=World.track_m(v.f.x,v.dist_scale)
-	var grove=smoothstep(460,1050,m)*(1.0-smoothstep(1390,1870,m))
+	var grove=0.0 if v.f.act==2 else smoothstep(460,1050,m)*(1.0-smoothstep(1390,1870,m))
 	var amber=v.desert*(1.0-v.oasis*.64)
 	var high=Color("#2a87c2").lerp(Color("#4576b2"),grove)
 	var mid=Color("#8bdbef").lerp(Color("#74c4cf"),grove)
@@ -105,6 +105,14 @@ func paint(v,h):
 	high=high.lerp(Color("#111c44"),night).lerp(Color("#251d57"),twilight).lerp(Color("#080b26"),orbit)
 	mid=mid.lerp(Color("#24537e"),night).lerp(Color("#3a448a"),twilight).lerp(Color("#191c52"),orbit)
 	low=low.lerp(Color("#88b8c2"),night).lerp(Color("#489dd5"),twilight).lerp(Color("#203277"),orbit)
+	# Zorza przechodzi w różowy brzask nad lodowcem. Zmiana koloru
+	# zależy od położenia na mapie i wygasa przy wejściu w stratosferę.
+	if night>0:
+		var fjord=night*smoothstep(World.FJORDS-960,World.FJORDS+890,m)
+		var dawn=night*smoothstep(World.GLACIER-1100,World.POLAR_GOAL,m)
+		high=high.lerp(Color("#182964"),fjord).lerp(Color("#46428d"),dawn)
+		mid=mid.lerp(Color("#176f86"),fjord).lerp(Color("#8d7dc1"),dawn)
+		low=low.lerp(Color("#7fddd4"),fjord).lerp(Color("#ffcaa3"),dawn)
 	var line=468+237*smoothstep(0,7700,v.rise)+94*upper
 	# Łagodna krzywa światła przy horyzoncie. Najjaśniejszy pas zajmuje
 	# mniej miejsca w zenicie, a nad morzem dodaje chłodne odbicie.

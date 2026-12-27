@@ -32,7 +32,7 @@ func fly():
 	u._physics_process(1.0/60)
 	check(t==u.sim.f.t,"Pauza nie zatrzymuje lotu.")
 	u._pause()
-	for i in range(12000):
+	for i in range(36010):
 		if u.page!="flight":break
 		u.sim.step(1.0/60.0,0.0,true,false,true)
 		if u.sim.f.over:
@@ -89,11 +89,16 @@ func run():
 	u.s.gear=[11,17,16,11]
 	u.s.cleared=6
 	fly()
-	check(u.s.act==2 and u.s.cleared==7 and u.s.epilogue and u.result.distance==6000,"Finał Aktu I")
+	check(u.s.act==1 and u.s.oasis_done and u.s.cleared==7 and u.s.epilogue and u.result.distance==6000,"Finał Aktu I")
 	u.after_results()
 	check(u.page=="ending","Brak finału")
 	u._story_next()
-	check(u.page=="work" and not u.s.epilogue and u.gear(0).id=="express","Sprzęt między aktami")
+	check(u.page=="work" and not u.s.epilogue and u.s.act==2 and u.s.cash==0 and u.s.gear==[0,0,0,0],"Start w przystani")
+	u.go("acts")
+	u.switch_act(1)
+	check(u.gear(0).id=="express" and u.s.levels==[10,10,10],"Powrót na farmę")
+	u.go("acts")
+	u.switch_act(2)
 	await process_frame
 	var catalog_pages=0
 	for i in range(4):
@@ -109,10 +114,22 @@ func run():
 		u.go(screen)
 		await process_frame
 	fly()
-	check(u.s.voyages==1,"Brak postępu na mapie")
-	u.s.voyages=12000
+	check(u.s.lab.pn.plank>0 and u.s.lab.free>0,"Brak PN za lot")
+	u.open_research(0,0)
+	u.study_action(0,0,0)
+	u.study_action(0,0,0)
+	check("plank/0" in u.s.lab.fitted,"Badanie i montaż ślizgów")
+	u.s.gear=[11,17,16,6]
+	u.s.levels=[10,10,10]
+	for slot in 4:
+		var id = u.gear(slot).id
+		u.s.owned.append(id)
+		for j in 4:
+			var key = u.Polar.module_key(id,j)
+			u.s.lab.plans.append(key)
+			u.s.lab.fitted.append(key)
 	fly()
-	check(u.s.finished and u.s.epilogue and u.result.distance==5000000,"Finał polarny")
+	check(u.s.finished and u.s.epilogue and u.result.distance==World.POLAR_GOAL,"Finał polarny")
 	u.after_results()
 	await process_frame
 	u._story_next()

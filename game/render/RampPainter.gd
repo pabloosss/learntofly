@@ -1,15 +1,15 @@
 extends RefCounted
-## Drewniana konstrukcja, tor i chorągiewki korzystają z profilu kamery.
+## Konstrukcja, tor i chorągiewki korzystają z profilu kamery.
 
 const FLAG_COLORS = [Color("#ce4033"), Color("#ffe19a"), Color("#289493")]
 
 func _timber(v, a: Vector2, b: Vector2, size: float, wood: Color) -> void:
-	v.draw_line(a,b,Color("#54372a"),size+4,true)
+	v.draw_line(a,b,Color("#183147") if v.f.act == 2 else Color("#54372a"),size+4,true)
 	v.draw_line(a,b,wood,size,true)
 	var edge=(b-a).orthogonal().normalized()*size*.32
 	v.draw_line(a-edge,b-edge,wood.darkened(.27),maxf(2,size*.27),true)
 	v.draw_line(a+edge,b+edge,wood.lightened(.34),maxf(2,size*.17),true)
-	if size>=20 and a.distance_to(b)>85:
+	if v.f.act == 1 and size>=20 and a.distance_to(b)>85:
 		var mid=a.lerp(b,.55)
 		v.draw_line(a.lerp(b,.26)+edge*.35,mid,wood.darkened(.2),1.6,true)
 		v.draw_line(mid-edge*.55,a.lerp(b,.83)-edge*.2,wood.darkened(.21),2.3,true)
@@ -37,8 +37,13 @@ func paint(v) -> void:
 	if lip*zoom< -195 or lip>length+1530/zoom or v.camera.rail(0)*zoom>960:return
 	var scale_track=Vector2.ONE*zoom
 	v.draw_set_transform(Vector2.ZERO,0,scale_track)
-	var beam=Color("#69452f")
-	var wood=Color("#c98548")
+	# Stalowa kratownica wyprawy korzysta z tych samych wymiarów co drewniana.
+	var steel: bool = v.f.act == 2
+	var beam=Color("#183147") if steel else Color("#69452f")
+	var frame=Color("#4385ac") if steel else Color("#c98548")
+	var brace=Color("#2a638f") if steel else Color("#9a5d35")
+	var diagonal=Color("#76bed6") if steel else Color("#d49c60")
+	var edge=Color("#d3ffff") if steel else Color("#ffe5aa")
 	var start_x = lip - length
 	var y0=v.camera.rail(0)
 	var spans=ceili(length/138.0)
@@ -60,10 +65,10 @@ func paint(v) -> void:
 				var rt=lerpf(right+30,lower,float(k)/rows)
 				var rb=lerpf(right+30,lower,float(k+1)/rows)
 				if minf(top,rt)*zoom>810:break
-				_timber(v, Vector2(x,top),Vector2(dest,rb),12,Color("#9a5d35"))
-				_timber(v, Vector2(x,bot),Vector2(dest,rt),11,Color("#d49c60"))
-				if k>0:_timber(v, Vector2(x,top),Vector2(dest,rt),13,wood)
-		_timber(v, Vector2(x,y+21),Vector2(x,lower),23,wood)
+				_timber(v, Vector2(x,top),Vector2(dest,rb),12,brace)
+				_timber(v, Vector2(x,bot),Vector2(dest,rt),11,diagonal)
+				if k>0:_timber(v, Vector2(x,top),Vector2(dest,rt),13,frame)
+		_timber(v, Vector2(x,y+21),Vector2(x,lower),23,frame)
 		if j<spans and j%2==0 and y<lower-119:
 			var next_y=v.camera.rail(float(j+1)/spans)
 			if next_y<lower-119:_bunting(v, Vector2(x,y+47),Vector2(x+length/spans,next_y+47),j)
@@ -74,12 +79,12 @@ func paint(v) -> void:
 	# Chorągiewka w miejscu startu i obrotowy rękaw na progu.
 	if start_x*zoom> -199:
 		v.draw_set_transform(Vector2(start_x,y0)*zoom,v.camera.slope(0),scale_track)
-		v._box(-118,0,120,31,wood,beam,3)
-		v._line(-118,4,0,4,Color("#ffe3a2"),6)
+		v._box(-118,0,120,31,frame,beam,3)
+		v._line(-118,4,0,4,edge if steel else Color("#ffe3a2"),6)
 		v.draw_set_transform(Vector2.ZERO,0,scale_track)
 		var tx=start_x-80
-		_timber(v, Vector2(tx,y0-54),Vector2(tx,y0+51),14,wood)
-		_timber(v, Vector2(tx,y0+43),Vector2(start_x,y0+109),11,wood)
+		_timber(v, Vector2(tx,y0-54),Vector2(tx,y0+51),14,frame)
+		_timber(v, Vector2(tx,y0+43),Vector2(start_x,y0+109),11,frame)
 		v._line(tx,y0-92,tx,y0+17,beam,6)
 		v._poly([tx,y0-89,tx-68,y0-86,tx-51,y0-67,tx-71,y0-48,tx,y0-50],v.RED,v.DARK)
 		v._poly([tx-3,y0-85,tx-55,y0-83,tx-44,y0-72,tx-4,y0-79],Color("#ff9981"))
@@ -109,9 +114,12 @@ func paint(v) -> void:
 		var y=v.camera.rail(float(i)/n)
 		var y2=v.camera.rail(float(i+1)/n)
 		var paint=Color("#d79555") if i%2 else Color("#c37b40")
-		if i>=n-5:paint=Color("#bd4832") if i%2 else Color("#fff1c8")
+		if steel:
+			paint=Color("#239ad2") if i%2 else Color("#1478ac")
+			if i>=n-5:paint=Color("#075686") if i%2 else Color("#f4ffff")
+		elif i>=n-5:paint=Color("#bd4832") if i%2 else Color("#fff1c8")
 		v._poly([a,y,b,y2,b,y2+33,a,y+33],paint,beam,1.8)
-		v._line(a,y+5,b,y2+5,Color("#ffe5aa"),7)
+		v._line(a,y+5,b,y2+5,edge,7)
 		v._line(a,y,b,y2,beam,3)
 		v._poly([a,y+26,b,y2+26,b,y2+32,a,y+32],Color("#5e301e69"))
 		v._line(a,y+32,b,y2+32,beam,3)

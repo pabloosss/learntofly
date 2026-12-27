@@ -3,14 +3,17 @@ extends RefCounted
 const Catalog = preload("res://progression/Catalog.gd")
 
 ## Kampania zachowuje zakupione części, tryby budżetowe zwracają ich pełny koszt.
-enum Purchase { BOUGHT, EQUIPPED, MAX_LEVEL, LOCKED, INSUFFICIENT }
+const Polar = preload("res://progression/PolarGear.gd")
+enum Purchase { BOUGHT, EQUIPPED, MAX_LEVEL, LOCKED, INSUFFICIENT, NEED_RESEARCH }
 
 static func max_level(index: int) -> int:
 	return Catalog.COSTS[index].size()
 
 static func next_price(state: Dictionary, index: int) -> int:
 	var level = state.levels[index]
-	return 0 if level >= max_level(index) else Catalog.COSTS[index][level]
+	if level >= max_level(index):return 0
+	var cost: int = Catalog.COSTS[index][level]
+	return roundi(cost * 1.4) if state.get("act",1)==2 else cost
 
 static func locked(item: Dictionary, omega: bool) -> bool:
 	return not omega and item.id.begins_with("omega_")
@@ -26,7 +29,9 @@ static func upgrade(state: Dictionary, index: int) -> Purchase:
 	return Purchase.BOUGHT
 
 static func equip(state: Dictionary, slot: int, index: int, omega: bool) -> Purchase:
-	var item = Catalog.KIT[slot][index]
+	var items = Polar.KIT if state.get("act",1)==2 else Catalog.KIT
+	var item = items[slot][index]
+	if not Polar.available(state,item):return Purchase.NEED_RESEARCH
 	if locked(item, omega):
 		return Purchase.LOCKED
 	var owned = item.id in state.owned

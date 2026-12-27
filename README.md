@@ -8,9 +8,19 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 28 • Z oazy na Antarktydę
+
+Po dotarciu do oazy wybierz **Na Antarktydę!** albo zostań w Akcie I. W warsztacie przycisk **Akty i baza** pozwala przełączać akty i wydawać gwiazdki. Każdy warsztat pamięta własne zakupy, wyposażenie, pieniądze, dzień, rekordy i ustawienia rampy.
+
+W **Przystani** zacznij od lotu na desce surfingowej z liściem palmowym. Potem otwórz **Badania**. Zbadaj dwa górne moduły wybranej konstrukcji, przejdź do następnej po prawej i zbadaj ją za PN. Za zakup zapłacisz pieniędzmi. Dolne moduły są opcjonalne. W każdej z czterech kategorii możesz rozwijać inną linię sprzętu.
+
+**Cel to 24 km w jednym locie.** Po dotarciu na biegun możesz lecieć dalej po rekordy i kolejne stopnie prestiżu. W [opisie bazy, badań i wypraw](META.md) znajdziesz progi, premie i zasady zapisu.
+
+**Zapisy do v27.** Po wczytaniu starego Aktu II zachowasz dotychczasowe pieniądze i sprzęt w Akcie I. Gra zapyta, czy chcesz ruszyć z oazy. Dawny rekord z mnożnikiem zobaczysz w bazie. Na nowej trasie liczy się rzeczywista odległość.
+
 ## Plan rozwoju gry
 
-**Obecny priorytet to ukończenie i dopracowanie Aktu 1.** Poniższe ustalenia wyznaczają kierunek kolejnych prac. Rozbudowę Aktu 2 i funkcje sieciowe planujemy na później. Gra ma pozostać w pełni grywalna solo.
+Wersja 28 wprowadza drugi akt, badania, bazę i prestiż w kampanii. Poniżej opisujemy również dalsze plany, w tym rozbudowę gry sieciowej i integrację ze Steam. Oba akty można ukończyć solo.
 
 ### Akt 1 – Ciepłe kraje
 
@@ -147,15 +157,7 @@ Gra na Windowsie uruchamia się na pełnym ekranie. **F11** przełącza między 
 
 **Finał Aktu I.** Po rozbiciu Faraona Piachu na 5 800 m masz jeszcze 200 m do oazy. Tam zobaczysz lądowanie obok bocianów. Gra zapisuje awans i nagrody już przy przekroczeniu mety. Animację możesz pominąć przyciskiem, spacją, Enterem lub Esc.
 
-**Akt II.** Każda wyprawa zaczyna się na farmie. Znasz już drogę nad lasem, morzem, klifami i pustynią. Tym razem miń oazę bez lądowania i leć nad Ocean Południowy. Na lodzie czekają trzy morsy. Wybierz jednego w Ekspedycjach albo leć dalej na biegun. Pokonani przeciwnicy z Aktu I pozostają za Tobą.
-
-| Cel polowania | Od farmy | Za oazą |
-| --- | ---: | ---: |
-| Pan Wąs | 7 250 m | 1 250 m |
-| Baron Kieł | 8 650 m | 2 650 m |
-| Król Lodowca | 10 100 m | 4 100 m |
-
-W swobodnym locie skala mapy rośnie dopiero za oazą. Podczas polowań każdy metr liczy się pojedynczo. Szczegóły znajdziesz w [zasadach ekspedycji](META.md).
+**Akt II w wersji 14** prowadził z farmy za oazę. Od wersji 28 nową wyprawę rozpoczynasz bezpośrednio w przystani nad oceanem. [Aktualna trasa i cele polowań](META.md#akt-ii-i-skala-mapy).
 
 ### Jak działa zderzenie
 

@@ -15,6 +15,7 @@ const HINGE = Vector2(253,98)
 const SHOULDER = Vector2(112,173)
 const WRIST = Vector2(224,220)
 
+var _mounts={}
 var _wheel_roll = 0.0
 var _car: String
 var _canopy: String
@@ -54,6 +55,8 @@ func setup(u) -> void:
 	_canopy = u.gear(1).id
 	_engine = u.gear(2).id
 	_cargo = u.gear(3).id
+	if u.s.act==2:
+		for id in [_car,_canopy,_engine,_cargo]:_mounts[id]=Model.Gear.mask(u.s,id)
 	_turns = Model.ENDS.has(_canopy)
 	# Pozycja toru to y=228 w lokalnym układzie modelu podwozia.
 	var chassis_scale = Vector2(1.32, 1.32)
@@ -234,11 +237,11 @@ func _process(dt: float) -> void:
 	_gaze = _gaze.lerp(gaze,1.0-exp(-19.0*dt))
 	_lag = lerpf(_lag,deg_to_rad(_current.z),1.0-exp(-8.0*dt))
 	_pose(_current,_gaze,blink)
-	if _turns:_wing.queue_redraw()
+	if _turns or not _mounts.is_empty():_wing.queue_redraw()
 	queue_redraw()
 
 func _paint_wing() -> void:
-	Model.paint(_wing, _canopy, Rect2(Vector2.ZERO, Model.CELL*(720.0/Model.CELL.x)), _time*3.6)
+	Model.paint(_wing, _canopy, Rect2(Vector2.ZERO, Model.CELL*(720.0/Model.CELL.x)), _time*3.6,false,_mounts,_time if is_processing() else -1.0)
 
 func _brace(a: Vector2, b: Vector2, w: float = 6.0) -> void:
 	draw_line(a,b,EDGE,w+7.0,true)
@@ -273,9 +276,10 @@ func _draw() -> void:
 		_brace(Vector2(599,_deck-56), Vector2(567,_deck+21), 14)
 
 	# Podwozie stoi na stole. Po zmianie części koła jeszcze chwilę się toczą.
-	Model.Vehicles.paint(self, _car, _hull, _time if is_processing() else -1.0, _wheel_roll)
+	var t = _time if is_processing() else -1.0
+	Model.vehicle(self,_car,_hull,t,_wheel_roll,0,0,Transform2D.IDENTITY,0,_mounts)
 	if _engine != "none_boost":
-		Model.paint(self, _engine, Rect2(Vector2(7,_deck-148), Model.CELL*.58))
+		Model.paint(self, _engine, Rect2(Vector2(7,_deck-148), Model.CELL*.58),0,false,_mounts,t)
 	if _cargo != "none_load":
 		var payload = "parasol_folded" if _cargo == "parasol" else _cargo
-		Model.paint(self, payload, Rect2(Vector2(503,_deck-112), Model.CELL*.45))
+		Model.paint(self, payload, Rect2(Vector2(503,_deck-112), Model.CELL*.45),0,false,_mounts,t)

@@ -59,6 +59,31 @@ static func _valid_modes(data: Dictionary) -> bool:
 				return false
 	return true
 
+static func _valid_camps(data: Dictionary) -> bool:
+	# Zapis v1 sprzed dwóch warsztatów przechodzi migrację dopiero po odczycie.
+	if not data.has("other_camp"):return not data.has("lab")
+	var camp = data.other_camp
+	if not camp is Dictionary or not _valid_kit(camp):return false
+	if not data.get("oasis_done") is bool or (data.act==2 and not data.oasis_done):return false
+	if not camp.get("day") is int or camp.day<1 or not camp.get("cash") is int or camp.cash<0:return false
+	if not camp.get("owned") is Array or not _number(camp.get("ramp_angle")):return false
+	if not _numbers(camp.get("best")) or camp.best.size()!=4:return false
+	var levels = data.get("base_levels")
+	if not levels is Array or levels.size()!=6:return false
+	for n in levels:
+		if not n is int or n<0 or n>3:return false
+	var lab = data.get("lab")
+	if not lab is Dictionary or not lab.get("free") is int or lab.free<0:return false
+	if not lab.get("pn") is Dictionary:return false
+	for n in lab.pn.values():
+		if not n is int or n<0:return false
+	for key in ["fitted","plans"]:
+		if not lab.get(key) is Array:return false
+		for id in lab[key]:
+			if not id is String:return false
+			if key=="fitted" and id not in lab.plans:return false
+	return true
+
 static func valid(data) -> bool:
 	if not data is Dictionary or data.get("version") != 1:
 		return false
@@ -67,7 +92,7 @@ static func valid(data) -> bool:
 			return false
 	if data.act not in [1,2] or data.cleared > Enemies.FOES.size():
 		return false
-	if not _valid_kit(data) or not _valid_modes(data):
+	if not _valid_kit(data) or not _valid_modes(data) or not _valid_camps(data):
 		return false
 	if not _numbers(data.get("best")) or data.best.size() != 4:
 		return false
@@ -81,7 +106,7 @@ static func valid(data) -> bool:
 		return false
 	# Wcześniejsze wersje v1 nie miały dziennika ani części statystyk.
 	# Sprawdzamy dane używane przed migracją, bez wymagania nowych pól.
-	for key in ["record", "polar", "ramp_angle", "voyages", "hearts", "chests", "opened", "skin", "contract", "boss_id"]:
+	for key in ["record", "polar", "old_polar", "ramp_angle", "voyages", "hearts", "chests", "opened", "skin", "contract", "boss_id"]:
 		if data.has(key) and not _number(data[key]):
 			return false
 	for key in ["bonus", "stats", "skins", "jobs", "relics", "kills", "perks", "trials"]:

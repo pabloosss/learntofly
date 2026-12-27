@@ -109,16 +109,19 @@ func _alignment(v,foe,side):
 func _journeys():
 	for boss in Enemies.BOSSES:
 		var state={"act":2,"gear":[11,17,16,11],"levels":[10,10,10],"record":6000,"cleared":7,"voyages":200,"polar":0}
-		var sim=SIM.new(state,SIM.BASE,boss)
+		var effects=SIM.BASE.duplicate()
+		effects.lift=1.9
+		effects.speed=1.5
+		var sim=SIM.new(state,effects,boss)
 		var f=sim.f
 		var path=[]
 		check(f.scale_dist==1 and f.x==0 and f.foes.size()==1,"Start wyprawy z morsem")
-		for i in 11400:
+		for i in 21000:
 			sim.step(DT,0,true,false,true)
 			if not path.size() or f.x>=path[-1]+100:path.append(f.x)
 			if f.over:break
-		check(sim.defeated and f.x==f.contact.x and f.x<boss.x and f.x>boss.x-16 and f.oasis_at>0 and not f.arrival,"Brak morsa za oazą "+boss.name)
-		check(f.x>World.ICE_SHORE and sim.results().hits==1 and path.size()>70,"Skrót na lodowiec")
+		check(sim.defeated and f.x==f.contact.x and f.x<boss.x and f.x>boss.x-16 and f.revisit.is_empty() and not f.arrival,"Brak morsa na trasie "+boss.name)
+		check(f.x>World.ICE_SHORE and sim.results().hits==1 and path.size()>int(boss.x/108),"Skrót na lodowiec")
 	for voyages in [0,10,12000]:
 		var state={"act":2,"gear":[1,2,0,0],"levels":[0,0,0],"record":6000,"cleared":7,"voyages":voyages,"polar":0}
 		for meters in [2050,2300,4500,5999.9,6050,6540,7150]:
@@ -126,9 +129,9 @@ func _journeys():
 			var f=sim.f
 			f.x=World.map_m(meters,f.scale_dist)
 			check(is_equal_approx(sim.results().raw,float(meters)),"Premia za nierzeczywisty dystans")
-			if meters<=6000:check(f.x==meters,"Mnożnik przed oazą")
+			check(f.x==meters,"Nieoczekiwany mnożnik")
 			sim._touch_down()
-			check(f.submerged==(meters in [2300,6540]),"Zła powierzchnia dla %d m"%meters)
+			check(f.submerged==(meters in [2050,2300]),"Zła powierzchnia dla %d m"%meters)
 		var run=SIM.new(state)
 		var f=run.f
 		f.ramp=1
@@ -136,7 +139,7 @@ func _journeys():
 		f.x=5999.92
 		f.vx=17
 		run.step(DT)
-		check(f.x>6000 and not f.over and f.oasis_at>0 and is_equal_approx(run.results().raw,5999.92+DT*f.vx),"Przeskok na granicy oazy")
+		check(f.x>6000 and not f.over and is_equal_approx(run.results().raw,5999.92+DT*f.vx),"Przeskok w locie na południe")
 
 func _returning_foes():
 	var state = {"act": 1, "gear": [1, 2, 1, 0], "levels": [1, 2, 0],

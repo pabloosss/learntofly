@@ -270,7 +270,8 @@ func _goal_card(v):
 	var duel=f.get("duel",false)
 	var has_enemy=not enemy.is_empty() and not duel
 	var distance=(enemy.x if has_enemy else f.goal)-f.x
-	var indefinite=duel or (!has_enemy and f.act==2)
+	var free=f.get("free_flight",false)
+	var indefinite=duel or (!has_enemy and (f.act==2 or free))
 	var number=enemy.index if has_enemy else -2
 	if number!=card_id:
 		card_id=number
@@ -300,19 +301,20 @@ func _goal_card(v):
 		if not indefinite and distance>clampf(absf(f.vx)*v.dist_scale*5.0,110.0,350.0):return
 		card_time=v.clock
 	var reveal=smoothstep(.0,.28,v.clock-card_time)
-	var who="Biegun południowy" if f.act==2 else "Oaza"
+	var who="Oaza"
 	var heading="Cel lotu"
-	var route=World.track_m(f.x,v.dist_scale)
+	if free:
+		heading="Lot po rekord"
+		who="Rekord" if f.x<f.record else "Nowy rekord"
+		distance=maxf(f.x,f.record)
 	if f.act==2 and not duel:
-		if route<World.OASIS:
-			heading="Akt II   ·   Do oazy"
-			who="Zostało"
-			distance=World.OASIS-f.x
-		elif route<World.ICE_SHORE:
-			var just_arrived = v.clock - f.get("oasis_at",-10.0) < 2.1
-			heading = "Oaza za nami!" if just_arrived else "Akt II   ·   Dalej na południe"
-			who="Do lodu"
-			distance=World.map_m(World.ICE_SHORE,v.dist_scale)-f.x
+		for i in World.SOUTH_STOPS.size():
+			var stop=World.SOUTH_STOPS[i]
+			if f.x>=stop and (free or stop!=f.goal):continue
+			heading="Akt II   ·   Etap %d/%d"%[i+1,World.SOUTH_STOPS.size()]
+			who=World.SOUTH_NAMES[i]
+			distance=stop-f.x
+			break
 	v._move_canvas(640,48-115*(1-reveal),-.009)
 	v._blit("goal_note",-202,-47,404,96)
 	v._text("Pojedynek na dystans" if duel else heading,0,-13,29,v.panel.IVORY,v.hand,1)

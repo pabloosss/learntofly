@@ -1,6 +1,6 @@
 # Postać i wyprawy polarne
 
-W kampanii można lecieć solo albo we dwójkę przez LAN na komputerach. Klawisz **F** wysyła partnerowi porcję paliwa. Każdy pilot zachowuje własny postęp. Ekwipunek jest lokalny, a wymiana przez Steam pozostaje w planie. Reguły rozwoju znajdują się w `game/progression/Expeditions.gd`.
+W kampanii można lecieć solo albo we dwójkę przez LAN na komputerach. Klawisz **F** wysyła partnerowi porcję paliwa. Każdy pilot zachowuje własny postęp. Ekwipunek jest lokalny, a wymiana przez Steam pozostaje w planie. Za akty i bazę odpowiada [Acts.gd](game/progression/Acts.gd), za badania [Research.gd](game/progression/Research.gd), a za kontrakty i kolekcję [Expeditions.gd](game/progression/Expeditions.gd).
 
 ## Od pierwszego lotu
 
@@ -8,7 +8,7 @@ Poziom postaci wynosi `1 + floor(√(EXP / 75))`. Pierwszy awans następuje przy
 
 - Punkty można dodać do zapasu paliwa, prędkości, siły nośnej, siły uderzenia albo zarobków z lotu. Rozdziela się je po jednym lub po pięć. „Rozdaj od nowa” bezpłatnie zwraca wszystkie przydzielone punkty.
 - Przy `p` punktach jedna cecha dostaje `0,24 × (√(1 + p / 20) − 1)` premii. Pierwszy punkt daje około 0,59%, dziesięć punktów daje 5,39%, a sto daje 34,79%.
-- Premie punktów, reliktów i ulepszeń założonych przedmiotów sumują się w obrębie cechy. Kolumna „Łącznie” obejmuje te trzy źródła. Sklep za PB jest rozliczany osobno.
+- Premie punktów, reliktów i ulepszeń założonych przedmiotów sumują się w obrębie cechy. Kolumna „Łącznie” uwzględnia też bazę i moduły. Sklep za PB jest rozliczany osobno.
 - Prędkość wpływa na wyjazd z rampy i limit skrzydeł. Siła nośna wpływa na czas szybowania. Premia zarobków obejmuje cztery składniki wyniku lotu. Wypłaty za trafienia i zadania mają stałą wartość.
 - W lokalnym pojedynku moduł zwraca podstawowe mnożniki i biały kolor. Nie przyznaje skrzynek, serc ani postępu zadań.
 
@@ -32,11 +32,36 @@ Relikty działają od chwili znalezienia i każdy liczy się tylko raz. Skórki 
 
 Po pokonaniu Faraona Piachu i dotarciu do oazy odblokujesz **Ekspedycje**. Tu wybierzesz trasę na Antarktydę albo pojedynek z morsem i sprawdzisz zadania dzienne oraz kontrakty.
 
-**Każdą wyprawę zaczynasz na farmie.** Na planie lotu zobaczysz kolejne krainy i cel. Znowu przelecisz nad lasem, morzem, klifami i pustynią. Siedmiu pokonanych przeciwników z Aktu I już nie wróci. Po 6 000 m miniesz oazę bez lądowania. Dalej czekają Ocean Południowy i lód. Żeby dotrzeć do mety na biegunie południowym, pokonaj na mapie **5 000 000 m w jednym locie**.
+Startujesz w oazie. Ocean Południowy zaczyna się na **900 m**, kry lodowe na **4 200 m**, fiordy na **9 000 m**, a lodowiec na **15 000 m**. Metą jest biegun na **24 000 m**. Mnożnik dystansu z poprzednich wersji nie obowiązuje. Po dotarciu do mety danego aktu możesz bić rekordy bez ponownego uruchamiania finału.
 
-Mnożnik działa **dopiero za oazą**. Zaczynasz od ×1. Każdy lot w Akcie II bez bossa na co najmniej 3 000 m podnosi mnożnik następnej wyprawy o 0,1. Próg 3 000 m wypada nad morzem, jeszcze przed pustynią. Po dziesięciu takich lotach masz ×2. Jeśli wtedy przelecisz 7 000 m, licznik pokaże 8 000 m. Gra policzy pierwsze 6 000 m zwyczajnie, a ostatni kilometr podwójnie.
+### Dwa warsztaty w jednym zapisie
 
-Dystans na mapie liczy się do rekordu, zadań i kontraktów. Pieniądze za dystans oraz EXP zależą od drogi przed przeliczeniem.
+W menu **Akty i baza** przełączysz się między farmą i przystanią. Każda ma własne pieniądze, dzień, zakupione części, wybrany zestaw, poziomy ulepszeń, kąt rampy i wyniki. Poziom pilota, cechy, medale, wyzwania, kolekcja, punkty bonusowe i baza należą do profilu. Zmiana aktu zachowuje badania i postęp ekspedycji.
+
+Przy pierwszym wczytaniu dawnego Aktu II wspólny warsztat trafia na farmę. Rekord z mnożnikiem zostaje w archiwum, a nowa wyprawa zaczyna się od zera. Gra zachowuje też poziomy ulepszeń sprzętu z dawnych wypraw. Działają w przystani po nabyciu odpowiedniej konstrukcji.
+
+### Badania w przystani
+
+Pierwszy lot wykonasz na desce surfingowej z liściem palmowym. Syfon kokosowy i sieć muszelek znajdziesz w dwóch pozostałych kategoriach. Startowe mocowanie napędu i pusty hak również zdobywają PN. Cena konstrukcji w przystani wynosi 130% ceny na farmie po zaokrągleniu do 5 $. Rozbieg, rampa i bak kosztują o 40% więcej. Dystans daje 0,32 $ za metr oraz dodatkowe 0,06 $ za każdy metr powyżej kilometra, przed premiami i zaokrągleniem.
+
+1. Każda z czterech używanych konstrukcji osobno zdobywa punkty nauki. Liczba PN przed premią laboratorium to 6 plus 0,7 razy pierwiastek z dystansu w metrach. Pokonanie morsa dodaje 12 PN. Do wspólnej puli trafia dodatkowo około 18% wyniku jednej konstrukcji, co najmniej 1 PN.
+2. Dwa górne badania otwierają drogę do kolejnej konstrukcji. Wybierz jej kartę po prawej. Nowy projekt zużywa PN poprzednika. Jeśli punktów zabraknie, gra uzupełni różnicę z wolnych PN. Przed potwierdzeniem zobaczysz koszt.
+3. Zbadany moduł kupujesz za pieniądze. Od tej chwili działa na tej konstrukcji również po zmianie sprzętu i powrocie do niej. Samo badanie wystarczy do przejścia dalej. Dwa dolne moduły są opcjonalne.
+4. Przykładowo po latawcu możesz rozwijać wirniki od Wiatraczka albo szybowce przez Parasol ogrodowy. Katalog Omega nadal wymaga odblokowania w sklepie bonusowym.
+
+### Wspólna baza i prestiż
+
+Pierwsza gwiazdka jest za oazę. Następne zdobędziesz w Akcie II. Każdy próg działa raz.
+
+| Cel | Progi dające po jednej gwiazdce |
+| --- | --- |
+| Rekord w jednym locie | 250, 900, 2 400, 4 200, 9 000, 15 000, 24 000, 30 000 i 36 000 m |
+| Zakupione moduły | 8, 24, 60, 120 i 200 |
+| Polowania | Pierwsze zwycięstwo nad każdym z trzech morsów |
+
+Za gwiazdkę ulepszysz budynek o jeden poziom. Każdy ma trzy poziomy. Katapulta daje +4% prędkości, tunel +5% nośności, rafineria +6% paliwa, kuźnia +8% siły, a poczta +7% zarobków za poziom. Te premie działają w obu aktach. Laboratorium zwiększa przyrost PN w przystani o 15% za poziom.
+
+Po dotarciu do bieguna otrzymujesz pierwszy stopień prestiżu. Rekordy 30 i 36 km dają drugi i trzeci stopień. Każdy dodaje 5% do zarobków z lotów w obu aktach. Zachowujesz sprzęt i badania.
 
 ### Zadania na dziś
 
@@ -63,13 +88,13 @@ Jednocześnie można przyjąć jeden kontrakt. Zmiana lub wstrzymanie zlecenia z
 
 ### Bossowie i serca
 
-Wybierz **Wyzwij**, żeby ustawić na trasie jednego morsa. Plan lotu pokaże jego położenie, wysokość i wymaganą siłę uderzenia. Na czas polowania skala wynosi ×1 i nie rośnie. Pokonanie morsa kończy lot i daje jedno serce oraz premię z tabeli. Boss pozostaje wybrany do kolejnej próby. Przycisk **Zdejmij** przywraca trasę na Antarktydę i dotychczasową skalę. Siedem przeszkód Aktu I nie daje serc.
+Wybierz jednego morsa w Ekspedycjach. Pokonanie go kończy lot i daje jedno serce oraz premię z tabeli. Boss pozostaje wybrany do kolejnej próby. Przycisk **Zdejmij bossa** przywraca trasę na biegun.
 
-| Boss | Odcinek | Od farmy | Od oazy | Wysokość | Próg siły | Premia | EXP |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Pan Wąs | Kry lodowe | 7 250 m | 1 250 m | 620 m | 220 | 600 $ | 60 |
-| Baron Kieł | Fiordy | 8 650 m | 2 650 m | 600 m | 320 | 1 150 $ | 115 |
-| Król Lodowca | Lodowiec | 10 100 m | 4 100 m | 560 m | 450 | 2 000 $ | 200 |
+| Boss | Odcinek | Od oazy | Wysokość | Próg siły | Premia | EXP |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Pan Wąs | Kry lodowe | 4 800 m | 620 m | 220 | 600 $ | 60 |
+| Baron Kieł | Fiordy | 9 600 m | 600 m | 320 | 1 150 $ | 115 |
+| Król Lodowca | Lodowiec | 15 600 m | 560 m | 450 | 2 000 $ | 200 |
 
 ### Ulepszanie wyposażenia
 

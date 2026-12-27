@@ -104,10 +104,17 @@ func _hint(b:Button, text:String):
 func _header(u):
 	var plate=UI.panel(self,Rect2(32,25,344,105))
 	plate.rotation_degrees=-3.6
-	UI.label(u,plate,"Warsztat",Rect2(14,-6,316,105),81,UI.INK,"marker")
+	UI.label(u,plate,"Przystań" if u.s.act==2 else "Warsztat",Rect2(14,-6,316,105),81,UI.INK,"marker")
 	var strip=UI.panel(self,Rect2(39,138,322,59),UI.SKY,13,4,3)
 	strip.rotation_degrees=-2.4
 	UI.label(u,strip,"Akt II  •  Antarktyda" if u.s.act==2 else "Akt I  •  Na południe",Rect2(11,-1,300,59),35,UI.LIGHT)
+	if u.s.get("oasis_done",false):
+		var stars = u.Acts.stars(u.s)
+		var acts=UI.button(u,self,Rect2(895,13,187,61),u.go.bind("acts"),"Akty i baza",32,UI.HONEY if stars>0 else UI.PAPER)
+		_hint(acts,"Zmień akt lub rozbuduj bazę  ·  Gwiazdki %d"%stars)
+		if u.s.act==2:
+			var lab=UI.button(u,self,Rect2(34,642,310,58),u.open_research.bind(0,u.s.gear[0]),"Badania   •   %d wolnych PN"%u.s.lab.free,35,UI.HONEY)
+			_hint(lab,"Wolne PN  ·  Zbadaj nowy sprzęt i moduły")
 	var mode=UI.button(u,self,Rect2(410,13,224,61),u.go.bind("modes"),"Tryby lotu",35,UI.HONEY)
 	_hint(mode,"Seria, Klasyczny i Arcade")
 	var multiplayer=UI.button(u,self,Rect2(657,13,220,61),u.go.bind("team"),"Multiplayer",34)
@@ -157,7 +164,7 @@ func _spots(u):
 
 func _part(u,i):
 	var item=u.gear(i)
-	var box=Rect2(22,225+i*112,341,101)
+	var box=Rect2(22,211+i*108,341,99) if u.s.act==2 else Rect2(22,225+i*112,341,101)
 	var b=UI.button(u,self,box,u.workshop._open_catalog.bind(u,i))
 	b.name="Part%d"%i
 	b.rotation_degrees=[-1.0,.4,-.7,.1][i]
