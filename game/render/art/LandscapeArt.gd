@@ -93,6 +93,7 @@ static func _landmarks(v):
 	""",1.0)
 
 static func prepare(v):
+	_southern_shore(v)
 	_landmarks(v)
 	# Elementy wielokrotnie wykorzystywane na stoku. Wektor jest
 	# rasteryzowany tylko przy pierwszym załadowaniu widoku lotu.
@@ -324,3 +325,46 @@ static func _mist(svg:String) -> String:
 	fog=fog.replace("#16715e","#457e72").replace("#22614e","#4b8476")
 	fog=fog.replace("#6fc347","#83b56c").replace("#b7ed57","#b8d97f")
 	return fog.replace("#613e34","#605e53").replace("#394a3e","#406053")
+
+# Niskie sylwetki wyznaczają głębię drugiego aktu. Animowane części
+# i ich cienie są rysowane osobno, w tym samym punkcie trasy.
+static func _southern_shore(v):
+	v._svg("parasols",200,146,"""
+	<path d="M56 133L86 13" stroke="#674938" stroke-width="9"/>
+	<path d="M57 131L87 13" stroke="#ffcc75" stroke-width="4"/>
+	<g transform="rotate(14 81 19)" stroke="#793b38" stroke-width="3">
+	<path d="M8 62Q20 22 77 17Q80 5 85 17Q143 22 155 62Q140 81 127 64Q113 80 96 65Q81 80 66 65Q50 81 35 64Q20 81 8 62Z" fill="#ed5442"/>
+	<path d="M35 64Q43 27 81 17Q66 32 66 65Q50 81 35 64M96 65Q95 32 81 17Q117 30 127 64Q113 80 96 65" fill="#fff4c2"/>
+	<path d="M8 62Q81 52 155 62" fill="none"/>
+	<path d="M24 43Q40 26 61 24" stroke="#ffab61" stroke-width="5"/>
+	</g>
+	<path d="M91 141L146 115L163 90L179 94L163 126L104 143Z" fill="#49bcb4" stroke="#27516c" stroke-width="3"/>
+	<path d="M111 140L159 121L176 92M113 119L149 140" stroke="#845232" stroke-width="5"/>
+	<path d="M116 126L160 123" stroke="#fff4d8" stroke-width="4"/>
+	<circle cx="23" cy="125" r="16" fill="#fff6d8" stroke="#7e624e" stroke-width="3"/>
+	<path d="M20 110Q18 121 8 125Q16 125 24 141Q26 126 38 123Q24 122 20 110Z" fill="#ed6954" stroke="none"/>
+	""")
+	v._svg("channel_buoy",68,106,"""
+	<g stroke="#203e58" stroke-width="3.5">
+	<path d="M21 71L29 21L39 21L47 71Z" fill="#ff6849"/>
+	<path d="M24 52L26 36H42L44 52Z" fill="#fff5c9" stroke="none"/>
+	<path d="M6 82L16 65H52L62 82L56 97H12Z" fill="#e7442d"/>
+	<path d="M6 82H62L56 97H12Z" fill="#a43632"/>
+	<path d="M13 78L19 69H29L26 78Z" fill="#ffb356" stroke="none"/>
+	<path d="M25 21L27 8Q34 2 41 8L43 21Z" fill="#ffe775"/>
+	<path d="M21 22H47" stroke-width="6"/>
+	</g>
+	<path d="M3 97Q17 94 32 98T65 96" stroke="#c1fbff" stroke-width="5"/>
+	""",2.0)
+	v._svg("snow_ledge",248,78,"""
+	<path d="M3 44L35 25L91 23L131 6L210 12L243 31L231 57L153 71L91 60L45 64L12 56Z" fill="#6ba6c8" stroke="#42769e" stroke-width="3"/>
+	<path d="M4 43L35 25L91 23L131 6L210 12L243 31L150 45L90 39L59 48Z" fill="#f3fdff" stroke="#619dc8" stroke-width="3"/>
+	<path d="M35 47L59 49L91 40L93 59L45 62L59 59L58 53ZM113 44L137 47L151 64ZM161 46L188 41L185 55L180 49L160 59ZM201 40L239 34L222 43L209 55Z" fill="#9cdcf0" stroke="none"/>
+	<path d="M58 32L110 27L127 18L147 13L114 31ZM133 41L163 31L205 32L166 34L151 43Z" fill="#c0ddf4" stroke="none"/>
+	<path d="M28 52L42 57M98 46V53M210 50L222 47" stroke="#5189af" stroke-width="3"/>
+	""")
+	v._svg("snow_drift",292,60,"""
+	<path d="M4 48Q26 42 57 42L88 29L106 30L148 10L160 11L203 32L224 32L250 43L288 48L180 53L121 49L63 55Z" fill="#d5ecf9" stroke="none"/>
+	<path d="M14 48L57 42L88 29L105 30L148 10L160 11L203 32L224 32L249 44L180 37L161 27L140 33L156 17L111 40L91 33L82 39L99 41Z" fill="#fff" stroke="none"/>
+	<path d="M160 12L192 37L154 40L173 34ZM126 48L178 47L229 52L198 55Z" fill="#90bee0" stroke="none"/>
+	""")

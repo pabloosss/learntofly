@@ -170,7 +170,7 @@ func paint(v):
 	_headlands(v)
 	if horizon<804:_yachts(v)
 	_ridge(v,2,FARM,497+lift*.176,27,130,495,1.3)
-	if south:_outposts(v)
+	if south:_cliffs(v)
 	else:
 		_fieldwork(v,false)
 		_orchards(v)
@@ -179,10 +179,14 @@ func paint(v):
 		if position_m<start+180:_resort(v)
 	else:_dunes(v)
 	_ridge(v,3,GROVE,569+lift*.337,20,72,318,4)
-	if not south:_groves(v)
+	if south:
+		_stations(v)
+		_shoreline(v)
+	else:_groves(v)
 	_ridge(v,4,VERGE,618+lift*.626,15,29,270,8)
 	_haze(v)
 	_verge(v)
+	if south:_near_shore(v)
 	if v.ground<=846:_surface(v)
 
 # Widok na drugą stronę doliny odsłania się za pierwszym grzbietem.
@@ -323,6 +327,8 @@ func _water(v):
 			var a=_bay(meter(x,.123))
 			if a<.01 or x<VIEW_LEFT-246 or x>VIEW_RIGHT+246:continue
 			var y=horizon+16+depth*39+21*v._rand(seed+48)+sin(v.clock*1.6+seed)*(depth+1)
+			if south:y+=lift*(rate-.105)
+			if y>820:continue
 			var size=scale_x*(.62+.51*v._rand(seed+38))
 			var alpha=(.52+.16*sin(v.clock+seed))*a
 			var wide=427*size
@@ -332,6 +338,8 @@ func _water(v):
 		var d=v._rand(24+i)
 		var x=CENTER+fposmod(v._rand(28+i)*1780-v.travel*(.135+.26*d),1780.0)-740
 		var y=horizon+7+151*d+sin(2.1*v.clock+63*i)*2
+		if south:y+=lift*(.03+.26*d)
+		if y>806:continue
 		var width=7+v._rand(i+8)*65
 		var a=_bay(meter(x,.123))*(.36+.19*sin(i+v.clock*3.1))
 		v._line(x,y,x+width,y,Color(.87,.99,1,a),1.3+d)
@@ -570,15 +578,19 @@ func _groves(v):
 			var size=.61+.24*v._rand(m+j)
 			v._blit("palm",x-546+j*82,water_y+11-235*size,176*size,250*size)
 
-func _outposts(v):
-	var y=566+lift*.25
-	if y<=1020:
-		for i in _cells(249,.254,324):
-			var m=i*249.0
+func _stations(v):
+	# Stacja stoi na grzbiecie o tej samej głębokości. Cień przestał
+	# przesuwać się w poprzek zbocza podczas zmian wysokości.
+	if 566+lift*.337<=1020:
+		for i in _cells(249,GROVE,324):
+			var m=i*249.0+53.0*(v._rand(i+1177)-.5)
 			if m<end or (i%3!=0 and m<World.GLACIER):continue
-			var x=project(m,.254)
+			var x=project(m,GROVE)
+			var y=_grove_y(m)+12
 			_shade(v,x,y-3,350)
 			v._blit("station",x-175,y-184,350,189)
+
+func _cliffs(v):
 	if 497+lift*.176>1090:return
 	if position_m<World.FJORDS-800 or position_m>World.GLACIER+800:return
 	for i in _cells(86,FARM,376):
@@ -597,11 +609,15 @@ func _verge(v):
 	if ground>1170:return
 	if south:
 		for i in _cells(39,VERGE):
-			var m=39*i
+			var m=39*i+12.0*(v._rand(323+i)-.5)
 			if m<end:continue
 			var size=.52+v._rand(89+i)*.76
 			if m>World.GLACIER:size*=.42
-			v._blit("ice",project(m,VERGE)-160*size,ground-173*size,320*size,200*size)
+			var x=project(m,VERGE)
+			var base=_edge_y(m)+39
+			_shade(v,x,base,279*size)
+			v._blit("ice",x-160*size,base-173*size,320*size,200*size)
+			v._blit("snow_drift",x-113*size,base-42*size,252*size,54*size)
 		if position_m>start+80:return
 		for i in _cells(28,VERGE):
 			var m=(i+.62*v._rand(i+209))*28
@@ -890,3 +906,73 @@ func _orchards(v):
 
 func _shade(v,x,y,width):
 	v._blit("contact_shadow",x-width*.89,y-width*.044,width*1.34,width*.133)
+
+# Pomiędzy przystanią i lodowcem zawsze jest coś na średnim planie.
+# Dobór dekoracji zależy od położenia obiektu, nigdy od strefy pilota.
+func _shoreline(v):
+	if 569+lift*.337>1040:return
+	for i in _cells(23,GROVE,203):
+		var m=(i+.54*v._rand(i+771))*23.
+		var x=project(m,GROVE)
+		var s=.55+.47*v._rand(270+i)
+		if m<start-34:
+			var base=_grove_y(m)+21
+			if posmod(i,3)==1:
+				_shade(v,x,base,183*s)
+				v._blit("parasols",x-100*s,base-140*s,200*s,146*s)
+			else:
+				v._blit("tussocks",x-130*s,base-23*s,260*s,41*s)
+				if i%2==0:v._blit("palm",x-76*s,base-189*s,145*s,198*s,Color("#deebc2"))
+		elif m>end+24:
+			var base=_grove_y(m)+24
+			v._blit("snow_drift",x-146*s,base-48*s,292*s,60*s)
+			if posmod(i,4)==1:
+				v._blit("ice",x-89*s,base-100*s,179*s,112*s,Color("#c1ddf5"))
+		elif m>start+12 and m<end-12:
+			var y=595+lift*GROVE+v._rand(i+81)*37
+			if y>890:continue
+			if v._rand(i+419)<smoothstep(start+400,end-120,m):
+				v._blit("snow_ledge",x-124*s,y-48*s,248*s,78*s)
+			else:
+				v._blit("wavelet",x-152*s,y,304*s,22*s,Color("#d4f7ffbc"))
+
+# Przedpole wypełnia lukę pomiędzy zboczem (48%) a powierzchnią (100%).
+# Nie mnożymy drogi przez prędkość. Zmienia się tylko kontrast detalu.
+const NEAR=.71
+func _near_shore(v):
+	var floor_y=645.+v.rise*NEAR
+	if floor_y>920.:return
+	var soft=smoothstep(23.,72.,v.camera_speed)
+	var tint=Color(1.,1.,1.,.96-.32*soft)
+	for i in _cells(12.,NEAR,162.):
+		var m=(i+.60*v._rand(i+630))*12.
+		var x=project(m,NEAR)
+		if x<VIEW_LEFT-147 or x>VIEW_RIGHT+147:continue
+		var y=floor_y+9.*v._rand(i+189)
+		var s=.59+.37*v._rand(i+429)
+		if m>start and m<end:
+			var bob=(sin(2.4*v.clock+i) if v.motion else 0.)
+			if posmod(i,5)==1:
+				v._move_canvas(x,y+3*bob,.09*bob,s)
+				v._blit("channel_buoy",-34,-96,68,106,tint)
+				v._reset()
+			elif v._rand(i+328)<smoothstep(start+790,end-20,m)*.68:
+				v._blit("snow_ledge",x-124*s,y-49*s,248*s,78*s,tint)
+			v._blit("wavelet",x-127*s,y-5+2*bob,254*s,21*s,tint)
+		elif m<start:
+			if m<start-210:
+				v._blit("tussocks",x-140*s,y-34*s,280*s,48*s,tint)
+			else:
+				v._blit("stones",x-54*s,y-36*s,108*s,48*s,Color("#ffe6c3",tint.a))
+		else:
+			if posmod(i,4)==2:
+				# Tyczki szlaku ze zginającym się proporczykiem.
+				var h=92.*s
+				var flutter=(sin(5.*v.clock+i) if v.motion else 0.)
+				v._line(x,y,x,y-h,Color("#305270",tint.a),5.*s)
+				v._line(x,y-.45*h,x,y-.66*h,Color("#fc7345",tint.a),5.*s)
+				v._move_canvas(x,y-h,0.,s)
+				v._poly([0,2,-23,6+flutter*3,-47,4+flutter*7,-35,16+flutter*6,-48,28+flutter*6,-21,25+flutter*4,0,22],Color("#ff7243",tint.a),Color("#713851",tint.a),2.6)
+				v._line(-8,6,-8,18,Color("#fff2af",tint.a),4.)
+				v._reset()
+			v._blit("snow_drift",x-146*s,y-47*s,292*s,60*s,tint)

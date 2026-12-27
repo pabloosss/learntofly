@@ -169,8 +169,11 @@ func _aurora(v,opacity):
 		var hue=CURTAIN_COLORS[layer]
 		var base=192+33*layer+260*(1.0-exp(-v.rise/8200.0))
 		for i in curtain_x:
-			var u=(i+v.travel*.025)*.006+v.clock*.45+layer*.4
-			var y=base+52*sin(u*.58)+31*cos(u*1.6)
+			# Fałdy zorzy zostają nad tym samym miejscem. Sam czas
+			# porusza tylko dolną krawędzią, bez poziomego dryfu.
+			var u=(i+v.travel*.006)*.006+layer*.4
+			var wave=7.*sin(v.clock*.79+layer+u*.36) if v.motion else 0.
+			var y=base+52*sin(u*.58)+31*cos(u*1.6)+wave
 			# Keep adjoining strips connected as the wave bends.
 			pts.append(Vector2(i,-22))
 			pts.append(Vector2(i,y))
@@ -468,10 +471,39 @@ func rush(v):
 		if step.length_squared()>.0001:flow_dir=step.normalized()
 	last_travel=v.travel
 	last_rise=v.rise
+	if v.motion and f.act==2:_airborne(v,flow_dir,speed)
 	if streaks>.01 and speed>1.0:
 		var tint=v.WHITE.lerp(ICE,smoothstep(.37,.95,f.y/SPACE))
 		_streaks(v,flow_dir,tint,streaks,power,speed)
 	_trail(v,visibility,power)
+
+# Wysoko nad plażą i oceanem znikają najbliższe punkty odniesienia.
+# Drobinki są zakotwiczone w powietrzu. Przy nawrocie mijamy je ponownie.
+# Na dużej prędkości ustępują miejsca dłuższym smugom.
+func _airborne(v,dir,speed):
+	var h=v.f.y
+	var air=smoothstep(3.,16.,speed)*(1.-smoothstep(43.,89.,speed))
+	var amount=air*(.40+.60*smoothstep(5.,23.,h))*(1.-smoothstep(720.,1450.,h))
+	if amount<.02:return
+	var snow=v.polar
+	var color=Color("#ffdd86").lerp(Color("#dbfcff"),v.sea).lerp(ICE,snow)
+	var cutoff=v.actor
+	for i in range(66,104):
+		var p=dots[i]
+		var depth=.38+.38*p.z
+		var x=fposmod(p.x*1568.-v.travel*depth,1568.)-144.
+		var y=fposmod(p.y*960.+v.rise*depth,960.)-80.
+		if x< -88 or x>1368 or y<16 or y>792:continue
+		var q=Vector2(x,y)
+		var a=amount*smoothstep(157.,291.,q.distance_to(cutoff))*smoothstep(36.,120.,y)
+		a*=.38+.43*p.z
+		if a<.04:continue
+		var r=1.+1.9*p.z
+		var smear=dir*minf(20.,speed*.42*depth)
+		v.draw_line(q,q+smear,Color(color,.64*a),r*1.37,true)
+		if snow>.35 and i%3==0:
+			v._line(x,y-r*1.7,x,y+r*1.7,Color(ICE,a*snow),r*.78)
+			v._line(x-1.6*r,y,x+1.6*r,y,Color(ICE,a*snow),r*.78)
 
 func _streaks(v,dir,tint,streaks,power,speed):
 	# Jeden bufor dla całego ekranu. Wyższe prędkości wydłużają

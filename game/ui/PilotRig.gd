@@ -94,12 +94,20 @@ func _input(e):
 	var part=_body.part_at(point)
 	if part.is_empty():return
 	get_viewport().set_input_as_handled()
-	_taps=_taps+1 if _time-_last_tap<.46 else 1
+	_taps=_taps+1 if _time-_last_tap<.66 else 1
 	_last_tap=_time
 	var sleepy=_body.action=="nap" and _body.age<6.4
 	_body.watch(pointer)
 	if sleepy:react("wake")
-	elif _taps>=4:react("sneeze")
+	elif _taps>=3:
+		# Seria szybkich kliknięć nie może co klatkę zerować początku gestu.
+		if _taps==3 or _body.age>1.15:
+			react("flurry" if _action!="flurry" else "sneeze")
+	elif _taps==2:
+		match part:
+			"beak","eye":react("crow")
+			"wing","foot":react("sprint")
+			_:react("takeoff")
 	else:react(part)
 	if part in ["crest","tickle"]:
 		_anchor=pointer

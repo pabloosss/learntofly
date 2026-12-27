@@ -8,6 +8,14 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 34 • Popisy koguta i lot nad oceanem
+
+**Warsztat.** Daj kogutowi chwilę. Potrafi rzucić samolocikiem z papieru, zapiać, pobiec w miejscu i spróbować odlecieć bez maszyny. Kliknij dwukrotnie dziób lub oko, żeby zapiał. Kliknij dwukrotnie skrzydło lub stopę, żeby pobiegł. Przy trzech szybkich kliknięciach kogut zaczyna wymachiwać skrzydłami. Możesz wyłączyć te reakcje w ustawieniach animacji.
+
+**Lot.** Kogut balansuje na zjeździe, po wybiciu macha skrzydłem, a przy utracie prędkości pedałuje w powietrzu. Przy dopalaniu język łopocze na wietrze. Po pełnym obrocie przez chwilę kręci mu się w oczach. Podwieszony ładunek reaguje na przeciążenia.
+
+**Akt II.** Parasole, boje, kry i tyczki szlaku pomagają ocenić prędkość. Stacje polarne poruszają się razem ze zboczem. Zorza faluje w miejscu, a jej przesunięcie w poziomie wynika z ruchu kamery. Zmiany dotyczą obrazu. Fizyka, sterowanie i parametry wyposażenia pozostały bez zmian.
+
 ## Wersja 33 • Trzy ścieżki badań
 
 **Akt I.** Tylko na farmie możesz otworzyć sklep bonusowy i korzystać z zakupów za PB. Po powrocie z przystani odzyskujesz ich działanie. Saldo PB i zakupy zostają w profilu.

@@ -468,7 +468,8 @@ func _payload(id):
 		return
 	var k=.232 if id in ["cornbag","potato","spring","meteor"] else .215
 	var h=lerpf(22.0,41.0,smoothstep(.05,1.9,f.y))
-	var center=Vector2(8,h)
+	var swing=pilot_motion.hanger.point.x if motion else 0.
+	var center=Vector2(8,2)+Vector2(0,h-2.).rotated(-swing)
 	for side in [-1,1]:
 		var a=Vector2(12+12*side,2)
 		draw_line(a,center+Vector2(16*side,-6),DARK,3.4,true)
@@ -576,6 +577,7 @@ func _hero(u):
 		var crouch=.22*smoothstep(.56,.82,u)-.29*smoothstep(.86,1.0,u)
 		_stance(p,stance,crouch+.035*sin(clock*7.0)*(1.0-u))
 		_bird(0,0,0,150,.4,.974,shade)
+		if motion:pilot_motion.balance(self,u,shade*Costumes.tint(f.get("costume","")))
 		_reset()
 		return
 	if f.get("soft",false):
@@ -591,6 +593,7 @@ func _hero(u):
 	if equip[3]!="parasol":_payload(equip[3])
 	_pilot(shade)
 	_motor(equip[2])
+	if motion:pilot_motion.gesture(self,shade*Costumes.tint(f.get("costume","")))
 	_reset()
 
 # Bliski przelot odrywa pył lub krople od konkretnego miejsca na trasie.

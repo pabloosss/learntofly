@@ -50,6 +50,20 @@ var front_leg:=Spring.new()
 var comb_joint:=Spring.new()
 var wing_joint:=Spring.new()
 var face:=Spring.new()
+var flapping:=Spring.new()
+var hanger:=Spring.new()
+var last_boost:=false
+var ignition:=0.
+var pedal:=0.
+var brake:=0.
+var chill:=0.
+var spin:=0.
+var drive:=0.
+var grin_wind:=0.
+var stride:=0.
+var cheer:=0.
+var tongue_flick:=0.
+var feathers:=PackedVector2Array()
 var gaze:=Vector2.RIGHT
 var last_velocity:=Vector2.ZERO
 var last_angle:=0.0
@@ -99,6 +113,10 @@ func _init():
 	for i in toe.size():toe[i]*=SCALE
 	jaw2.resize(7)
 	tongue.resize(3)
+	feathers=PackedVector2Array([Vector2(-5,-1),Vector2(-3,-7),Vector2(7,-11),Vector2(21,-12),
+		Vector2(33,-11),Vector2(42,-8),Vector2(52,-8),Vector2(61,-6),Vector2(63,-3),Vector2(60,0),
+		Vector2(53,1),Vector2(58,4),Vector2(57,7),Vector2(52,9),Vector2(45,8),Vector2(46,11),
+		Vector2(43,14),Vector2(36,14),Vector2(20,10),Vector2(6,7),Vector2(0,5),Vector2(-5,-1)])
 
 func advance(f:Dictionary,dt:float,reset:bool,fear:Dictionary={}) -> void:
 	var t:float=f.t+f.crash
@@ -176,7 +194,45 @@ func advance(f:Dictionary,dt:float,reset:bool,fear:Dictionary={}) -> void:
 	fury=lerpf(fury,maxf(brave,dry*(1.-smoothstep(.56,1.19,empty)))*(1.-fright),ease)
 	blush=lerpf(blush,maxf(recoil,dry*smoothstep(1.02,1.41,empty)),ease)
 	gaze=gaze.lerp(look.limit_length(),1. if reset else 1.-exp(-20.*elapsed))
+	# Krótkie sekwencje czytelne w skali lotu. Cel, obrót i utrata
+	# paliwa mają pierwszeństwo przed popisami przy spokojnym locie.
+	var air:=maxf(0.,t-WORLD.RAMP_TIME)
+	if reset:ignition=0.
+	if f.boost and not last_boost:ignition=.42
+	last_boost=f.boost
+	ignition=maxf(0.,ignition-elapsed)
+	var snap:=sin(PI*smoothstep(.04,.42,ignition))
+	drive=lerpf(drive,boost,ease)
+	spin=lerpf(spin,dizzy,ease)
+	cheer=lerpf(cheer,celebrate,ease)
+	var takeoff:=1.-smoothstep(.48,.92,air)
+	var hazard:=maxf(maxf(dry,stall),maxf(alarm,upside))
+	var settle:=1.-maxf(maxf(focus,hazard),maxf(drive,maxf(spin,cheer)))
+	var coast:=fposmod(air,5.75)
+	var paddle:=smoothstep(1.48,1.81,coast)*(1.-smoothstep(2.42,2.88,coast))*settle
+	var cold:=0.
+	if f.act==2:
+		var cycle:=fposmod(air,3.8)
+		cold=smoothstep(WORLD.SOUTH_SEA+1000,WORLD.ICE_SHORE,f.x)*(1.-smoothstep(550,1100,f.y))
+		cold*=smoothstep(.91,1.18,cycle)*(1.-smoothstep(1.91,2.36,cycle))*settle
+	chill=lerpf(chill,cold,ease)
+	pedal=lerpf(pedal,maxf(paddle,maxf(takeoff*.87,hazard))*(1.-.81*drive),ease)
+	brake=lerpf(brake,maxf(danger,maxf(floor_risk,stall)),ease)
+	stride=fposmod(stride+elapsed*(12.+hazard*7.+takeoff*3.),TAU)
+	# Zawieszenie reaguje na obciążenie i zmianę ciągu. To tylko
+	# odchylenie rysunku, bez sprzężenia z symulacją.
+	var swing:=clampf(.27*load_force.x-.21*turn-.19*drive-.15*snap,-.45,.45)
+	hanger.follow(Vector2(swing,0.),elapsed,1.66,.47,reset)
+	var flap:=maxf(maxf(pedal,cheer),maxf(absf(turn)*.72,brave*.62))
+	var sweep:=sin(stride+.47)*1.12*pedal+.19*turn-.21
+	sweep=lerpf(sweep,1.23+.22*sin(t*19.),cheer)
+	sweep=lerpf(sweep,-1.01,brave)
+	sweep=lerpf(sweep,-1.42+.12*sin(26.*t),chill)
+	flapping.follow(Vector2(sweep,maxf(flap,chill*.75)),elapsed,6.8,.74,reset)
+	grin_wind=lerpf(grin_wind,drive*(.59+.41*fast)*(1.-alarm),ease)
+	tongue_flick=sin(wind)*2.+sin(wind*1.72)*1.8
 	var opening:=maxf(maxf(alarm,blush),maxf(.45*glance,delight*.89))
+	opening=maxf(opening,maxf(takeoff*.79,maxf(cheer,chill*.61)))
 	var squeeze:=maxf(fury,maxf(recoil,rotor*.68))
 	var expression:=face.follow(Vector2(opening,squeeze),elapsed,5.3,.73,reset)
 	jaw=clampf(expression.x+.055*alarm*sin(23.*t),0.,1.)
@@ -186,15 +242,20 @@ func advance(f:Dictionary,dt:float,reset:bool,fear:Dictionary={}) -> void:
 	var launch:=1.-smoothstep(.015,.38,t-WORLD.RAMP_TIME)
 	var head:=Vector2(3.*boost+2.*brave-4.*stall-6.*launch-8.*recoil-6.*danger,
 		1.1*sin(t*4.6)+2.6*dive-3.1*stall-4.1*celebrate+3.*glance-3.*alarm+3.*dry)
-	head.y+=turn*3.2
+	head.x+=-7.*snap+2.7*drive-3.*chill
+	head.y+=turn*3.2+3.1*pedal*sin(stride-.47)-3.4*cheer+1.6*chill*sin(t*24.)
 	head_joint.follow((head+load_force*3.3).limit_length(10.5),elapsed,4.7,.64,reset)
 	var stream:=clampf(-local.y/maxf(f.speed,7.),-1.,1.)
 	var curl:float=1.-fast*.65
-	var kick:float=sin(t*16.5)*(alarm+celebrate*.63)
+	var kick:float=sin(stride)*(pedal+cheer*.46)
 	var hang:=curl*4.+8.*launch-4.*boost+6.*stream-6.*turn
 	var tension:=Vector2(6.*launch+4.*alarm-3.*boost,hang)+load_force*5.3
-	rear_leg.follow(tension+Vector2(3.*kick,4.6*sin(t*5.1)+11.*kick),elapsed,3.8,.53,reset)
-	front_leg.follow(tension+Vector2(-2.*kick,2.7*sin(t*6.4)-10.*kick),elapsed,4.6,.56,reset)
+	# Najpierw pięta idzie w górę, potem kolano do przodu. Ruch po
+	# elipsie zachowuje kolejność ruchu stawów również po nawrocie.
+	tension+=Vector2(7.*pedal+9.*brake-6.*drive,9.*brake-6.*snap)
+	var reach:=cos(stride)*15.*pedal
+	rear_leg.follow(tension+Vector2(reach,4.6*sin(t*5.1)+22.*kick-12.*cheer),elapsed,4.8,.61,reset)
+	front_leg.follow(tension+Vector2(-reach,2.7*sin(t*6.4)-21.*kick+11.*cheer),elapsed,4.8,.61,reset)
 	comb_joint.follow(Vector2(-3.*boost,7.2*stream-3.4*turn+1.6*curl)+load_force*3.,elapsed,3.35,.49,reset)
 	wing_joint.follow(Vector2(0.,2.2*sin(t*5.4)+3.6*kick+turn*3.)+load_force*2.,elapsed,4.9,.51,reset)
 
@@ -203,8 +264,9 @@ func _leg(v,shade:Color,rear:bool,t:float) -> void:
 	var hip:=_pos(151,105) if rear else _pos(137,101)
 	var knee:=_pos(124,118) if rear else _pos(101,114)
 	var foot:=_pos(58,116) if rear else _pos(42,102)
-	var offset:=leg.point.limit_length(19.)
+	var offset:=leg.point.limit_length(34.)
 	knee+=Vector2(offset.x*.46,offset.y*.41+absf(offset.y)*.17)
+	knee.y+=maxf(0.,offset.x)*.51
 	foot+=offset
 	var bone:=PackedVector2Array([hip,knee,foot])
 	var amber:Color=(Color("#ef9908") if rear else SOLE)*shade
@@ -212,7 +274,7 @@ func _leg(v,shade:Color,rear:bool,t:float) -> void:
 	v.draw_polyline(bone,ink,8.5,true)
 	v.draw_polyline(bone,amber,4.,true)
 	var stretch:=clampf(-offset.y*.012-leg.velocity.y*.00073,-.36,.36)
-	var flick:=.045*sin(t*5.+(1. if rear else 0.))+.11*delight
+	var flick:=.045*sin(t*5.+(1. if rear else 0.))+.11*delight+offset.x*.012
 	var tr:=Transform2D((-.36 if rear else .07)+stretch+flick,foot)
 	var shape:=tr*toe
 	v.draw_colored_polygon(shape,amber)
@@ -232,7 +294,13 @@ func _eye(v,center:Vector2,far:bool,blink:float,shade:Color,t:float) -> void:
 	var radius:=size*(1.88+delight*.52-surprise*.53)
 	var fun:=delight*.35*(1.-alarm)
 	pupil.y+=size*(.6*fun*sin(18.*t+float(far)))
-	if blink<.94:
+	if spin>.42:
+		# Po beczce źrenice kręcą się jeszcze przez ułamek sekundy.
+		var spiral:=PackedVector2Array()
+		for i in 15:
+			spiral.append(center+Vector2.from_angle(13.*t+i*.69)*(.38*i*size))
+		v.draw_polyline(spiral,ink,1.68,true)
+	elif blink<.94:
 		v._oval(pupil.x,pupil.y,radius,(1.-blink)*radius*1.37,ink)
 		if radius>1.82 and blink<.25:v._dot(pupil.x+.49,pupil.y-.8,.65,white,Color.TRANSPARENT,0)
 	var brow:=clampf(face.point.y,0.,1.)
@@ -271,6 +339,20 @@ func _face(v,head:Vector2,shade:Color,t:float) -> void:
 		if jaw>.34:
 			var tongue_tip:=hinge+Vector2(10.,7.6+aperture*.54)
 			v._oval(tongue_tip.x,tongue_tip.y,3.1,jaw*1.65,Color("#ff7562")*shade)
+	if grin_wind>.10 and jaw>.21:
+		var root:=head+_pos(281.,88.)+Vector2(0,6.+4.*jaw)
+		var tip:=root+Vector2(-26.,8.+tongue_flick)*grin_wind
+		var curl:=PackedVector2Array([root,root.lerp(tip,.5)+Vector2(0,4.),tip])
+		v.draw_polyline(curl,INK*shade,7.4*grin_wind,true)
+		v.draw_polyline(curl,Color("#fa6e72")*shade,4.3*grin_wind,true)
+		v._dot(tip.x,tip.y,2.2*grin_wind,Color("#fa6e72")*shade,INK*shade,1.5*grin_wind)
+	if chill>.03:
+		var exhale:=head+_pos(301.,95.)
+		for i in 4:
+			var u:=fposmod(t*1.9+i*.25,1.)
+			var puff:=exhale+Vector2(15.*u-59.*u*u,8.+16.*u+4.*sin(4.*u+i))
+			var r:=3.+9.*u
+			v._oval(puff.x,puff.y,r,r*.79,Color(.87,.98,1.,.72*chill*sin(PI*u)))
 	if alarm>.62:
 		var age:=fposmod(t*1.85,1.)
 		var p:=head+_pos(262.,77.)+Vector2(-13.*age,7.*age*age)
@@ -278,6 +360,36 @@ func _face(v,head:Vector2,shade:Color,t:float) -> void:
 		if r>.05:
 			v.draw_line(p,p+Vector2(4,-2)*r,Color("#27506b"),3.45*r,true)
 			v._dot(p.x,p.y,2.1*r,Color("#8ce7ff"),Color("#214355"),.86*r)
+
+# Trzy lotki rysowane przed ubraniem i silnikiem. Bark pozostaje
+# związany z tułowiem, wachlarz zamyka się przy powrocie do szybowania.
+func _fan(v,anchor:Vector2,sweep:float,amount:float,shade:Color):
+	var a:=clampf(amount,0.,1.)
+	if a<=.035:return
+	var axis:=Transform2D(PI+sweep,anchor).scaled_local(Vector2(.24+.78*a,.34+.61*a))
+	var opacity:=smoothstep(.035,.24,a)
+	var ink:=Color(INK*shade,opacity)
+	var body:=axis*feathers
+	v.draw_colored_polygon(body,Color(EGG*shade,opacity))
+	v.draw_polyline(body,ink,2.8,true)
+	var tips:=PackedVector2Array([axis*Vector2(39,-8),axis*Vector2(44,-4),
+		axis*Vector2(38,-2),axis*Vector2(42,2),axis*Vector2(35,4),
+		axis*Vector2(37,8),axis*Vector2(29,9),axis*Vector2(32,12)])
+	for i in range(17,4,-1):tips.append(body[i])
+	v.draw_colored_polygon(tips,ink)
+	v.draw_line(axis*Vector2(12,-5),axis*Vector2(28,-6),Color(Color("#c1b9b1")*shade,opacity),1.6,true)
+
+func balance(v,u:float,shade:Color):
+	var wobble:=sin(13.*u+.45)
+	var reach:=.19+.44*smoothstep(.11,.57,u)+.37*smoothstep(.81,.98,u)
+	_fan(v,Vector2(-17.,-71.),wobble*.64-.57+smoothstep(.82,.99,u),reach,shade)
+
+func gesture(v,shade:Color):
+	var a:=flapping.point
+	var wing:=clampf(a.y,0.,1.)
+	if wing<=.035:return
+	var anchor:=_pos(174.,96.)+wing_joint.point*.28
+	_fan(v,anchor,a.x,wing,shade)
 
 func paint(v,shade:Color,_air_time:float) -> Vector2:
 	var t:float=v.clock
@@ -287,7 +399,7 @@ func paint(v,shade:Color,_air_time:float) -> Vector2:
 	_leg(v,shade,false,t)
 	var breeze:float=1.6+2.6*smoothstep(7.,46.,v.f.speed)+.75*v.throttle
 	var wave:=comb_joint.point
-	var tail:=Vector2(1.3*cos(wind),2.6*sin(wind-.9)+wave.y*.51)
+	var tail:=Vector2(1.3*cos(wind),2.6*sin(wind-.9)+wave.y*.51+4.8*pedal*cos(stride))
 	var wing:=wing_joint.point
 	for col in X.size():
 		var phase:float=wind-(263.-X[col])*.018

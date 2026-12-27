@@ -43,6 +43,9 @@ var _open=Vector2.ONE
 var _reach=0.
 var _wrist=Vector2.ZERO
 var _offset=Vector2.ZERO
+var _bounce=Vector2.ZERO
+var _other_wing=Vector2.ZERO
+var _other_goal=Vector2.ZERO
 var _toes=[Vector2.ZERO,Vector2.ZERO]
 var _flap=0.
 var _curl=0.
@@ -186,7 +189,8 @@ func _face(dt:float):
 
 func apply_pose(p:Vector4,dt:float):
 	_pose=_pose.lerp(p,1.-exp(-22.*dt))
-	_torso.position=Vector2(_pose.x,_pose.y)+_offset
+	_bounce=_bounce.lerp(_offset,1.-exp(-19.*dt))
+	_torso.position=Vector2(_pose.x,_pose.y)+_bounce
 	var body=_torso.position
 	_pin(_tail,Vector2(92,170),_curl+.045*sin(_t*4.)+.003*_pose.y,body)
 	for i in 2:
@@ -207,8 +211,10 @@ func apply_pose(p:Vector4,dt:float):
 		grip=start+Vector2(-39,9)
 	else:
 		var flutter=Vector2(-32+23*sin(_t*17.),-65+33*cos(_t*15.))*dangling
+		_other_wing=_other_wing.lerp(_other_goal,1.-exp(-22.*dt))
+		flutter+=_other_wing*(1.-dangling)
 		_ik(_arm,body+Vector2(145,162),Vector2(294,224)+flutter,105,72)
-		_pin(_rear,Vector2(294,224),-.55*dangling,flutter)
+		_pin(_rear,Vector2(294,224),-.55*dangling+.006*_other_wing.y,flutter)
 	_hand.visible=not _folded or _reach>=.1
 	_sleeve.visible=_hand.visible
 	if _hand.visible:

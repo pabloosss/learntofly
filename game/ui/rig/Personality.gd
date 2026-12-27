@@ -2,6 +2,8 @@ extends "res://ui/rig/Rooster.gd"
 ## Jeden reżyser gestów w warsztacie, katalogu, garderobie i przy nagrodach.
 ## Losowość pilota jest prywatna. Nie przestawia generatora nagród.
 const ANTICS=["peek","wave","peck","sneeze","salute","balance","groom","squint","drum"]
+const STUNTS=["dart","sprint","takeoff","crow","bug","chill"]
+var _pool=[]
 var rng=RandomNumberGenerator.new()
 var action=""
 var age=8.
@@ -39,6 +41,11 @@ var _fly=0.
 var _dizzy=0.
 var _charred=false
 var _release=Vector2.ZERO
+var _throw=Vector2.ZERO
+var _bonk=Vector2.ZERO
+var _plane=0.
+var _mist=0.
+var _steps=0.
 
 func start(shade:String,free:bool,polar:bool,motion:bool):
 	rng.randomize()
@@ -46,7 +53,21 @@ func start(shade:String,free:bool,polar:bool,motion:bool):
 	_bits.draw.connect(_accents)
 	add_child(_bits)
 	set_process(motion)
+	if not free:_next=1.15
 	_blinks=rng.randf_range(1.7,3.8)
+
+func _pick_idle()->String:
+	# Z pełnej puli losujemy bez zwracania. Nawet przy częstym wracaniu
+	# z książki pierwszy gest nie jest za każdym razem polowaniem na muchę.
+	if _pool.is_empty():
+		_pool=STUNTS.duplicate() if tracking else ANTICS.duplicate()
+		if tracking:
+			if not _scarf:_pool.erase("chill")
+			if _last!="":_pool.append_array(ANTICS)
+	var i=rng.randi_range(0,_pool.size()-1)
+	if _pool[i]==_last and _pool.size()>1:i=(i+1)%_pool.size()
+	_last=_pool.pop_at(i)
+	return _last
 
 func react(key:String):
 	if not is_processing() or key.is_empty():return
@@ -54,10 +75,13 @@ func react(key:String):
 	age=0.
 	action=key
 	_flip=-_flip
-	if key not in ANTICS and key not in ["nap","bug"]:
+	if key not in ANTICS and key not in STUNTS and key!="nap":
 		idle=0.
 		_sleep_at=rng.randf_range(15.,22.)
-	_next=rng.randf_range(3.3,5.6)
+	if tracking:
+		_next=rng.randf_range(2.35,3.15) if key in STUNTS or key in ANTICS else 2.08
+		if key=="bug":_next=3.35
+	else:_next=rng.randf_range(3.3,5.6)
 	_charred=key=="soot"
 
 func watch(point:Vector2):
@@ -79,6 +103,62 @@ func _claws(jump:float,kick:float=0.):
 	_feet_targets[1]=Vector2(-6*kick,-jump-kick)
 	_offset.y=-jump*.92
 
+func _run_in_place()->Vector4:
+	var run=smoothstep(.04,.24,age)*(1.-smoothstep(.97,1.3,age))
+	var step=age*19.-2.*age*age
+	var pump=sin(step)
+	for i in 2:
+		var phase=step+i*PI
+		_feet_targets[i]=Vector2(29.*cos(phase),-34.*maxf(0.,sin(phase)))*run
+	_reach_for(Vector2(155.+60.*pump,147.-23.*cos(step)),run)
+	_other_goal=Vector2(-86.-51.*pump,-62.+23.*cos(step))*run
+	_look=Vector2(.86,.5)
+	_steps=run
+	_tilt=.15*run
+	_curl=.38*run*pump
+	_target_neck=Vector2(16,-4)*run
+	return Vector4(16.,8.-11.*absf(pump),4.*pump,16.)*run+Vector4(-12,10,8,2)*_beat(1.12,1.35,1.7)
+
+func _try_flying()->Vector4:
+	var crouch=_beat(0,.15,.32)
+	var flight=clampf((age-.18)/.83,0.,1.)
+	var flap=sin(26.*age)
+	var up=4.*flight*(1.-flight)
+	var reach=smoothstep(.08,.27,age)*(1.-smoothstep(.94,1.12,age))
+	var landing=_beat(.93,1.08,1.38)
+	var surprise=_beat(1.19,1.43,1.85)
+	_claws(up*46.,flap*up*2.7)
+	_reach_for(Vector2(55.,118.+51.*flap),reach)
+	_other_goal=Vector2(-29.,-82.+53.*flap)*reach
+	_flap=reach*flap*.95
+	_tilt=-.21*up+.33*landing
+	_curl=flap*.48*up
+	_look=Vector2(.43,lerpf(-.92,.92,smoothstep(.52,.77,age)))
+	_blink+=Vector2.ONE*landing*1.6
+	_spark=surprise
+	_target_size+=.24*_beat(.63,.9,1.)
+	return Vector4(3,14,9,0)*crouch+Vector4(-4,0,-8+4*flap,21)*up+Vector4(4,22,12,0)*landing+Vector4(-3,-8,-6,9)*surprise
+
+func _paper_plane()->Vector4:
+	var aim=_beat(.02,.31,.52)
+	var toss=_beat(.28,.50,.78)
+	var follow=_beat(.47,.81,1.21)
+	var knock=_beat(1.05,1.15,1.39)
+	var glare=_beat(1.28,1.5,1.92)
+	_plane=smoothstep(.02,.16,age)*(1.-smoothstep(1.46,1.72,age))
+	_reach_for(Vector2(99,139).lerp(Vector2(234,131),toss),smoothstep(.03,.24,age)*(1.-smoothstep(.56,.84,age)))
+	if age<=.5:_throw=_hand.transform*HAND
+	if age<=1.1:_bonk=_head.transform*Vector2(375,91)
+	_look=Vector2(-.61,.77).lerp(Vector2(.7,-.71),toss+follow*(1.-toss)).lerp(Vector2(.73,.69),glare)
+	_wave=knock
+	_cross=knock
+	_target_neck=Vector2(-23,1)*knock
+	_tilt=-.27*knock
+	_blink+=Vector2.ONE*knock*1.7
+	_blink.x+=glare
+	_curl=-.38*aim+.41*toss
+	return Vector4(-15,8,10,3)*aim+Vector4(18,-7,4,0)*toss+Vector4(4,-4,-9,12)*follow+Vector4(-15,-8,-11,19)*knock+Vector4(12,6,9,1)*glare
+
 func _doodle()->Vector4:
 	var a=_beat(0,.14,.33)
 	var b=_beat(.14,.37,.87)
@@ -87,6 +167,46 @@ func _doodle()->Vector4:
 	var shake=sin(28*age)
 	var soft=sin(12*age)
 	match action:
+		"dart":return _paper_plane()
+		"sprint","equip0":return _run_in_place()
+		"takeoff","equip1":return _try_flying()
+		"crow":
+			# Wdech, dwa okrzyki i dumnie wypięta pierś.
+			var crow=_beat(.27,.44,.73)+_beat(.63,.84,1.31)
+			var breath=_beat(0,.22,.4)
+			_look=Vector2(.6,-.8)
+			_reach_for(Vector2(81,188),hold)
+			_other_goal=Vector2(-78.,-56.)*hold
+			_blink+=Vector2.ONE*crow*1.52
+			_wave=crow
+			_target_neck=Vector2(-7,-23)*crow
+			_tilt=-.22*crow
+			_curl=.18*hold+.28*shake*crow
+			return Vector4(8,16,12,0)*breath+Vector4(-13,-8,-19,29)*crow+Vector4(4,-3,-5,0)*_beat(1.16,1.41,1.86)
+		"chill":
+			var cold=_beat(.02,.38,1.26)
+			_mist=_beat(.57,.93,1.83)
+			_look=Vector2(.85,.51)
+			_curl=-.38*cold
+			_tilt=.22*cold*shake
+			_reach_for(Vector2(182.,139.+9.*shake),cold)
+			_other_goal=Vector2(-141.,-68.+7.*shake)*cold
+			_blink+=Vector2.ONE*cold*1.25
+			_feet_targets[0].y=-19.*maxf(0.,soft)*cold
+			_feet_targets[1].y=-19.*maxf(0.,-soft)*cold
+			return Vector4(7*shake,12,8+4*shake,7+7*shake)*cold+Vector4(-4,-6,-8,14)*_mist
+		"flurry":
+			var panic=smoothstep(.0,.11,age)*(1.-smoothstep(.74,1.04,age))
+			_cross=panic
+			_look=Vector2.from_angle(13.*age)
+			_target_size+=.24*panic
+			_curl=.51*shake*panic
+			_target_neck=Vector2(-16,9*shake)*panic
+			_reach_for(Vector2(142+72*cos(age*19),142+71*sin(age*19)),panic)
+			_other_goal=Vector2(-68-48*cos(age*19),-51-53*sin(age*19))*panic
+			_claws(absf(soft)*22.*panic,shake*panic*3.)
+			_dizzy=_beat(.78,1.04,1.85)
+			return Vector4(7*soft,1,13*soft,23)*panic+Vector4(-8,14,9,10)*_dizzy
 		"inspect0","inspect1","inspect2","inspect3","inspect4":
 			var k=int(action.right(1))
 			var dy=[.8,-.81,.16,.63,-.44][k]
@@ -97,12 +217,12 @@ func _doodle()->Vector4:
 			if k==2:_tilt=.12*interest
 			if k==4:_curl=.28*shake*interest
 			return Vector4(5,dy*4.,dy*9.,[5,11,16,3,20][k])*interest
-		"equip0","upgrade0","launch":
+		"upgrade0","launch":
 			_feet_targets[0].y=-10*b
 			_curl=.25*soft*hold
 			_look=Vector2(.92,.44) if action=="launch" else Vector2(-.45,.89)
 			return Vector4(-5,-6,-5,0)*a+Vector4(14,14,6,9)*b+Vector4(1,-6,-7,4)*c
-		"equip1","upgrade1","win","happy","wow","bonus":
+		"upgrade1","win","happy","wow","bonus":
 			var hop=sin(PI*clampf((age-.16)/.49,0,1))
 			var again=sin(PI*clampf((age-.71)/.37,0,1))
 			var great=action in ["win","wow","bonus"]
@@ -115,11 +235,26 @@ func _doodle()->Vector4:
 			_reach_for(Vector2(179+21*shake,63),hop if not _folded or great else 0.)
 			return Vector4(2,14,6,0)*a+Vector4(-3,1,-9,24)*hop+Vector4(2,-2,-5,14)*again
 		"equip2","upgrade2":
-			_tilt=.17*b+.07*shake*c
-			_target_neck.x=24*b
+			_tilt=.32*b+.14*shake*c
+			_target_neck.x=28*b
+			_curl=.34*shake*hold
+			_steps=b
+			_feet_targets[1]=Vector2(-28.,-18.)*b
+			_other_goal=Vector2(12.,-9.)*b
 			_look=Vector2(-.96,.28) if not _folded else Vector2.RIGHT
-			return Vector4(-9,8,7,0)*a+Vector4(14,-6,-9,22)*b+Vector4(-7,6,7,0)*c
-		"equip3","poor","squint":
+			return Vector4(-9,8,7,0)*a+Vector4(25,-6,-9,24)*b+Vector4(-12,10,7,0)*c
+		"equip3":
+			# Pokazuje, co właśnie założył. Przez moment balansuje na jednej nodze.
+			_look=Vector2(.93,.38)
+			_reach_for(Vector2(265,159+13*soft),hold)
+			_other_goal=Vector2(-29.,-57.)*hold
+			_feet_targets[1]=Vector2(-32,-42)*hold
+			_tilt=.15*hold*soft
+			_curl=.51*hold
+			_blink.y+=c*1.42
+			_spark=c
+			return Vector4(-9,12,10,0)*a+Vector4(25,-2,7+5*soft,18)*hold+Vector4(-4,7,4,0)*_beat(1.19,1.41,1.67)
+		"poor","squint":
 			_look=Vector2(.7,.74)
 			_blink.x=maxf(_blink.x,b*1.35)
 			_target_neck=Vector2(12,13)*b
@@ -247,16 +382,13 @@ func _process(dt):
 	if tracking and held.is_empty():
 		var pointer=get_parent().get_local_mouse_position()
 		if not _cursor.is_finite() or pointer.distance_squared_to(_cursor)>2.25:watch(pointer)
-	if _next<0 and held.is_empty() and idle>2.65 and action not in ["reel","forge"]:
+	# Ruch myszy budzi pilota, ale nie zeruje odliczania do kolejnego występu.
+	if _next<0 and held.is_empty() and (tracking or idle>2.65) and action not in ["reel","forge"]:
 		if idle>_sleep_at and not _folded:
 			react("nap")
 			_next=7.6
 			_sleep_at=idle+rng.randf_range(21.,31.)
-		else:
-			var id="bug" if not _folded and _last=="" else ANTICS[rng.randi_range(0,ANTICS.size()-1)]
-			if id==_last:id="peck" if id!="peck" else "wave"
-			_last=id
-			react(id)
+		else:react(_pick_idle())
 	var ease=1.-exp(-19.*dt)
 	_bug_scale=0.
 	_blink=Vector2.ONE if _blinks<=0. and _blinks>-.115 else Vector2.ZERO
@@ -264,6 +396,10 @@ func _process(dt):
 	_target_neck=Vector2.ZERO
 	_cross=0.
 	_offset=Vector2.ZERO
+	_other_goal=Vector2.ZERO
+	_plane=0.
+	_steps=0.
+	_mist=0.
 	_feet_targets.fill(Vector2.ZERO)
 	_reach_target=0.
 	_spark=0.
@@ -283,7 +419,7 @@ func _process(dt):
 		var vector=transform.affine_inverse()*_cursor
 		_look=(vector-_head.transform*Vector2(296,76)).limit_length(67.)/67.
 		p+=Vector4(_look.x*4.,2.*_look.y,_look.y*6.,0)
-		if tracking and age>1.45 and held.is_empty():
+		if tracking and age>1.95 and held.is_empty():
 			var tip=_head.transform*Vector2(378,93)
 			if vector.distance_to(tip)<53.:
 				_bait+=dt
@@ -333,6 +469,7 @@ func part_at(point:Vector2)->String:
 	var torso=point-_torso.position
 	if Rect2(19,116,68,71).has_point(torso):return "tail"
 	if (torso-Vector2(120,174)).length()<40:return "tickle"
+	if _rear and (_rear.transform*Vector2(294,224)).distance_to(point)<24.:return "wing"
 	if Geometry2D.get_closest_point_to_segment(point,SHOULDER+_torso.position,_hand.transform*HAND).distance_to(point)<17.:return "wing"
 	if Geometry2D.get_closest_point_to_segment(point,_torso.position+Vector2(140,167),_head.transform*HINGE).distance_to(point)<16.:return "tickle"
 	for i in 2:
@@ -345,8 +482,48 @@ func _stroke(a:Vector2,b:Vector2,col:Color,w:float):
 	_bits.draw_line(a,b,EDGE,w+3.,true)
 	_bits.draw_line(a,b,col,w,true)
 
+func _draw_dart():
+	var center=_hand.transform*HAND
+	var angle=-.5
+	if age>.5 and age<1.10:
+		var f=(age-.5)/.6
+		var a=_throw+Vector2(82,-201)
+		var b=_bonk+Vector2(127,-167)
+		center=_throw.bezier_interpolate(a,b,_bonk,f)
+		angle=_throw.bezier_derivative(a,b,_bonk,f).angle()
+	elif age>=1.10:
+		var f=age-1.10
+		center=_bonk+Vector2(f*177.,f*(714.*f-167.))
+		angle=2.19-9.*f
+	# Zagięcie biegnie od końca lewego skrzydła aż po czubek samolotu.
+	var tr=Transform2D(angle,center).scaled_local(Vector2.ONE*1.35*_plane)
+	var tip=tr*Vector2(28,0)
+	var left=tr*Vector2(-28,-20)
+	var keel=tr*Vector2(-12,1)
+	var right=tr*Vector2(-21,22)
+	var fin=tr*Vector2(-8,12)
+	_bits.draw_colored_polygon(PackedVector2Array([left,tip,keel]),Color("#fff8df"))
+	_bits.draw_colored_polygon(PackedVector2Array([keel,tip,right]),Color("#ff8141"))
+	_bits.draw_colored_polygon(PackedVector2Array([keel,tip,fin]),Color("#ae4039"))
+	_bits.draw_polyline(PackedVector2Array([left,tip,right,keel,left]),EDGE,3.8*_plane,true)
+	_bits.draw_polyline(PackedVector2Array([keel,tip,fin]),EDGE,2.4*_plane,true)
+
 func _accents():
 	var top=_head.transform*Vector2(335,41)
+	if _plane>.03:_draw_dart()
+	if _mist>.03:
+		var tip=_head.transform*Vector2(367,99)
+		for i in 5:
+			var q=clampf((age-.57-.09*i)/.89,0.,1.)
+			var center=tip+Vector2(12.+94.*q,2.-39.*q*q+7.*sin(q*10.+i))
+			var radius=sin(PI*q)*(8.+11.*q)
+			if radius>.1:_bits.draw_circle(center,radius,Color(.86,.97,1.,.72*_mist),true,-1,true)
+	if _steps>.04:
+		for i in 5:
+			var f=fposmod(age*2.9+i*.2,1.)
+			var start=Vector2(71,280)+Vector2(-76.*f,-(10.+i*8.)*f)
+			var r=(4.+i*1.1)*sin(PI*f)*_steps
+			if r>.3:_bits.draw_circle(start,r,Color(.97,.9,.72,.81),true,-1,true)
 	if _bug_scale>.04:
 		var r=_bug_scale
 		for i in [-1,1]:
