@@ -58,6 +58,8 @@ var sprung = false
 var sliding = false
 var coast = 0.0
 var target_idx = 0
+var revisit_limit = 0
+var repeat_hits = 0
 var report = ""
 var altitude = 0.0
 var peak = 0.0
@@ -133,6 +135,9 @@ func _init(state, effects=BASE, active={}, duel=false, series=false):
 		"spins":0, "spin_flash":0.0, "speed":0.0, "cap":max_speed, "series":combo_run, "submerged":false,
 		"hud_level":buffs.get("hud",0), "drag_pct":0.0, "rotor_fuel":1.0 if rotor else 0.0,
 		"ids":[car.id,wing.id,engine.id,loadout.id],"max_charges":int(volume),"charges":int(volume) if engine.mode==3 else 0}
+	# Powracający przeciwnicy nie są bieżącym celem zapisu.
+	revisit_limit = 0 if duel or combo_run else (target_idx if act==1 else DATA.FOES.size())
+	_revisit(0)
 	if duel:
 		f.goal = 99999999
 		f.record = 0.0
@@ -154,14 +159,27 @@ func _end():
 	f.boost = false
 	f.fuel = clampf(f.fuel,0.0,1.0)
 
+func _revisit(i):
+	f.revisit = {}
+	if i < revisit_limit:
+		f.revisit = DATA.FOES[i].duplicate()
+		f.revisit.returning = true
+
 func _hit(enemy,side=1.0,contact_y=null):
 	last_force = f.power
 	if contact_y==null:contact_y=f.y
-	var broken=f.power>=enemy.power
+	var broken=enemy.get("returning",false) or f.power>=enemy.power
 	# Zdarzenie żyje też po zatrzymaniu fizyki. Zachowujemy trafiony cel,
 	# nawet gdy licznik wskazuje już kolejnego przeciwnika.
 	f.contact={"foe":enemy,"at":f.t,"side":side,"y":contact_y,"angle":f.angle,
 		"power":last_force,"broken":broken}
+	if enemy.get("returning",false):
+		# Tylko efekt i dźwięk. Bez drugiej nagrody i bez utraty pędu.
+		hits += 1
+		repeat_hits += 1
+		f.impact = .5
+		_revisit(enemy.index+1)
+		return
 	if not broken or enemy.index==7:
 		f.x=float(enemy.x)
 		f.y=contact_y
@@ -519,6 +537,14 @@ func step(dt, steer=0.0, held=false, tapped=false, kick=false, level=false):
 	peak = maxf(peak,f.speed*3.6)
 	altitude = maxf(altitude,f.y)
 	f.power = impact_power()
+	var returning=f.revisit
+	if not f.over and not returning.is_empty() and f.x>=returning.x:
+		if previous<returning.x and not submerged:
+			var y_at=lerpf(previous_y,f.y,(returning.x-previous)/(f.x-previous))
+			if y_at<=returning.h:
+				_hit(returning,1.0,y_at)
+		# Po przelocie nad głową zostaw portret do zejścia postaci z ekranu.
+		if f.x>=returning.x+18.0:_revisit(returning.index+1)
 	if not f.over and not submerged and not enemy.is_empty() and ((previous < enemy.x and f.x >= enemy.x) or (previous > enemy.x and f.x <= enemy.x)):
 		# Wysokość w chwili przecięcia celu, także przy nurkowaniu i powrocie.
 		var part=clampf((enemy.x-previous)/(f.x-previous),0.0,1.0)
@@ -549,6 +575,6 @@ func results():
 	return {"distance":maxi(0,floori(f.x)),"altitude":floori(altitude),"duration":snappedf(time_air,0.1),
 		"combo":hits,"spins":f.spins,"skips":skip_count,"depth":depth,"inverted":max_inverted,"backwards":backwards,
 		"near_ground":near_ground,"max_dive":max_dive,"boosted":boosted,"kicked":kicked,"soft":f.soft,
-		"damage":chipped,"series":combo_run,"airborne":time_air-skid_time-water_time,"speed":floori(peak),"message":report,"cash":coins,"xp":exp,"bp":prizes[2],"hits":0 if combo_run else hits,
+		"damage":chipped,"series":combo_run,"airborne":time_air-skid_time-water_time,"speed":floori(peak),"message":report,"cash":coins,"xp":exp,"bp":prizes[2],"hits":0 if combo_run else hits-repeat_hits,
 		"fuel":f.fuel,"won":finish,"boss":defeated,"pays":payout,"new_record":f.x>=floorf(f.record)+1,
 		"raw":raw,"normal":f.scale_dist==1.0,"impact":last_force}

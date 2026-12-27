@@ -54,7 +54,10 @@ var landscape=preload("res://FlightLandscape.gd").new()
 var panel=preload("res://FlightPanel.gd").new()
 var sky=preload("res://FlightSky.gd").new()
 const RAMP_LENGTH=1540.0
-const RAMP_LENGTH_STEP=150.0
+const RAMP_LENGTH_STEP=220.0
+const OVERVIEW_SCALE=.27
+var track_zoom=1.0
+var overview=0.0
 const RAMP_DROP=680.0
 const BOTTOM=.71
 var ramp_length=RAMP_LENGTH
@@ -329,13 +332,18 @@ func _draw():
 	# Tor jest dłuższy od kadru. Na zjeździe śledzimy deskę, a na
 	# wylocie tempo przewijania odpowiada prędkości startowej.
 	ramp_length=RAMP_LENGTH+RAMP_LENGTH_STEP*f.get("run_level",0)
-	ramp_drop=RAMP_DROP+10.0*(f.start_h-9.0)
+	ramp_drop=RAMP_DROP+18.0*(f.start_h-9.0)
 	var camera=_pan(x0,u,dt,cut)
 	rail_pitch=clampf(f.get("takeoff_slope",.55),-.08,1.05)
 	rail_dip=clampf(.50*(1.0-BOTTOM)*ramp_length*rail_pitch,64,158)
 	var roll=camera.y
 	if running:
-		rise+=(ramp_drop+212.0-(FLOOR_Y+rise-elevation))*pow(1.0-roll,2.8)
+		rise+=(ramp_drop+212.0-(FLOOR_Y+rise-elevation))*pow(1.0-roll,3.0)
+	# Najpierw pokaż cały profil w tej samej skali dla każdego poziomu.
+	# Zanim pojawi się strefa wybicia, kamera wraca już do skali lotu.
+	overview=1.0-smoothstep(.22,.67,u)
+	track_zoom=lerpf(1.0,OVERVIEW_SCALE,overview)
+	rise=lerpf(rise,32.0,overview)
 	ground=FLOOR_Y+rise
 	ppm=elevation/height if height>.001 else 34.0
 	var px=camera.x
@@ -354,13 +362,19 @@ func _draw():
 		px+=finish_move*(1-pow(1-clampf(f.crash/.78,0,1),2))
 		# Na mecie można wciąż być w powietrzu.
 		if height<.15:py=ground
-	if running:py=_rail(roll)
+	if running:
+		px=lerpf(px,640.0+(roll-.5)*ramp_length*OVERVIEW_SCALE,overview)
+		ramp_lip=px/track_zoom+(1.0-roll)*ramp_length
+		py=_rail(roll)*track_zoom
+		zoom*=sqrt(track_zoom)
 	if cut or running:
 		card_id=-1
 		sky.clear_trail()
 	previous_time=clock
 	actor=Vector2(px,py)
-	enemy=f.foes[f.next] if f.next>=0 and f.next<f.foes.size() else {}
+	enemy=f.get("revisit",{})
+	if enemy.is_empty():
+		enemy=f.foes[f.next] if f.next>=0 and f.next<f.foes.size() else {}
 	_update_zone()
 	sky_ink=WHITE if polar>.27 or height>=61 else Color("#1a3b46")
 	sky.paint(self,height)
@@ -391,7 +405,7 @@ func _ramp_progress(u,speed):
 	return u*u*((3.0-end_speed)+u*(end_speed-2.0))
 
 func _rail(u):
-	var lip=ground-_elevation(f.start_h)
+	var lip=(ground-lerpf(_elevation(f.start_h),87.0,overview))/track_zoom
 	if u<BOTTOM:
 		return lip+rail_dip-(ramp_drop+rail_dip)*pow(1-u/BOTTOM,2)
 	# Pozioma styczna w dolinie, prawdziwy kąt wybicia na ostatniej desce.
@@ -431,7 +445,9 @@ func _bunting(a,b,span):
 
 func _track(length):
 	var lip=ramp_lip
-	if lip< -130 or lip>length+1480 or _rail(0)>960:return
+	if lip< -130 or lip>length+1480/track_zoom or _rail(0)*track_zoom>960:return
+	var scale_track=Vector2.ONE*track_zoom
+	draw_set_transform(Vector2.ZERO,0,scale_track)
 	var beam=Color("#69452f")
 	var wood=Color("#c98548")
 	var l=lip-length
@@ -441,9 +457,9 @@ func _track(length):
 	for j in spans+1:
 		var t=float(j)/spans
 		var x=l+length*t
-		if x< -165 or x>1360:continue
+		if x< -165 or x*track_zoom>1360:continue
 		var y=_rail(t)
-		var lower=ground-7
+		var lower=(ground-7)/track_zoom
 		if y>lower:continue
 		if j<spans:
 			var dest=x+length/spans
@@ -454,7 +470,7 @@ func _track(length):
 				var bot=lerpf(y+30,lower,float(k+1)/rows)
 				var rt=lerpf(right+30,lower,float(k)/rows)
 				var rb=lerpf(right+30,lower,float(k+1)/rows)
-				if minf(top,rt)>810:break
+				if minf(top,rt)*track_zoom>810:break
 				_timber(Vector2(x,top),Vector2(dest,rb),12,Color("#9a5d35"))
 				_timber(Vector2(x,bot),Vector2(dest,rt),11,Color("#d49c60"))
 				if k>0:_timber(Vector2(x,top),Vector2(dest,rt),13,wood)
@@ -468,10 +484,10 @@ func _track(length):
 		_box(x-23,lower-12,46,16,Color("#8b8072"),DARK,2)
 	# Chorągiewka w miejscu startu i obrotowy rękaw na progu.
 	if l> -130:
-		_move_canvas(l,y0,_slope(0))
+		draw_set_transform(Vector2(l,y0)*track_zoom,_slope(0),scale_track)
 		_box(-118,0,120,31,wood,beam,3)
 		_line(-118,4,0,4,Color("#ffe3a2"),6)
-		_reset()
+		draw_set_transform(Vector2.ZERO,0,scale_track)
 		var tx=l-80
 		_timber(Vector2(tx,y0-54),Vector2(tx,y0+51),14,wood)
 		_timber(Vector2(tx,y0+43),Vector2(l,y0+109),11,wood)
@@ -482,10 +498,10 @@ func _track(length):
 		_dot(tx,y0-94,7,Color("#ffd065"),DARK)
 		_dot(tx+1,y0-96,3,Color("#fffbba"))
 	var end=_rail(1)
-	if lip<1490 and end<1050:
+	if lip*track_zoom<1490 and end*track_zoom<1050:
 		_line(lip-14,end-175,lip-14,end+16,beam,6)
 		_dot(lip-14,end-174,6,Color("#ffd156"),DARK)
-		_move_canvas(lip-14,end-165,-.095+.074*sin(clock*6))
+		draw_set_transform(Vector2(lip-14,end-165)*track_zoom,-.095+.074*sin(clock*6),scale_track)
 		_poly([0,-20,91,-8,91,9,0,20],Color("#c64636"),DARK,2)
 		for j in [17,53]:
 			var r=19-j*.119
@@ -495,11 +511,11 @@ func _track(length):
 		_oval(0,0,6,21,DARK)
 		_oval(0,0,4,19,Color("#fbc770"))
 		_oval(-1,0,2.9,17,Color("#862f2b"))
-		_reset()
+		draw_set_transform(Vector2.ZERO,0,scale_track)
 	var n=ceili(length/37.0)
 	for i in n:
 		var a=l+length*i/n
-		if a< -51 or a>1286:continue
+		if a< -51 or a*track_zoom>1286:continue
 		var b=l+length*(i+1)/n
 		var y=_rail(float(i)/n)
 		var y2=_rail(float(i+1)/n)
@@ -513,6 +529,7 @@ func _track(length):
 		_line(a,y+10,b,y2+10,Color("#a552364a"),2.2)
 		_dot((a+b)*.5,(y+y2)*.5+19,4.2,Color("#839594"),DARK,1.5)
 		_dot((a+b)*.5+1,(y+y2)*.5+18,2,Color("#fff8cb"))
+	_reset()
 
 func _flag(x:float,s:String,col:Color):
 	if x< -208 or x>1335 or ground>975:return
@@ -1092,7 +1109,8 @@ func _pin_position(world_x:float) -> Vector2:
 
 func _encounter(dx,reveal):
 	var low=f.y<=enemy.h
-	var strong=f.power>=enemy.power
+	var repeat=enemy.get("returning",false)
+	var strong=repeat or f.power>=enemy.power
 	var side=signf(dx)
 	if side!=0 and target_side!=0 and side!=target_side:passed_time=clock
 	if side!=0:target_side=side
@@ -1111,7 +1129,9 @@ func _encounter(dx,reveal):
 	_move_canvas(640,48-115*(1-reveal),-.009)
 	_blit("goal_note",-202,-47,404,96)
 	_text(enemy.name,0,-13,30,panel.IVORY,hand,1)
-	if missed:
+	if repeat:
+		_text("Pokonany  ·  "+_m(ceili(absf(dx))),0,24,25,green,hand,1)
+	elif missed:
 		_text("Cel za tobą!  Zawróć",0,25,25,danger,hand,1)
 	else:
 		_text("Siła  %d / %d"%[int(f.power),int(enemy.power)],-96,24,23,green if strong else danger,body,1)
@@ -1156,7 +1176,7 @@ func _goal_card():
 	var has_enemy=not enemy.is_empty() and not duel
 	var distance=(enemy.x if has_enemy else f.goal)-f.x
 	var indefinite=duel or (!has_enemy and f.act==2)
-	var number=f.next if has_enemy else f.foes.size()+1
+	var number=enemy.index if has_enemy else -2
 	if number!=card_id:
 		card_id=number
 		card_time=-1.0
