@@ -56,8 +56,8 @@ func _height_and_approach():
 		check(not hit.is_empty() and hit.foe.index == 0 and hit.broken, "Brak rozbicia Pana Słomy")
 		if not hit.is_empty():
 			var force = floori(Vector2(hit.vx, hit.vy).length() * 3.6)
-			# Próbki pełnego lotu z v35 oraz niezależny pomiar styku obrysów.
-			var expected = 392.98017 if hz == 60 else 392.89645
+			# Próbki pełnego lotu z v41 oraz niezależny pomiar styku obrysów.
+			var expected = 393.46421 if hz == 60 else 393.53371
 			var edge = Sim.Impact.surface(hit.foe, hit.y, hit.angle, hit.side, hit.at)
 			check(hit.power == force and absf(hit.x - expected) < 0.005, "Siła i położenie przy pierwszym kontakcie")
 			check(absf((hit.foe.x - hit.x) * World.TRACK_PIXELS - edge.x) < 0.5, "Trafienie poza obrysem Pana Słomy")

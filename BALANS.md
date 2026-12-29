@@ -46,7 +46,7 @@ Za Faraonem do oazy pozostaje 200 m. W próbie z samą spacją gracz osłabił F
 
 ### Cele Aktu II
 
-Zasady kolejności, śladów po ciosach i zachowanej prędkości są wspólne z Aktem I. Dystans liczy się od oazy. Ostatnia kolumna to dzień z symulacji czystej przystani: bot trzyma samą spację, ma włączoną asystę i kupuje pierwsze dostępne badanie, część lub ulepszenie.
+Zasady kolejności, śladów po ciosach i zachowanej prędkości są wspólne z Aktem I. Dystans liczy się od oazy. Ostatnia kolumna to dzień z symulacji czystej przystani w wersji 40: bot trzyma samą spację, ma włączoną asystę i kupuje pierwsze dostępne badanie, część lub ulepszenie.
 
 | Cel | Odcinek | Dystans (m) | Wysokość (m) | Siła | Premia ($) | EXP | PB | Dzień w symulacji |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -91,7 +91,7 @@ Każdy z czterech slotów mieści jedną część. Powrót do wcześniej kupione
 
 ### Trzy paski ulepszeń
 
-Koszt dotyczy przejścia o jeden poziom. Długość dodaje 7 km/h, wysokość daje 5,5 m wysokości startu i 0,95 s bazowego szybowania, paliwo dodaje 15% bazowej pojemności. Na poziomie zerowym start to 56 km/h z wysokości 9 m, przed uwzględnieniem części.
+Koszt dotyczy przejścia o jeden poziom. Długość dodaje 7 km/h na starcie i 1,4 km/h do limitu skrzydeł. Wysokość daje 5,5 m wysokości startu i nie zmienia tempa opadania. Paliwo dodaje 15% bazowej pojemności. Na poziomie zerowym start to 56 km/h z wysokości 9 m, przed uwzględnieniem części.
 
 | Poziom | Długość ($) | Dodatek km/h | Wysokość ($) | Wybicie (m) | Paliwo ($) | Pojemność |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -109,7 +109,7 @@ Koszt dotyczy przejścia o jeden poziom. Długość dodaje 7 km/h, wysokość da
 
 ### Pojazdy
 
-Rozbieg trwa 2,15 s. Aktywne pojazdy nagradzają naciśnięcie **E** od 68% rozbiegu do krawędzi rampy. Poza tym oknem zostaje zwykła prędkość pojazdu. Przy standardowej rampie oba dodatki sumują się z podstawą i premią za długość. Całość zwiększa cecha prędkości. Przy zmianie kąta rampy część rozpędu przechodzi w ruch pionowy.
+Rozbieg trwa 2,15 s. Aktywne pojazdy nagradzają naciśnięcie **E** od 68% rozbiegu do krawędzi rampy. Poza tym oknem zostaje zwykła prędkość pojazdu. Przy standardowej rampie oba dodatki sumują się z podstawą i premią za długość. Całość zwiększa cecha prędkości. Limit prędkości skrzydeł rośnie o 20% wartości z kolumny Start, także przy pasywnych pojazdach. Premia za E działa tylko na starcie. Przy zmianie kąta rampy część rozpędu przechodzi w ruch pionowy.
 
 | Pojazd | Cena ($) | Tryb | Start +km/h | Udane E +km/h |
 | --- | --- | --- | --- | --- |
@@ -134,11 +134,11 @@ Rozbieg trwa 2,15 s. Aktywne pojazdy nagradzają naciśnięcie **E** od 68% rozb
 
 Bazowy czas szybowania służy do obliczenia tempa opadania. Faktyczna długość lotu zależy też od prędkości, kąta steru, dopalacza i zderzeń.
 
-- Punkt wyjścia to **7,8 s**. Dodaj czas skrzydeł z tabeli i 0,95 s za każdy poziom wysokości rampy. Pomnóż sumę przez mnożnik siły nośnej i korektę ładunku. Parasolka dodatkowo mnoży wynik przez 1,15.
+- Punkt wyjścia to **7,8 s**. Dodaj czas skrzydeł z tabeli oraz `4,75 × min(1, glide / 12)`, czyli wyważenie skrzydeł dla rampy na 5. poziomie. Rzeczywisty poziom rampy nie zmienia opadania. Pomnóż sumę przez mnożnik siły nośnej i korektę ładunku. Parasolka dodatkowo mnoży wynik przez 1,15.
 - Tabela pokazuje dodatek `1,24 × glide` zaokrąglony do 0,1 s. W obliczeniach gra używa pełnej wartości, a `glide` oznacza parametr skrzydeł z `Catalog.gd`.
 - Przy standardowym kącie rampy początkowa prędkość pionowa w m/s wynosi `3,18 + 0,052 × glide + 0,06 × poziom wysokości rampy`. Wznoszenie po wybiciu stopniowo wygasa.
-- **Czerwone pole prędkościomierza** zaczyna się przy limicie założonych skrzydeł. Możesz go przekroczyć, ale opór szybko rośnie. Nurkowanie pozwala odzyskać prędkość. Po wytraceniu rozpędu słabnie siła nośna i pojawia się ostrzeżenie o przeciągnięciu.
-- **Wirnik** startuje automatycznie. Czas pełnej mocy z [tabeli wirników](SPRZET.md#wirniki-w-wersji-26) mnożymy przez premie paliwa i siły nośnej oraz korektę ładunku. Parasolka wydłuża ten czas o 15%. Wysokość rampy wpływa na wybicie, a bak zasila osobny dopalacz. Wygaszanie trwa od 0,76 do 1,82 s zależnie od modelu.
+- **Czerwone pole prędkościomierza** zaczyna się przy limicie założonych skrzydeł powiększonym o 20% prędkości z pojazdu i rozbiegu. Możesz go przekroczyć, ale opór szybko rośnie. Nurkowanie pozwala odzyskać prędkość. Po wytraceniu rozpędu słabnie siła nośna i pojawia się ostrzeżenie o przeciągnięciu.
+- **Wirnik** startuje automatycznie. Czas pełnej mocy z [tabeli wirników](SPRZET.md#wirniki-w-wersji-26) mnożymy przez premie paliwa i siły nośnej oraz korektę ładunku. Parasolka wydłuża ten czas o 15%. Wysokość rampy wpływa na wybicie, a bak zasila osobny dopalacz. Wygaszanie trwa od 0,76 do 1,82 s zależnie od modelu. Potem łopaty kręcą się same i kurczak opada z [prędkością modelu](SPRZET.md#wirniki-w-wersji-41).
 
 | Skrzydła | Cena ($) | Rodzaj | Dodatek do czasu (s) | Limit km/h |
 | --- | --- | --- | --- | --- |

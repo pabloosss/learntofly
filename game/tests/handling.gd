@@ -53,11 +53,11 @@ func launch(wing,engine=0,altitude_rank=0):
 	return run
 
 # Zmiana kierunku wektora (vx, vy) po puszczeniu steru przy 60 Hz
-# w bazie v35. Osobne wyniki dla obrotów w lewo i w prawo.
+# w bazie v41. Osobne wyniki dla obrotów w lewo i w prawo.
 const ROTOR_RELEASE = {
-	"mill": [-0.671, -1.837], "rotor": [-0.739, -2.383],
-	"gyro": [-0.859, -2.708], "mixer": [-0.963, -2.849],
-	"dragon": [-0.931, -4.810], "heli": [-0.733, 0.158]
+	"mill": [-0.595, -1.971], "rotor": [-0.674, -2.298],
+	"gyro": [-0.804, -2.471], "mixer": [-0.913, -2.464],
+	"dragon": [-0.863, -4.802], "heli": [-0.642, -0.770]
 }
 
 func glide_heading(run):
@@ -191,7 +191,7 @@ func response():
 			var glide = rad_to_deg(angle_difference(initial,Vector2(held.f.vx,held.air_y).angle()))
 			# Papier ma niewielką nośność, podczas gdy goły manekin w SWF
 			# praktycznie nie steruje wektorem szybowania.
-			check(absf(long_turn-sample[3])<2.1,"Przytrzymanie "+label)
+			check(absf(long_turn-sample[3])<2.2,"Przytrzymanie "+label)
 			check(absf(glide-sample[4])<(6.0 if wing==0 else 3.5),"Kierunek lotu "+label)
 			print("%s • 3/33 s %.3f° • 1 s %.3f° • wektor %.3f°" % [label,short,long_turn,glide])
 

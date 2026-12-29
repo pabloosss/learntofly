@@ -11,7 +11,7 @@ const RouteMap = preload("res://ui/RouteMap.gd")
 const PartPanel = preload("res://ui/PartPanel.gd")
 const Route = preload("res://ui/Route.gd")
 const TUNING = ["Rozbieg","Rampa","Paliwo"]
-const HINTS = ["Dłuższy rozbieg zwiększa prędkość startu.","Wyższa rampa daje więcej czasu na rozłożenie skrzydeł.","Więcej paliwa na lot z dopalaczem."]
+const HINTS = ["Szybszy start i wyższy limit prędkości.","Wyższy start, dłuższy lot.","Więcej paliwa na lot z dopalaczem."]
 const ICON = ["car","glider","rocket","crate"]
 var u
 var slot := -1
