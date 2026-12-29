@@ -11,6 +11,15 @@ const LEVEL_RATE = deg_to_rad(300.0)
 # W naszej skali .4 jednostki na krok odpowiadają grawitacji 7,26 m/s².
 const PROP_HZ = 33.0
 const PROP_SPEED_UNIT = PROP_HZ / 60.0
+# Oś wirnika jest pochylona do przodu, więc przy poziomym dziobie
+# część ciągu od razu rozpędza maszynę.
+const PROP_TILT = deg_to_rad(8.0)
+# Poziomy opór kadłuba wirnika na krok oryginału. W pionie działa 0,0035.
+const PROP_AIR = 0.0012
+# Część prędkości z pojazdu i rozbiegu, która podnosi limit skrzydeł.
+const MOMENTUM = 0.2
+# Lepsze skrzydła są wyważone dla rampy na tym poziomie.
+const RAMP_REFERENCE = 5.0
 
 var f: Dictionary
 var submerged: bool:
@@ -104,7 +113,10 @@ func _configure_physics(state: Dictionary, effects: Dictionary) -> void:
 	var base_rise = 3.18 + 0.052 * wing.glide + 0.06 * state.levels[1]
 	vertical = base_rise + launch * sin(incline)
 	launch *= cos(incline)
-	max_speed = wing.cap * buffs.speed / 3.6
+	# Szybszy start przesuwa czerwone pole. Dzięki temu pojazd i rozbieg
+	# pomagają w całym locie, także wtedy, gdy prędkość nadaje dopalacz.
+	var momentum = MOMENTUM * (state.levels[0] * 7 + car.launch)
+	max_speed = (wing.cap + momentum) * buffs.speed / 3.6
 	stall_speed = 5.3 + wing_grade * 7.0
 	full_lift = 14.0 + wing_grade * 15.0
 	# 10% różnicy między nosem a wektorem szybowania na klatkę
@@ -125,10 +137,15 @@ func _configure_physics(state: Dictionary, effects: Dictionary) -> void:
 		rotor_decay = prop.decay / PROP_HZ
 		var drag_factor: float = buffs.get("drag", 1.0)
 		rotor_air = 1.0 - 0.0035 * drag_factor
-		rotor_drag_x = 1.0 - (1.0 - prop.keep_x) * drag_factor
+		rotor_drag_x = (1.0 - (1.0 - prop.keep_x) * drag_factor) * (1.0 - PROP_AIR * drag_factor)
+	# Opadanie zależy od skrzydeł i ładunku, nie od poziomu rampy.
+	# Wyższa rampa dodaje wysokość, więc nigdy nie przyspiesza opadania.
 	var decay = 0.58
-	var integral = (1.0 - exp(-length * decay)) / decay
-	sink = (height + base_rise * integral) / maxf(0.1, length - integral) * (1.0 - 0.26 * pow(wing_grade, 1.3))
+	var ramp_ref = RAMP_REFERENCE * minf(1.0, wing.glide / 12.0)
+	var base_length = (7.8 + 1.24 * wing.glide + 0.95 * ramp_ref) * time_factor
+	var integral = (1.0 - exp(-base_length * decay)) / decay
+	var wing_rise = 3.18 + 0.052 * wing.glide
+	sink = (9.0 + 5.5 * ramp_ref + wing_rise * integral) / maxf(0.1, base_length - integral) * (1.0 - 0.26 * pow(wing_grade, 1.3))
 	drag = (0.00455 + 0.031 / (1.0 + 0.75 * wing.glide)) * buffs.get("drag", 1.0)
 	volume = engine.capacity * (1.0 + state.levels[2] * 0.15) * buffs.fuel
 	if loadout.id == "can":
@@ -376,22 +393,25 @@ func _fly_rotor(dt: float, velocity: Vector2, nose: Vector2) -> void:
 	f.rotor_fuel = maxf(0.0, 1.0 - time_air / rotor_duration)
 	f.rotor_power = clampf(1.0 - (time_air - rotor_duration) / rotor_decay, 0.0, 1.0)
 	var power = clampf(1.0 - (time_air - 0.5 * dt - rotor_duration) / rotor_decay, 0.0, 1.0)
-	# Poziomy dziób daje ciąg pionowo w górę. Pochylenie obraca
-	# tylko oś ciągu. Wektor prędkości pozostaje w układzie świata.
-	var thrust = Vector2(-nose.y, nose.x) * (prop.lift * PROP_SPEED_UNIT * power)
+	# Poziomy dziób daje ciąg w górę i lekko do przodu. Pochylenie
+	# obraca tylko oś ciągu. Wektor prędkości pozostaje w układzie świata.
+	var thrust = nose.rotated(PI * 0.5 - PROP_TILT) * (prop.lift * PROP_SPEED_UNIT * power)
 	var red = clampf(Vector2(velocity.x, velocity.y - fall).length() / max_speed - 1.0, 0.0, 5.0)
 	# Przy podnoszeniu dzioba kadłub mocniej wytraca pęd niż przy pochyleniu.
 	var tilt = rad_to_deg(asin(clampf(nose.y, -1.0, 1.0))) / 85.0
 	var body = 1.0 - tilt * (0.01 if tilt > 0 else 0.001)
-	var air = rotor_air * body * (1.0 - 0.05 * red * buffs.get("redzone", 1.0))
-	var active = power > 0.0
-	var keep_y: float = prop.keep_y if active else 1.0
-	var keep_fall = 0.99 if active else 1.0
+	var body_air = body * (1.0 - 0.05 * red * buffs.get("redzone", 1.0))
 	var gravity: float = prop.gravity * PROP_SPEED_UNIT * buffs.get("gravity", 1.0)
-	f.vx = _prop_step(velocity.x, air * rotor_drag_x, thrust.x * rotor_drag_x, ticks)
-	air_y = _prop_step(velocity.y, air * keep_y, thrust.y * keep_y, ticks)
+	# Po zgaśnięciu silnika łopaty kręcą się same i hamują opadanie
+	# do prędkości settle (m/s). Cięższe maszyny opadają szybciej.
+	var glide_keep = (1.0 - prop.gravity * PROP_SPEED_UNIT / prop.settle) / rotor_air
+	var keep_fall = lerpf(glide_keep, 0.99, power)
+	# Bez napędu łopaty stawiają poziomo tylko taki opór jak skrzydło.
+	var keep_x = body_air * lerpf(1.0 - drag / PROP_HZ, rotor_drag_x, power)
+	f.vx = _prop_step(velocity.x, keep_x, thrust.x * rotor_drag_x, ticks)
+	air_y = _prop_step(velocity.y, rotor_air * body_air * prop.keep_y, thrust.y * prop.keep_y, ticks)
 	fall = _prop_step(fall, rotor_air * keep_fall, gravity * keep_fall, ticks)
-	f.drag_pct = 100.0 * (1.0 - pow(air * rotor_drag_x, PROP_HZ))
+	f.drag_pct = 100.0 * (1.0 - pow(keep_x, PROP_HZ))
 	f.stall = false
 
 

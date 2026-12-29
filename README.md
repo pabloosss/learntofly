@@ -8,6 +8,16 @@ Kurczak został na farmie, a bociany poleciały do ciepłych krajów. Pierwszą 
 
 **[Kurczak • galeria i opis wszystkich 18 póz](grafika/kurczak/)** · [Postać w PNG](grafika/kurczak/Kurczak.png?raw=1) · [Paczka do animacji](grafika/kurczak/Kurczak_18_poz.zip?raw=1)
 
+## Wersja 41 • Każdą część czuć w locie
+
+Ceny pozostały bez zmian. Zmieniło się działanie części, które wcześniej prawie nie wpływały na dystans.
+
+- **Rampa** dodaje wysokość i już nie przyspiesza opadania. Wcześniej wyższa rampa potrafiła skrócić lot z dopalaczem.
+- **Pojazd i rozbieg** podnoszą też limit prędkości skrzydeł o 20% swojej premii. Szybszy start pomaga przez cały lot, także z włączonym dopalaczem.
+- **Wirniki** ciągną lekko do przodu przy poziomym dziobie. Po zgaśnięciu silnika łopaty kręcą się dalej i kurczak szybuje, zamiast spadać.
+
+Tempo Aktu I sprawdza [test kampanii](game/tests/balance.gd), a działanie części [test zakupów](game/tests/purchases.gd). Liczby są w [balansie](BALANS.md#trzy-paski-ulepszeń) i [opisie sprzętu](SPRZET.md#wirniki-w-wersji-41).
+
 ## Wersja 40 • Przeciwnicy w Akcie II
 
 Trasa na biegun ma sześć własnych przeszkód. To obiekty, bez twarzy i oczu. Zasady są takie jak na farmie. Cele pokonuje się po kolei, za słaby cios kończy lot, ale zostawia ślad na następną próbę. Do zdobycia bieguna trzeba rozbić wszystkich.
@@ -419,7 +429,7 @@ Pojedynczą próbę możesz uruchomić bez Pythona po zaimportowaniu gry.
 godot --headless --path game --script res://tests/impacts.gd --fixed-fps 144
 ```
 
-[Test kampanii](game/tests/balance.gd) przy ręcznym kroku 1/60 s kończy Akt I po 27, 26 i 31 lotach w trzech wariantach sterowania. [Testy sprzętu](game/tests/equipment.gd) obejmują 67 pozycji farmy, a [test badań](game/tests/research.gd) przechodzi przez 73 modele i 657 modułów przystani. Osobne próby sprawdzają oba finały, przejścia między krainami, obrysy szesnastu celów, [trasę Aktu II](game/tests/south.gd), działanie szafki, losowanie oraz cofanie operacji po błędzie zapisu. Szczegóły i zakres pomiarów zawiera [raport v36](AUDYT_v36.md).
+[Test kampanii](game/tests/balance.gd) przy ręcznym kroku 1/60 s kończy Akt I po 27, 26 i 34 lotach w trzech wariantach sterowania. [Testy sprzętu](game/tests/equipment.gd) obejmują 67 pozycji farmy, a [test badań](game/tests/research.gd) przechodzi przez 73 modele i 657 modułów przystani. Osobne próby sprawdzają oba finały, przejścia między krainami, obrysy szesnastu celów, [trasę Aktu II](game/tests/south.gd), działanie szafki, losowanie oraz cofanie operacji po błędzie zapisu. Szczegóły i zakres pomiarów zawiera [raport v36](AUDYT_v36.md).
 
 ## Eksport
 

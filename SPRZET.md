@@ -27,7 +27,7 @@ Liczby obejmują wszystkie wpisy w tabelach sprzętu, także puste miejsca i prz
 
 ## Wirniki w wersji 26
 
-W [modelu lotu](game/physics/FlightPhysics.gd) obrót kadłuba zmienia kierunek ciągu. Kurczak zachowuje rozpęd. Gdy dziób jest poziomo, wirnik działa pionowo w górę. Przechylenie przenosi część ciągu na przyspieszenie w poziomie. Po wyczerpaniu energii ciąg maleje liniowo do zera. Okresy w tabeli dotyczą lotu bez premii, z pustym hakiem.
+W [modelu lotu](game/physics/FlightPhysics.gd) obrót kadłuba zmienia kierunek ciągu. Kurczak zachowuje rozpęd. Przechylenie przenosi część ciągu na przyspieszenie w poziomie. Po wyczerpaniu energii ciąg maleje liniowo do zera. Okresy w tabeli dotyczą lotu bez premii, z pustym hakiem.
 
 | Model w grze | Odpowiednik w SWF | Pełna moc | Wygaszanie |
 | --- | --- | ---: | ---: |
@@ -39,6 +39,19 @@ W [modelu lotu](game/physics/FlightPhysics.gd) obrót kadłuba zmienia kierunek 
 | Helikopter ratunkowy | The Chopper | 48,5 s | 1,82 s |
 
 Dla czterech odpowiedników [katalog](game/progression/Catalog.gd) przechowuje współczynniki ciągu, tłumienia, obrotu i grawitacji oraz czasy z SWF. Gra przelicza je z 33 kroków na sekundę na czas symulacji Godota. Pozostają nasze prędkości startowe, progi czerwonego pola, bonusy, asysta celowania i działanie dopalaczy. Dlatego tory lotu mogą różnić się od oryginału.
+
+## Wirniki w wersji 41
+
+Oś wirnika jest pochylona o 8° do przodu, więc poziomy dziób daje ciąg w górę i lekko do przodu. Poziomy opór kadłuba spadł z 0,0035 do 0,0012 na krok oryginału. W pionie pozostał bez zmian. Po wyczerpaniu energii łopaty kręcą się same: poziomo stawiają taki opór jak skrzydło, a opadanie ustala się na prędkości z tabeli. To odejście od oryginału, w którym maszyna po zgaśnięciu spadała.
+
+| Model | Opadanie po zgaśnięciu |
+| --- | ---: |
+| Wiatraczek | 2,0 m/s |
+| Wiatrak z kuchni | 3,6 m/s |
+| Żyrokopter | 4,2 m/s |
+| Śmigłowiec | 5,5 m/s |
+| Ważka | 8,5 m/s |
+| Helikopter ratunkowy | 14,0 m/s |
 
 W książce są maksymalnie cztery karty na stronie. Pierwsze trzy strony zawierają szybowce, czwarta skupia podstawowe wirniki, a piąta mieści trzy modele specjalne. W trybach z budżetem przyciski plus i minus nadal przechodzą przez części według ceny.
 

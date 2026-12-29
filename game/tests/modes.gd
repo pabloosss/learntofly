@@ -61,14 +61,13 @@ func run():
 	check(s.classic.gear[0]==1 and s.gear[0]==0 and s.cash==0 and s.day==1,"Rozdzielenie warsztatów")
 	u.go("work")
 	s.gear=[0,2,1,0]
-	# Kontakt z obrysem w v35 następuje ok. 3,09 m przed środkiem celu.
-	# Dwa punkty odniesienia odtwarzają krok historyczny i bieżący z innymi
-	# poziomami rampy, tak aby obie próby zaczynały się słabym trafieniem.
-	for sample in [[60, [1,2,0], 74], [144, [2,0,0], 62]]:
+	# Kontakt z obrysem w v41 następuje ok. 6,8 m przed środkiem celu.
+	# Oba kroki czasu zaczynają się trafieniem o trzy punkty za słabym.
+	for sample in [[60, [0,3,0], 77, 393.186], [144, [0,3,0], 77, 393.218]]:
 		s.cleared = 0
 		s.levels = sample[1]
 		fly(sample[0])
-		check(absf(u.result.raw-396.907)<0.002, "Kontakt z obrysem pierwszego celu")
+		check(absf(u.result.raw-sample[3])<0.002, "Kontakt z obrysem pierwszego celu")
 		check(u.result.impact==sample[2] and s.damage==sample[2] and s.cleared==0 and u.target().power==80-sample[2],"Pierwsza strata wytrzymałości celu")
 		u.after_results()
 		fly(sample[0])
